@@ -11,6 +11,7 @@
 
   /* the kinds, in the order Settings shows them: [id, name, what it sends] */
   const KINDS = [
+    ['morning', 'Morning start', 'One alert when you wake, with the morning’s first things'],
     ['workouts', 'Workouts', 'At the workout’s time, with what’s on'],
     ['meals', 'Meals and prep', 'At each meal’s time, and prep day'],
     ['supps', 'Supplements', 'When they’re due'],
@@ -29,10 +30,21 @@
     ['changes', 'Changes from Grok and Cassius', 'Right when they save one']
   ];
   const KIND_OF = { meal: 'meals', prep: 'meals', workout: 'workouts', supp: 'supps', weigh: 'weigh', home: 'home', pet: 'pets', money: 'money', review: 'review', writing: 'growth', lesson: 'growth' };
-  const TAB_OF = { meals: 'food', workouts: 'train', supps: 'today', weigh: 'train', needling: 'train', hairphotos: 'train', home: 'home', pets: 'home', bills: 'money', money: 'money', review: 'today', growth: 'growth', oneoffs: 'today', day: 'today', calendar: 'today' };
+  const TAB_OF = { morning: 'today', meals: 'food', workouts: 'train', supps: 'today', weigh: 'train', needling: 'train', hairphotos: 'train', home: 'home', pets: 'home', bills: 'money', money: 'money', review: 'today', growth: 'growth', oneoffs: 'today', day: 'today', calendar: 'today' };
 
-  const st = () => { const s = Store.data.settings; s.notify = s.notify || { on: false, kinds: {} }; s.notify.kinds = s.notify.kinds || {}; return s.notify; };
-  const kindOn = k => st().kinds[k] !== false; // every kind is on until switched off
+  /* quiet by default (1.46): a few useful kinds are on, the rest wait until switched on in Settings */
+  const DEFAULT_ON = ['morning', 'workouts', 'bills', 'calendar', 'oneoffs'];
+  const st = () => {
+    const s = Store.data.settings; s.notify = s.notify || { on: false, kinds: {} }; s.notify.kinds = s.notify.kinds || {};
+    if (!s.notify.quiet146) { for (const k of Object.keys(s.notify.kinds)) if (s.notify.kinds[k] === true) delete s.notify.kinds[k]; s.notify.quiet146 = true; }
+    return s.notify;
+  };
+  const kindOn = k => { const v = st().kinds[k]; return v == null ? DEFAULT_ON.includes(k) : v !== false; };
+  const QUIET_AFTER = 3; // days with nothing ticked: only the morning alert is left on the day's items
+  function lastActive(now) {
+    const ks = Object.keys(Store.data.checks || {}).filter(k => (Store.data.checks[k] || []).length && k <= U.key(now)).sort();
+    return ks.length ? U.parseKey(ks[ks.length - 1]) : null;
+  }
   const supported = () => typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
   const standalone = () => { try { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '');
@@ -48,12 +60,24 @@
       if (!when || when <= now || when > soon || !kindOn(kind)) return;
       out.push(Object.assign({ at: when.toISOString(), kind, title: String(title).slice(0, 80), body: String(body || '').slice(0, 160), tab: TAB_OF[kind] || 'today' }, extra || {}));
     };
-    // each day's items at their times; the helper skips any already ticked off
+    // each day's items at their times; the helper skips any already ticked off.
+    // The morning's first things go out as one alert, "Not today" items stay quiet, and after a few days
+    // with nothing ticked only that one morning alert is left.
+    const act = lastActive(now), V = Opus.v2, s0 = Plan.p.schedule || {}, wake = U.mins(s0.wake) ?? 300;
     for (let i = 0; i <= DAYS; i++) {
       const d = U.addDays(now, i);
       let items = []; try { items = Plan.itemsFor(d); } catch (e) { items = []; }
+      if (V && V.isSkipped) items = items.filter(it => !V.isSkipped(d, it.id));
+      const quiet = !act || U.daysBetween(act, d) > QUIET_AFTER;
+      const early = items.filter(it => it.part === 'morning' && it.time && U.mins(it.time) <= wake + 60 && !(it.kind === 'supp' && Opus.hair && (it.supps || []).some(id => Opus.hair.privateSupp(id))));
+      if (early.length && kindOn('morning')) {
+        const names = early.map(it => String(it.title).split(':')[0]);
+        add(at(d, early[0].time), 'morning', quiet ? 'Good morning' : 'Morning', quiet ? 'Opus is ready whenever you are.' : names.join(', ') + '.', { check: { date: U.key(d), id: early[0].id, ids: early.map(it => it.id) } });
+      }
       for (const it of items) {
         if (!it.time) continue;
+        if (kindOn('morning') && early.includes(it)) continue;
+        if (quiet) continue;
         const kind = KIND_OF[it.kind] || (String(it.id).startsWith('home:') ? 'home' : String(it.id).startsWith('supp') ? 'supps' : String(it.id).startsWith('pet') ? 'pets' : 'day');
         // supplements kept private stay off the lock screen: no names, no doses
         const priv = it.kind === 'supp' && Opus.hair && (it.supps || []).some(id => Opus.hair.privateSupp(id));

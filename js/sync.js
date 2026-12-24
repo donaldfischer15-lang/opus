@@ -18,7 +18,7 @@
   const CKEY = 'opus.sync', BKEY = 'opus.syncbase';
   const API = 'https://api.github.com';
   const F = { plan: 'plan.json', logs: 'logs.json', grok: 'grok.json', guide: 'GUIDE.md', growth: 'growth.json', helper: 'helper.json', whoop: 'whoop.json' };
-  const HELPER = '1.27.5'; // the Grok helper version this Opus expects (grok-helper/worker.src.js VERSION)
+  const HELPER = '1.27.6'; // the Grok helper version this Opus expects (grok-helper/worker.src.js VERSION)
   const vnum = v => String(v || '0').split('.').map(n => parseInt(n, 10) || 0).reduce((a, n) => a * 1000 + n, 0);
 
   const ls = {
@@ -220,6 +220,10 @@
         if (x.delete === true) { if (i >= 0 && list[i].by === 'grok') { list.splice(i, 1); r.removed++; if (TOMBS.includes(p)) { d.deleted = d.deleted || {}; (d.deleted[p] = d.deleted[p] || {})[k] = new Date().toISOString(); } } continue; }
         if (!ok(x)) { r.bad.push(p + ' ' + k + ': missing or wrong fields'); continue; }
         const it = Object.assign({}, x, { by: 'grok' });
+        // removed on the phone stays removed, unless Grok wrote the entry again after it was removed
+        if (TOMBS.includes(p) && i < 0) { const tomb = ((d.deleted || {})[p] || {})[k]; if (tomb && !(x.at && String(x.at) > String(tomb))) continue; }
+        // a session a bot logs after the fact may have no start or finish time: give it the day, so lists can sort it
+        if (p === 'workouts' && !it.started && !it.finished) { it.started = it.finished = x.date + 'T12:00:00.000Z'; it.catchUp = true; }
         if (p === 'money.landed' || p === 'money.cleared') { // removed on the phone stays removed; one already there (the owner's own) stays as it is
           const tomb = ((d.deleted || {})[p] || {})[k];
           if (tomb && !(x.at && String(x.at) > String(tomb))) continue;
@@ -453,6 +457,9 @@
       planFromGitHub = !eq(mPlan, L) && !(base && eq(base.plan, R));
     }
 
+    // a change you made to the routine or the bills on this phone is kept when a bot saved an older copy
+    if (R && !planBroken && Opus.v3 && Opus.v3.keep) mPlan = Opus.v3.keep(mPlan);
+
     // Grok's outbox (only when the file changed)
     let work = local, grokReport = null, grokFile = null;
     const grokSha = rg.missing ? null : rg.sha;
@@ -472,8 +479,8 @@
           cfg.grokNote = (n || grokReport.removed || grokReport.kept.length) ? { at: new Date().toISOString(), added: grokReport.added, changed: grokReport.changed, removed: grokReport.removed, kept: grokReport.kept.slice(0, 5) } : cfg.grokNote;
           if (n) {
             // name what landed in Memory, since that usually comes from a quick note to Grok
-            const had = new Set(((local.logs || {}).remember || []).map(e => e.id + '|' + e.text + '|' + e.date + '|' + e.time));
-            const mem = ((work.logs || {}).remember || []).filter(e => e.by === 'grok' && !had.has(e.id + '|' + e.text + '|' + e.date + '|' + e.time));
+            const had = new Set((local.remember || []).map(e => e.id + '|' + e.text + '|' + e.date + '|' + e.time));
+            const mem = (work.remember || []).filter(e => e.by === 'grok' && !had.has(e.id + '|' + e.text + '|' + e.date + '|' + e.time));
             const other = n - mem.length;
             if (mem.length) notes.push('In Memory: ' + mem.slice(0, 2).map(e => e.text + (e.date && Opus.memory ? ' (' + Opus.memory.when(e.yearly ? Opus.memory.nextOn(e) : Opus.util.parseKey(e.date), e.time) + ')' : '')).join(', ') + (mem.length > 2 ? ' and ' + (mem.length - 2) + ' more' : ''));
             if (other > 0) notes.push('Grok added ' + other + ' entr' + (other === 1 ? 'y' : 'ies'));
@@ -498,19 +505,22 @@
     if (!rl.missing) { try { RL = parseJSON(rl.text); } catch (e) { RL = null; } if (!validLogs(RL)) { RL = null; logsBroken = true; } }
     const LL = logsOf(work);
     const BL = base && base.logs;
-    const mLogs = mergeLogs(BL, LL, RL);
+    let mLogs = mergeLogs(BL, LL, RL);
     const drop = droppedFrom(RL, mLogs);
     if (drop && !opts.allowDrop) { S.blocked = { count: drop }; return { blocked: drop }; }
     S.blocked = null;
 
     // anything to change on this phone?
-    const planChanged = !eq(mPlan, local.plan), logsChanged = !logsSame(mLogs, logsOf(local));
+    const planChanged = !eq(mPlan, local.plan); let logsChanged = !logsSame(mLogs, logsOf(local));
+    const LL0 = U.clone(logsOf(local)); // the phone's logs as this merge saw them
     if ((planChanged || logsChanged) && Opus.ui.topSheet() && !opts.now) return { wait: true };
     if (planFromGitHub) { cfg.undoPlan = { plan: U.clone(local.plan), at: new Date().toISOString(), name: local.plan.name }; notes.unshift('Plan updated from GitHub'); }
     if ((planChanged || logsChanged) && base && Opus.changes) {
       const planBy = planChanged ? await lastAuthor(F.plan) : null;
       Opus.changes.fromSync({ planBefore: planChanged ? local.plan : null, planAfter: planChanged ? mPlan : null, planBy, logsBefore: logsChanged ? logsOf(local) : null, logsAfter: logsChanged ? mLogs : null });
     }
+    // anything tapped on the phone while the sync waited on GitHub is kept, not overwritten
+    { const now0 = logsOf(Store.data); if (!logsSame(now0, LL0)) { mLogs = mergeLogs(LL0, U.clone(now0), mLogs); logsChanged = !logsSame(mLogs, now0); } }
     if (planChanged || logsChanged) apply(planChanged ? U.clone(mPlan) : null, logsChanged ? mLogs : null);
 
     // push
@@ -609,7 +619,11 @@
   function pull(quiet) { if (!cfg || !cfg.token || Date.now() - lastPull < 15000) return; lastPull = Date.now(); sync({ quiet: !!quiet }); }
   Opus.onBoot(() => {
     pull();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') pull();
+      // locking the phone right after a tick: send it now, so the helper doesn't still buzz about it
+      else if (dirty() && !S.busy && navigator.onLine !== false) { clearTimeout(pushT); sync({ quiet: true }); }
+    });
     window.addEventListener('online', () => { if (cfg && cfg.token) sync({ quiet: true }); });
     window.addEventListener('offline', () => { if (cfg && cfg.token) setStatus('offline'); });
     // a sync that waited for an open sheet runs once the sheet closes

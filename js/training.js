@@ -8,7 +8,8 @@
     /* every set ever logged for an exercise, newest session first */
     sessionsFor(exId) {
       const out = [];
-      const all = Store.data.workouts.slice().sort((a, b) => (b.finished || b.started).localeCompare(a.finished || a.started));
+      const when = w => String(w.finished || w.started || w.date || '');
+      const all = Store.data.workouts.slice().sort((a, b) => when(b).localeCompare(when(a)));
       for (const w of all) { const sets = w.sets.filter(s => s.ex === exId && !s.warmup); if (sets.length) out.push({ date: w.date, workout: w.workout, sets }); }
       return out;
     },

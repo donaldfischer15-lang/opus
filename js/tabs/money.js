@@ -662,7 +662,7 @@
       const bills = h('<div class="card"></div>');
       (m.bills || []).forEach((bl, i) => bills.appendChild(h('<div class="row"><span class="tx"><b>' + U.esc(bl.name) + '</b><small>per ' + (bl.every || 'month') + '</small></span><input class="input" style="width:110px" id="mn-bill-' + i + '" inputmode="decimal" value="' + (bl.amount == null ? '' : bl.amount) + '" placeholder="blank"></div>')));
       b.appendChild(h('<div class="sh"><span class="t">Bills</span></div>')); b.appendChild(bills);
-      b.appendChild(h('<p class="small">Add or rename bills in your plan file. Blank means unknown; nothing is guessed.</p>'));
+      { const eb = h('<button class="btn ghost block" type="button">Add, rename or remove bills</button>'); eb.onclick = () => { api.close(true); Opus.v3 && Opus.v3.billsSheet(onChange); }; b.appendChild(eb); b.appendChild(h('<p class="small">Blank means unknown; nothing is guessed.</p>')); }
       const sv = h('<button class="btn block" type="button">Save</button>');
       sv.onclick = () => {
         const g = id => { const v = b.querySelector(id).value.trim(); return v === '' ? null : amt(v); };

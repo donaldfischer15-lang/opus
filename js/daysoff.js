@@ -14,6 +14,26 @@
   // a marked day is no longer a workday, everywhere Opus asks
   const isWorkday0 = Plan.isWorkday;
   Plan.isWorkday = function (d) { return isWorkday0.call(this, d) && !isOff(d); };
+  // and a day off has no meal plan, like a weekend: one "Log what you eat" row, no packed lunch assumed
+  const foodOff0 = Plan.foodOff;
+  Plan.foodOff = function (d) { return foodOff0.call(this, d) || isOff(d || new Date()); };
+  const itemsFor0 = Plan.itemsFor;
+  Plan.itemsFor = function (d) { const a = itemsFor0.call(this, d); return isOff(d || new Date()) ? a.filter(it => !(it.kind === 'meal' && it.slot)) : a; };
+
+  /* a holiday Opus knows (Christmas, New Year's…) on a workday: ask once whether it's a day off */
+  const asked = () => { const s = Store.data.settings; return (s.holidayWorking = s.holidayWorking || {}); };
+  function holidayAsk(d) {
+    const V = Opus.v2; if (!V || !V.holiday) return null;
+    const ask = x => V.holiday(x) && plainWorkday(x) && !isOff(x) && !asked()[U.key(x)];
+    const evening = U.nowMins(d) >= Plan.partStarts(d).evening, t = U.addDays(d, 1);
+    const day = ask(d) ? d : evening && ask(t) ? t : null; if (!day) return null;
+    const today = day === d, name = V.holiday(day);
+    const el = h('<div class="card pad do-ask"><div class="tag">' + U.esc(name) + (today ? '' : ' · tomorrow') + '</div><div class="do-q">' + (today ? 'Off today?' : 'Working tomorrow?') + '</div>' +
+      '<div class="btns"><button class="btn" type="button" data-a="off">' + (today ? 'Yes, day off' : 'No, day off') + '</button><button class="btn ghost" type="button" data-a="work">' + (today ? 'Working' : 'Yes, working') + '</button></div></div>');
+    el.querySelector('[data-a="off"]').onclick = () => { set(day, true); ui.buzz(10); ui.toast(today ? 'Day off. Enjoy it.' : 'Tomorrow is a day off', { label: 'Undo', run: () => { set(day, false); Opus.refresh(); } }); Opus.refresh(); };
+    el.querySelector('[data-a="work"]').onclick = () => { asked()[U.key(day)] = true; Store.save(); ui.buzz(6); Opus.refresh(); };
+    return el;
+  }
 
   function set(d, on) {
     const s = Plan.p.schedule = Plan.p.schedule || {};
@@ -63,6 +83,8 @@
     spacer.replaceWith(btn);
   }
   function todayLine(v, d) {
+    const ask = holidayAsk(d);
+    if (ask) { const hero = v.querySelector('.hero'); if (hero) hero.after(ask); else v.appendChild(ask); }
     if (!isOff(d)) return;
     const el = h('<div class="change-line do-line">Day off today. <button class="link" type="button">Working after all?</button></div>');
     el.querySelector('button').onclick = () => { set(d, false); ui.toast('Back to a workday'); Opus.refresh(); };
@@ -94,5 +116,5 @@
       n.days.length + ' day' + (n.days.length > 1 ? 's' : '') + ' off (' + names + ') take about ' + U.money(n.per * n.days.length) + ' off' + (n.set ? '.' : ', split evenly across your workdays.') + '</div></div>');
   }
 
-  Opus.daysOff = { isOff, set, list, sheet, topButton, todayLine, nextCheck, checkLine };
+  Opus.daysOff = { isOff, set, list, sheet, topButton, todayLine, nextCheck, checkLine, holidayAsk };
 })();

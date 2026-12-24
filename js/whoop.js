@@ -68,7 +68,7 @@
     return h('<div class="stats wr-stats"><div class="stat"><span class="v">' + (w.recovery == null ? '—' : w.recovery + '%') + '</span><span class="k">Avg recovery</span></div><div class="stat"><span class="v">' + hm(w.sleep) + '</span><span class="k">Avg sleep</span></div><div class="stat"><span class="v">' + w.green + ' · ' + w.red + '</span><span class="k">Green · red days</span></div></div>');
   }
   function weekSheet() {
-    Opus.ui.sheet({ title: 'Sleep and recovery', kicker: 'WHOOP · last 7 days', render(api) {
+    Opus.ui.sheet({ title: 'Sleep and recovery', kicker: 'WHOOP · the last 7 days it sent', render(api) {
       const b = api.body, w = W(); if (!w) return;
       const ks = Object.keys(w.days).sort().reverse().slice(0, 7);
       const card = h('<div class="card"></div>');
@@ -78,7 +78,7 @@
         card.appendChild(h('<div class="row"><span class="wr-dot ' + (band(sc) || '') + '"></span><span class="tx"><b>' + U.DAY_NAMES[U.parseKey(k).getDay()].slice(0, 3) + ' ' + U.fmtDateShort(k) + '</b><small class="num">' + U.esc(['Slept ' + hm(s.asleep), r.hrv != null && 'HRV ' + r.hrv, x.day && x.day.strain != null && 'strain ' + x.day.strain, x.day && x.day.kcal != null && x.day.kcal.toLocaleString('en-US') + ' cal', ws].filter(Boolean).join(' · ')) + '</small></span><span class="tm num">' + (sc == null ? '—' : sc + '%') + '</span></div>'));
       }
       b.appendChild(card);
-      b.appendChild(h('<p class="small" style="padding:0 4px">From your WHOOP, pulled by your Opus helper' + (w.pulled ? ', last at ' + new Date(w.pulled).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '. Green is 67% and up, red is 33% and under.</p>'));
+      b.appendChild(h('<p class="small" style="padding:0 4px">From your WHOOP, pulled by your Opus helper' + (w.pulled ? ', last on ' + U.fmtDateShort(new Date(w.pulled)) + ' at ' + new Date(w.pulled).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '. Green is 67% and up, red is 33% and under.</p>'));
     } });
   }
   /* for Settings: where WHOOP stands */

@@ -589,7 +589,8 @@
     v.appendChild(pm);
 
     // history
-    const hist = Store.data.workouts.slice().sort((a, b) => b.finished.localeCompare(a.finished)).slice(0, 8);
+    const when = w => String(w.finished || w.started || w.date || '');
+    const hist = Store.data.workouts.slice().sort((a, b) => when(b).localeCompare(when(a))).slice(0, 8);
     const hs = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">Recent sessions</span><span class="c">' + Store.data.workouts.length + ' total</span></div><div class="card"></div></div>');
     if (!hist.length) hs.querySelector('.card').appendChild(h('<p class="empty">Your sessions show up here once you finish one.</p>'));
     hist.forEach(w => {

@@ -142,10 +142,12 @@ Each tab's part of the plan is described in that tab's part of this guide: `food
 | `workdays` | list of day keys that are work days |
 | `workStart`, `workEnd` | on workdays, Part II (Workday) starts at `workStart`, Part III (Evening) at `workEnd` |
 | `dayOffMidday`, `dayOffEvening` | on days off, when Part II (Midday) and Part III start |
-| `daysOff` | optional list of dates (`"2026-11-27"`) the owner isn't working on a usual workday. A day in it is a day off everywhere: Today drops the workday plan (pack lunch, Part II becomes Midday), a missed lift can be caught up that day (section 10), and Money takes it off the next check (section 2). The owner marks them with the Days off button at the top left of Today. Add one when the owner tells you about a day off; dates more than 45 days old are dropped. |
+| `daysOff` | optional list of dates (`"2026-11-27"`) the owner isn't working on a usual workday. A day in it is a day off everywhere: Today drops the workday plan (pack lunch, Part II becomes Midday) and the meal plan (like a weekend: one "Log what you eat" row), and on a holiday Opus knows (New Year's, Memorial Day, July 4, Labor Day, Thanksgiving, Christmas Eve, Christmas) Today asks the owner "Off today?" (the evening before, "Working tomorrow?"); a missed lift can be caught up that day (section 10), and Money takes it off the next check (section 2). The owner marks them with the Days off button at the top left of Today. Add one when the owner tells you about a day off; dates more than 45 days old are dropped. |
 
 ### routine (the daily checklist on Today)
 Each item: `{ "id", "title", "part", "time", "days", "kind", "meal", "detail", "daysOff" }`
+
+The owner can change routine items and bills on the phone (Today › Change your day, Money › Edit numbers). For two weeks after each such change, a plan saved with the old version of that item gets the owner's change put back, so always read the plan just before you save it, and use `update_plan_section` for one section.
 - `part`: `morning`, `workday` or `evening`.
 - `days`: omit for every day, or `"workdays"`, `"daysoff"`, or a list like `["mon","wed"]`.
 - `meal`: `breakfast`, `lunch`, `snack` or `dinner`. The title becomes "Lunch: chicken rice bowl" from this week's rotation.
@@ -159,6 +161,8 @@ Opus also adds these to Today by itself: home items due that day, food prep on `
 "mind":   { "writing": { "goal": "I write clearly", "sentences": 5, "prompts": ["..."] } },
 "review": { "day": "sun", "time": "19:30", "questions": ["What worked?", "What slipped?", "One change for next week"] }
 ```
+
+`mind.paused` (a date) means the owner paused Growth: Today drops the writing item and its alert, and the Growth page shows one card until the owner taps Start again. That tap removes `paused` and sets `mind.restart` to that day: start the course again from the beginning, then remove `restart`. Don't set or clear `paused` yourself unless the owner asks.
 
 ---
 
@@ -296,7 +300,7 @@ The app previews the block and lists any problems before saving.
 | `pets` | pet care done, weigh-ins and vet visits: `{ "id": "<date>:<pet id>:<care id>", "date", "pet", "care", "lb", "note", "at" }`. `care` is a care id from the pet, or `"weight"` (with `lb`) or `"vet"` (with `note`). |
 | `supps` | supplements taken: `{ "id": "<date>:<supplement id>", "date", "supp", "at" }`, one per supplement per day. A row on Today counts as done when every supplement in it was taken. |
 | `strips` | nose strips, one entry a night the owner set on Body › Breathing: `{ "date", "on", "at" }`. `date` is the morning they woke up (the same day WHOOP files that sleep under). From the earliest entry on, a night with no entry counts as `prefs.stripsUsual`. Phone only: not in your outbox. |
-| `deleted` | `{ "workouts": { "<id>": "<when>" }, "eaten": { "<id>": "<when>" }, "labs": { "<date>": "<when>" }, "pets": { "<id>": "<when>" }, "supps": { "<id>": "<when>" }, "ledger": { "<date>": "<when>" } }` entries the owner removed (a cleared ledger box is in `ledger`), so they stay removed |
+| `deleted` | `{ "workouts": { "<id>": "<when>" }, "eaten": { "<id>": "<when>" }, "labs": { "<date>": "<when>" }, "pets": { "<id>": "<when>" }, "supps": { "<id>": "<when>" }, "ledger": { "<date>": "<when>" }, "glimpses", "remember", "receipts", "money.landed", "money.cleared": the same shape }` entries the owner removed (a cleared ledger box is in `ledger`), so they stay removed |
 | `settings` | tab order, hidden tabs, rest timer overrides, sound, last backup (backup only) |
 
 Entries that came from you carry `"by": "grok"`.
@@ -335,9 +339,9 @@ You never need the owner to repeat something they entered in Opus. It is all her
 
 ## 4. Your outbox (`grok.json`, `"format": "opus-grok"`)
 
-The outbox has exactly eleven sections: **`money.cash`, `money.weeks`, `money.balances`, `receipts`, `weights`, `workouts`, `eaten`, `labs`, `pets`, `supps`, `remember`**. Anything else is refused by name, and every refused entry is listed with the field that was wrong.
+The outbox has exactly thirteen sections: **`money.cash`, `money.weeks`, `money.balances`, `money.cleared`, `money.landed`, `receipts`, `weights`, `workouts`, `eaten`, `labs`, `pets`, `supps`, `remember`**. Anything else is refused by name, and every refused entry is listed with the field that was wrong.
 
-Put only new or corrected entries here. You may replace the whole file each time; Opus copies each entry into the logs once and keeps it, even after you take it out of this file.
+Put only new or corrected entries here. You may replace the whole file each time. Opus reads the whole file again each time it changes and keeps every entry in the logs, even after you take it out of this file. An entry the owner removed on the phone stays removed: to bring it back, write it again with an `at` time later than the removal. A workout needs `started` and `finished` (ISO times); one without them is filed at noon on its date as `catchUp: true`.
 
 ```json
 {

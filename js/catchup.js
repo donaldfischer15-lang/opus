@@ -21,6 +21,9 @@
   /* the sessions the days before d planned and nobody logged (only days already past) */
   function missed(d) {
     const out = [], today = U.key(new Date()), k = U.key(d);
+    // back after a long break (nothing logged in the two weeks before): no make-up session, just the normal plan
+    const since = U.key(U.addDays(d, -14));
+    if (!logged().some(w => w.date >= since && w.date < k)) return out;
     for (let i = BACK; i >= 1; i--) {
       const x = U.addDays(d, -i), xk = U.key(x), id = scheduled(x);
       if (!id || xk >= today) continue;

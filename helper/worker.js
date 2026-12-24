@@ -30,7 +30,7 @@
     TIME_ZONE     the owner's time zone (default America/New_York)
 */
 const DEFAULT_REPO = 'donaldfischer15-lang/opus-data';
-const VERSION = '1.27.5';
+const VERSION = '1.27.6';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const PARTS = ['morning', 'workday', 'evening'];
 const Plan = {};
@@ -752,7 +752,7 @@ async function sendDue(env, when) {
   let sent = 0;
   for (const e of due) {
     if (e.kind !== 'test' && push.kinds && push.kinds[e.kind] === false) continue;
-    if (e.check && Array.isArray(checks[e.check.date]) && checks[e.check.date].includes(e.check.id)) continue;
+    if (e.check && Array.isArray(checks[e.check.date]) && (Array.isArray(e.check.ids) && e.check.ids.length ? e.check.ids.every(id => checks[e.check.date].includes(id)) : checks[e.check.date].includes(e.check.id))) continue;
     sent += await fanOut(env, G, push, { title: e.title, body: e.body || '', tab: e.tab || 'today', tag: e.check ? e.check.date + ':' + e.check.id : e.kind + ':' + e.at });
   }
   return sent;
@@ -1342,11 +1342,16 @@ async function whoopPull(env, why) {
       } catch (e) {}
       out.connected = true; out.problem = null; out.pulled = now.toISOString();
     }
-  } catch (e) { out.problem = { at: now.toISOString(), text: String(e.message || e).slice(0, 200) }; if (e.status === 401) out.connected = false; }
+  } catch (e) {
+    // the same problem again keeps the time it was first seen, so a failed try isn't a new save every few minutes
+    const text = String(e.message || e).slice(0, 200), was = base.problem && base.problem.text === text ? base.problem.at : null;
+    out.problem = { at: was || now.toISOString(), text }; out.tried = now.toISOString();
+    if (e.status === 401 || e.status === 400) out.connected = false; // the sign-in itself was refused: wait until WHOOP is connected again
+  }
   const keep = new Date(now.getTime() - 60 * 86400e3).toISOString().slice(0, 10);
   for (const k of Object.keys(out.days)) if (k < keep) delete out.days[k];
   const sorted = {}; for (const k of Object.keys(out.days).sort()) sorted[k] = out.days[k]; out.days = sorted;
-  const cmp = o => JSON.stringify(Object.assign({}, o, { pulled: null, updated: null }));
+  const cmp = o => JSON.stringify(Object.assign({}, o, { pulled: null, updated: null, tried: null }));
   if (!old || cmp(old) !== cmp(out)) {
     out.updated = now.toISOString();
     const body = JSON.stringify(out, null, 1) + '\n';
@@ -1366,7 +1371,12 @@ async function whoopScheduled(env, t) {
   try {
     const G = gh(env, 'Helper'); const cur = await G.get(WHOOP_FILES.data);
     // another copy of the helper may have pulled lately: go by the file, not just this copy's memory
-    if (!cur.missing) { try { const j = JSON.parse(cur.text); if (j.pulled && t - Date.parse(j.pulled) < 50 * 60e3) return; } catch (e) {} }
+    if (!cur.missing) { try {
+      const j = JSON.parse(cur.text);
+      if (j.pulled && t - Date.parse(j.pulled) < 50 * 60e3) return;
+      if (j.connected === false && j.problem) return; // sign-in refused: nothing more until WHOOP is connected again
+      if (j.problem && j.tried && t - Date.parse(j.tried) < 60 * 60e3) return; // after a failed try, wait an hour
+    } catch (e) {} }
     await whoopPull(env, 'morning and daily pull');
   } catch (e) { /* next time */ }
 }
@@ -1381,7 +1391,11 @@ async function whoopRefresh(request, env) {
   const t = Date.now();
   try {
     const cur = await gh(env, 'Helper').get(WHOOP_FILES.data);
-    if (!cur.missing) { try { const j = JSON.parse(cur.text); if (j.pulled && t - Date.parse(j.pulled) < 10 * 60e3) return J({ ok: true, fresh: false, pulled: j.pulled, updated: j.updated || null }); } catch (e) {} }
+    if (!cur.missing) { try {
+      const j = JSON.parse(cur.text);
+      if (j.pulled && t - Date.parse(j.pulled) < 10 * 60e3) return J({ ok: true, fresh: false, pulled: j.pulled, updated: j.updated || null });
+      if (j.connected === false && j.problem) return J({ ok: false, fresh: false, connected: false, problem: j.problem.text });
+    } catch (e) {} }
     if (t - whoopLast < 2 * 60e3) return J({ ok: true, fresh: false });
     whoopLast = t;
     const out = await whoopPull(env, 'pull when Opus opened');

@@ -97,7 +97,7 @@
     const end = e => {
       if (!s) return; const was = s; s = null; if (!was.on) return;
       const dx = e.clientX - was.x; row.dataset.swiped = '1'; setTimeout(() => delete row.dataset.swiped, 400); clear();
-      if (dx >= 80) setTimeout(() => { if (isSkipped(d, it.id)) setSkipped(d, it.id, false); if (!Plan.isChecked(d, it.id)) { Plan.setChecked(d, it.id, true); ui.buzz(12); } Opus.refresh(); }, 220);
+      if (dx >= 80) setTimeout(() => { if (isSkipped(d, it.id)) setSkipped(d, it.id, false); if (!Plan.isChecked(d, it.id)) { Plan.setChecked(d, it.id, true); ui.buzz(12); ui.toast('Done: ' + String(it.title).split(':')[0], { label: 'Undo', run: () => { Plan.setChecked(d, it.id, false); Opus.refresh(); } }); } Opus.refresh(); }, 220);
       else if (dx <= -80) setTimeout(() => notToday(it, d), 220);
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
