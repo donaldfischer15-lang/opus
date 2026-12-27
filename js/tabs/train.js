@@ -120,7 +120,7 @@
     s.blocks.forEach((blk, bi) => b.appendChild(exCard(api, s, blk, bi, cur)));
 
     const add = h('<button class="btn quiet block" type="button">+ Add an exercise</button>');
-    add.onclick = () => pickExercise(ex => { const ss = A(); if (!ss) return; ss.blocks.push({ ex, sets: 3, reps: [8, 12], start: null }); Store.save(true); renderLogger(api, ex, true); ui.toast(Plan.exercise(ex).name + ' added'); });
+    add.onclick = () => pickExercise(ex => { const ss = A(); if (!ss) return; if (ss.blocks.some(x => x.ex === ex)) { renderLogger(api, ex, true); ui.toast(Plan.exercise(ex).name + ' is already in this session'); return; } ss.blocks.push(startBlock(ex)); Store.save(true); renderLogger(api, ex, true); ui.toast(Plan.exercise(ex).name + ' added'); }, null, { have: s.blocks.map(x => x.ex) });
     b.appendChild(add);
 
     if (w.conditioning) b.appendChild(condCard(api, s, w.conditioning));
@@ -246,7 +246,7 @@
       s.logged.forEach(x => { if (x.ex === blk.ex) x.ex = nx; });
       if (s.extra[blk.ex]) { s.extra[nx] = s.extra[blk.ex]; delete s.extra[blk.ex]; }
       delete s.draft[blk.ex]; blk.ex = nx; blk.start = null; delete blk.cue; Store.save(); renderLogger(api);
-    }, 'Swap ' + ex.name + ' for');
+    }, 'Swap ' + ex.name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex });
     bDel.onclick = () => {
       const go = () => { s.blocks.splice(bi, 1); s.logged = s.logged.filter(x => x.ex !== blk.ex); delete s.draft[blk.ex]; delete s.extra[blk.ex]; Store.save(); renderLogger(api); };
       if (!done) return go();
@@ -341,31 +341,121 @@
   }
 
   const loadName = { 'barbell-lower': 'Barbell, lower body', 'barbell-upper': 'Barbell, upper body', dumbbell: 'Dumbbell', machine: 'Machine', cable: 'Cable', bodyweight: 'Bodyweight' };
-  function pickExercise(cb, title) {
+  const Lib = () => Opus.lib;
+  const muscleWord = m => ((Lib() ? Lib().muscles : []).find(x => x[0] === m) || [0, ''])[1];
+  /* the sets and reps to start an added exercise on: the plan's own for that lift if it has one, else the library's */
+  function startBlock(ex) {
+    const ws = (Plan.p.training || {}).workouts || {};
+    for (const id in ws) { if (/^catch-up-/.test(id)) continue; const b = (ws[id].blocks || []).find(x => x.ex === ex); if (b && b.sets && Array.isArray(b.reps)) return { ex, sets: b.sets, reps: b.reps.slice(), start: null }; }
+    const lx = Lib() && Lib().of(ex, Plan.exercise(ex));
+    return { ex, sets: 3, reps: (lx && lx.repRange ? lx.repRange : [8, 12]).slice(), start: null };
+  }
+  /* "Chest · Barbell · Accessory" */
+  function exLine(e, lx) {
+    const parts = lx ? [muscleWord(lx.muscle), lx.equip] : [loadName[e.load] || ''];
+    parts.push(typeName[e.type] || '');
+    if (e.repsNote) parts.push(e.repsNote);
+    return parts.filter(Boolean).join(' · ');
+  }
+  /* a first guess at a new exercise's type and equipment, from its name */
+  function guess(name) {
+    const w = ' ' + (Lib() ? Lib().words(name).join(' ') : name.toLowerCase()) + ' ';
+    const has = re => re.test(w);
+    let load = 'dumbbell';
+    if (has(/ (cable|rope|pulldown|pushdown|crossover) /)) load = 'cable';
+    else if (has(/ (machine|smith|hammer strength|press machine|leg press|pec deck|hack|pendulum|sled|kettlebell|landmine) /)) load = 'machine';
+    else if (has(/ (barbell|trap bar|ez) /)) load = has(/ (squat|deadlift|lunge|good morning|hip thrust|romanian|clean|snatch|step up|split) /) ? 'barbell-lower' : 'barbell-upper';
+    else if (has(/ (bodyweight|push up|pull up|chin up|dip|plank|crunch|sit up|hang|band|burpee) /)) load = 'bodyweight';
+    let type = 'accessory';
+    if (has(/ (curl|raise|extension|fly|kickback|pushdown|shrug|crunch|plank|calf|abduction|adduction|pullover|face pull) /)) type = 'isolation';
+    else if (load.startsWith('barbell') && has(/ (squat|deadlift|bench|overhead press|clean|snatch|row) /)) type = 'compound';
+    return { type, load };
+  }
+  /* The exercise picker, used by Add an exercise and Swap. Your own exercises come first, then the library.
+     Picking from the library copies that exercise into the plan, set up, under its own id; picking one of yours
+     keeps your id, so history and bests stay. opts.have: ids already in the session; opts.near: the one being swapped. */
+  function pickExercise(cb, title, opts) {
+    opts = opts || {};
     ui.sheet({ title: title || 'Add exercise', full: true, render(api) {
       const t = Plan.p.training = Plan.p.training || {}; t.exercises = t.exercises || {};
-      const q = h('<input class="input" type="search" placeholder="Search or type a new exercise" autocomplete="off">');
-      const list = h('<div class="card"></div>');
-      api.body.appendChild(q); api.body.appendChild(list);
-      let shown = [], picked = false;
+      const L = Lib(), have = new Set(opts.have || []);
+      const q = h('<input class="input" type="search" placeholder="Search, e.g. close grip, db row, calves" autocomplete="off" autocapitalize="off" spellcheck="false">');
+      const mus = h('<div class="chips lib-mus" role="group" aria-label="Muscle"></div>');
+      const list = h('<div class="lib-list"></div>');
+      api.body.appendChild(q); if (L) api.body.appendChild(mus); api.body.appendChild(list);
+      let shown = [], picked = false, muscle = null;
       const pick = id => { if (picked) return; picked = true; try { q.blur(); } catch (e) {} api.close(); cb(id); };
+      const mineOf = {}; // library id -> his exercise id
+      const mine = () => Object.keys(t.exercises).map(id => Plan.exercise(id)).filter(e => e && e.name).map(e => {
+        const lx = L ? L.of(e.id, e) : null; if (lx && !mineOf[lx.id]) mineOf[lx.id] = e.id; return { e, lx };
+      });
+      const fromLib = x => {
+        if (mineOf[x.id]) return pick(mineOf[x.id]);
+        let id = x.id; while (t.exercises[id]) id += '-2';
+        t.exercises[id] = L.planEntry(x); Plan.p.updated = U.key(); Store.save(true);
+        pick(id);
+      };
+      const sec = (label, rows) => { if (!rows.length) return; list.appendChild(h('<div class="eyebrow lib-h">' + U.esc(label) + '</div>')); const c = h('<div class="card"></div>'); rows.forEach(r => c.appendChild(r)); list.appendChild(c); };
+      const row = (name, sub, onTap, inSession) => {
+        const r = h('<button class="row tap' + (inSession ? ' lib-in' : '') + '" type="button"><span class="tx"><b>' + U.esc(name) + '</b><small>' + U.esc(sub) + (inSession ? ' · in this session' : '') + '</small></span>' + ui.icon(inSession ? 'check' : 'plus', 'chev ico') + '</button>');
+        r.onclick = onTap; return r;
+      };
+      const mineRow = m => row(m.e.name, exLine(m.e, m.lx), () => pick(m.e.id), have.has(m.e.id));
+      const libRow = x => row(x.name, exLine(x, x), () => fromLib(x), false);
+      const drawMus = () => {
+        if (!L) return;
+        mus.innerHTML = '';
+        L.muscles.forEach(([k, label]) => { const c = h('<button class="chip' + (muscle === k ? ' on' : '') + '" type="button" aria-pressed="' + (muscle === k) + '">' + U.esc(label) + '</button>'); c.onclick = () => { muscle = muscle === k ? null : k; drawMus(); draw(); }; mus.appendChild(c); });
+      };
+      const CAP = 60;
       const draw = () => {
-        const term = q.value.trim().toLowerCase();
-        const all = Object.keys(t.exercises).map(id => Plan.exercise(id)).filter(e => e && e.name).filter(e => !term || e.name.toLowerCase().includes(term)).sort((a, b) => a.name.localeCompare(b.name));
+        const raw = q.value.trim(), term = raw.toLowerCase();
+        const yours = mine();
         list.innerHTML = '';
-        if (term && !all.some(e => e.name.toLowerCase() === term)) {
-          const r = h('<button class="row tap" type="button"><span class="tx"><b>+ New: ' + U.esc(q.value.trim()) + '</b><small>Pick its type next</small></span></button>');
-          r.onclick = () => newExercise(q.value.trim());
-          list.appendChild(r);
+        shown = [];
+        // his own: matched by his name and, if it's a library lift, every other name it goes by
+        const fit = m => { if (muscle && (!m.lx || m.lx.muscle !== muscle)) return 0; if (!term) return 1; let s = L && m.lx ? L.score(m.lx, raw) : 0; if (m.e.name.toLowerCase().includes(term)) s = Math.max(s, 6); if (L && !s) { const ws = L.words(raw), nw = L.words(m.e.name); if (ws.length && ws.every(q => nw.some(w => w.startsWith(q)))) s = 4; } return s; };
+        const ym = yours.map(m => [fit(m), m]).filter(r => r[0] > 0).sort((a, b) => term ? b[0] - a[0] || a[1].e.name.localeCompare(b[1].e.name) : a[1].e.name.localeCompare(b[1].e.name)).map(r => r[1]);
+        // swapping with nothing typed: other ways to do the same lift come first
+        if (!term && !muscle && L && opts.near) {
+          const me = Plan.exercise(opts.near), nx = L.of(opts.near, me);
+          if (nx) {
+            const like = L.list.filter(x => x.family === nx.family && x.id !== nx.id);
+            const rows = like.map(x => mineOf[x.id] ? mineRow(yours.find(m => m.e.id === mineOf[x.id])) : libRow(x)).filter(Boolean);
+            sec('Other ways to do ' + nx.family.toLowerCase(), rows);
+            shown = shown.concat(like.map(x => ({ id: mineOf[x.id] || null, lib: x, name: x.name })));
+          }
         }
-        all.forEach(e => { const r = h('<button class="row tap" type="button"><span class="tx"><b>' + U.esc(e.name) + '</b><small>' + (typeName[e.type] || '') + ' · ' + (loadName[e.load] || '') + '</small></span>' + ui.icon('plus', 'chev ico') + '</button>'); r.onclick = () => pick(e.id); list.appendChild(r); });
-        shown = all;
+        sec(term || muscle ? 'Yours' : 'Your exercises', ym.map(mineRow));
+        shown = shown.concat(ym.map(m => ({ id: m.e.id, name: m.e.name })));
+        if (L && (term || muscle)) {
+          const hits = L.search(raw, muscle).filter(x => !mineOf[x.id]);
+          if (!term && muscle) {
+            // browsing one muscle: grouped by kind of lift
+            const fams = []; hits.forEach(x => { let f = fams.find(f => f.n === x.family); if (!f) fams.push(f = { n: x.family, xs: [] }); f.xs.push(x); });
+            fams.forEach(f => sec(f.n, f.xs.map(libRow)));
+          } else {
+            sec('Library', hits.slice(0, CAP).map(libRow));
+            if (hits.length > CAP) list.appendChild(h('<p class="empty lib-more">' + (hits.length - CAP) + ' more. Keep typing to narrow it down.</p>'));
+          }
+          shown = shown.concat(hits.map(x => ({ id: null, lib: x, name: x.name })));
+        } else if (L && !term) {
+          list.appendChild(h('<p class="empty lib-more">Or search the library: ' + L.list.length + ' lifts and their variations, each already set up.</p>'));
+        }
+        if (term && !shown.some(x => x.name.toLowerCase() === term)) {
+          const r = h('<button class="row tap" type="button"><span class="tx"><b>+ Add “' + U.esc(raw) + '” as your own</b><small>' + (shown.length ? 'Not in the list? ' : '') + 'Pick its type and equipment next</small></span></button>');
+          r.onclick = () => newExercise(raw);
+          const c = h('<div class="card lib-own"></div>'); c.appendChild(r);
+          if (shown.length) list.appendChild(c); else list.insertBefore(c, list.firstChild);
+        }
         if (!list.children.length) list.appendChild(h('<p class="empty">Type a name to add a new exercise.</p>'));
       };
+      const take = x => x.id ? pick(x.id) : fromLib(x.lib);
       const newExercise = name => {
         api.body.innerHTML = '';
-        let type = 'accessory', load = 'dumbbell';
+        let { type, load } = guess(name);
         api.body.appendChild(h('<div class="serif-h">' + U.esc(name) + '</div>'));
+        api.body.appendChild(h('<p class="lib-note">My guess from the name. Change it if it’s off.</p>'));
         const tc = h('<div class="field"><label>Type (sets the rest timer)</label><div class="chips">' + ['compound', 'accessory', 'isolation'].map(k => '<button class="chip" data-v="' + k + '" type="button">' + typeName[k] + '</button>').join('') + '</div></div>');
         const lc = h('<div class="field"><label>Equipment (sets the weight jumps)</label><div class="chips">' + Object.keys(loadName).map(k => '<button class="chip" data-v="' + k + '" type="button">' + loadName[k] + '</button>').join('') + '</div></div>');
         const sync = () => { tc.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === type)); lc.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === load)); };
@@ -375,19 +465,19 @@
         const sv = h('<button class="btn block" type="button">Add it</button>');
         sv.onclick = () => {
           let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || U.uid();
-          while (t.exercises[id]) id += '-2';
+          while (t.exercises[id] || (Lib() && Lib().get(id))) id += '-2';
           t.exercises[id] = { name, type, load }; Plan.p.updated = U.key(); Store.save(true);
           pick(id);
         };
         api.body.appendChild(sv);
       };
-      q.oninput = draw; draw();
+      q.oninput = draw; drawMus(); draw();
       // Return on the keyboard: the exact match, the only match, or start a new one
       q.onkeydown = ev => {
         if (ev.key !== 'Enter') return; ev.preventDefault();
         const term = q.value.trim(); if (!term) return;
         const exact = shown.find(e => e.name.toLowerCase() === term.toLowerCase());
-        if (exact) pick(exact.id); else if (shown.length === 1) pick(shown[0].id); else newExercise(term);
+        if (exact) take(exact); else if (shown.length === 1) take(shown[0]); else if (!shown.length) newExercise(term); else { try { q.blur(); } catch (e) {} }
       };
       setTimeout(() => { try { q.focus(); } catch (e) {} }, 350);
     } });

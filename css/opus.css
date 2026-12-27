@@ -1775,3 +1775,17 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .cw-opt.on .ck svg { opacity: 1; }
 .cw-tag { margin-left: 6px; vertical-align: 2px; font-size: 10px; }
 .cw-name { margin: 2px 0 0; }
+
+/* 1.48 exercise library picker */
+.lib-mus { flex-wrap: nowrap; overflow-x: auto; margin: 12px -16px 4px; padding: 0 16px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.lib-mus::-webkit-scrollbar { display: none; }
+.lib-mus .chip { flex: none; }
+.lib-list { margin-top: 6px; }
+.lib-h { margin: 16px 2px 8px; }
+.lib-list .card { margin-bottom: 0; }
+.lib-in b, .lib-in small { opacity: .55; }
+.lib-in .ico { color: var(--gold); }
+.lib-more { padding: 12px 8px 4px; font-size: 13px; }
+.lib-own { margin-top: 14px; }
+.lib-own .row b { color: var(--gold-2); font-weight: 600; }
+.lib-note { color: var(--dim); font-size: 13px; margin: 4px 0 10px; }

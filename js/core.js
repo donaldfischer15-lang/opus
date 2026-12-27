@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const Opus = (window.Opus = window.Opus || {});
-  Opus.VERSION = '1.47.0';
+  Opus.VERSION = '1.48.0';
 
   /* ---------- utilities ---------- */
   const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -321,7 +321,11 @@
       return Object.assign({ id }, t.workouts[id]);
     },
     workout(id) { const w = ((this.p.training || {}).workouts || {})[id]; return w ? Object.assign({ id }, w) : null; },
-    exercise(id) { const e = ((this.p.training || {}).exercises || {})[id]; return e ? Object.assign({ id }, e) : { id, name: id, type: 'accessory', load: 'machine' }; },
+    exercise(id) {
+      const e = ((this.p.training || {}).exercises || {})[id]; if (e) return Object.assign({ id }, e);
+      const x = Opus.lib && Opus.lib.get(id); // a library lift a bot dropped from the plan still has its name and setup
+      return x ? Object.assign({ id }, Opus.lib.planEntry(x)) : { id, name: id, type: 'accessory', load: 'machine' };
+    },
     restFor(exId) {
       const ex = this.exercise(exId); const t = this.p.training || {};
       const o = Store.data.settings.rest || {};
