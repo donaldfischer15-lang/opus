@@ -27,7 +27,7 @@
     for (let i = BACK; i >= 1; i--) {
       const x = U.addDays(d, -i), xk = U.key(x), id = scheduled(x);
       if (!id || xk >= today) continue;
-      const covered = logged().some(w => w.date === xk || (w.date > xk && w.date < k && (w.workout === id || String(w.workout || '').startsWith(PREFIX))));
+      const covered = logged().some(w => (w.date === xk && w.workout !== 'free') || (w.date > xk && w.date < k && (w.workout === id || String(w.workout || '').startsWith(PREFIX))));
       if (!covered) out.push({ date: x, id });
     }
     return out;

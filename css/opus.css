@@ -1764,3 +1764,14 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .v3-wh .tx b { font-weight: 500; font-size: 14px; }
 .v3-wh .tx small { font-size: 12.5px; color: var(--dim); }
 .sh .v3-rest + .c { margin-left: 0; }
+
+/* 1.47: custom workouts, outside the plan */
+.cw-links { display: flex; justify-content: center; align-items: center; gap: 10px; color: var(--dim); }
+.cw-links .link { padding: 8px 4px; font-size: 14px; }
+.cw-done { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--gold-2); }
+.cw-done .ico { width: 14px; height: 14px; flex: none; }
+.cw-opt { width: 100%; text-align: left; gap: 12px; }
+.cw-opt.on .ck { background: radial-gradient(circle at 35% 30%, var(--gold-2), var(--gold) 60%, var(--bronze)); border-color: var(--gold); }
+.cw-opt.on .ck svg { opacity: 1; }
+.cw-tag { margin-left: 6px; vertical-align: 2px; font-size: 10px; }
+.cw-name { margin: 2px 0 0; }

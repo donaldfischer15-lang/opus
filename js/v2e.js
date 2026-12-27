@@ -25,8 +25,8 @@
   }
   if (Opus.train && Opus.train.start) {
     const start0 = Opus.train.start;
-    Opus.train.start = function (wid, dateKey) {
-      const had = !!Store.data.active, r = start0(wid, dateKey), s = Store.data.active, a = s && adjustFor(s.date);
+    Opus.train.start = function (wid, dateKey, o) {
+      const had = !!Store.data.active, r = start0(wid, dateKey, o), s = Store.data.active, a = s && s.workout !== 'free' && adjustFor(s.date);
       if (!had && s && a && !s.adjusted) {
         const applied = {};
         for (const [ex, n0] of Object.entries(a.sets || {})) { const b = s.blocks.find(x => x.ex === ex), n = Math.max(Number(n0) || 0, b ? 1 - b.sets : 0); if (b && n) { s.extra[ex] = (s.extra[ex] || 0) + n; applied[ex] = n; } }

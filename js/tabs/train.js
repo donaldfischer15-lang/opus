@@ -21,13 +21,16 @@
 
   /* ---------- active session helpers ---------- */
   const A = () => Store.data.active;
-  function newSession(wid, dateKey) {
-    const w = Plan.workout(wid) || { name: 'Free session', blocks: [] };
+  function newSession(wid, dateKey, o) {
+    o = o || {};
+    const w = Plan.workout(wid) || { name: o.name || 'Custom workout', blocks: o.blocks || [] };
     return {
       id: U.uid(), workout: wid, name: w.name, date: dateKey || U.key(), started: new Date().toISOString(),
       blocks: U.clone(w.blocks || []), logged: [], draft: {}, extra: {}, warm: [], cool: [], cond: false, open: null, note: ''
     };
   }
+  /* a custom workout: one he makes up on the spot, outside the plan (its id stays "free", as the guide has it) */
+  const isCustom = x => T.isCustom(x);
   const catchUp = s => s.date !== U.key(); // logging a past day: no rest timer
   const counts = (s, b) => !b.optional || setsFor(s, b.ex).length > 0;
   function totals(s) { let n = 0; s.blocks.forEach(b => { if (counts(s, b)) n += plannedSets(s, b); }); return { done: s.logged.length, all: n }; }
@@ -50,11 +53,11 @@
   }
 
   /* ---------- the logger ---------- */
-  function start(wid, dateKey) {
-    if (A() && (A().workout !== wid || (dateKey && A().date !== dateKey))) {
+  function start(wid, dateKey, o) {
+    if (A() && (A().workout !== wid || (dateKey && A().date !== dateKey) || (o && isCustom(A())))) {
       return ui.ask({ title: 'Session in progress', text: A().name + ' is still open. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && openLogger());
     }
-    if (!A()) { Store.data.active = newSession(wid, dateKey); Store.save(); }
+    if (!A()) { Store.data.active = newSession(wid, dateKey, o); Store.save(); }
     openLogger();
   }
   let clockIv = null;
@@ -108,7 +111,8 @@
     const cur = currentBlock(s);
 
     b.appendChild(headerCard(s, cur));
-    { const ln = Opus.v2 && Opus.v2.lastNote && !s.logged.length ? Opus.v2.lastNote(s) : null; if (ln) b.appendChild(ln); }
+    if (isCustom(s)) b.appendChild(nameField(api, s));
+    { const ln = !isCustom(s) && Opus.v2 && Opus.v2.lastNote && !s.logged.length ? Opus.v2.lastNote(s) : null; if (ln) b.appendChild(ln); }
     { const wl = s.date === U.key() && Opus.whoop && Opus.whoop.trainLine(new Date(), s, () => renderLogger(api)); if (wl) b.appendChild(wl); }
     if ((w.warmup || []).length) b.appendChild(checklist('Warm-up', w.warmup, s.warm));
 
@@ -142,6 +146,15 @@
     paintTimer(api.el, Store.data.rest ? { left: (Store.data.rest.endAt - Date.now()) / 1000, r: Store.data.rest } : null);
   }
 
+  /* the custom workout's name, changed in place; the sheet's title follows */
+  function nameField(api, s) {
+    const f = h('<div class="field cw-name"><label for="cw-name">Name</label><input class="input" id="cw-name" autocomplete="off" enterkeyhint="done" maxlength="40" placeholder="Custom workout"></div>');
+    const inp = f.querySelector('input'); inp.value = s.name === 'Custom workout' ? '' : s.name;
+    inp.oninput = () => { s.name = inp.value.trim() || 'Custom workout'; const t = api.el && api.el.querySelector('.head .title, .head h2, .head .t'); if (t) t.textContent = s.name; Store.save(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    return f;
+  }
+
   function headerCard(s, cur) {
     const t = totals(s), pct = t.all ? t.done / t.all * 100 : 0;
     let nxt = 'Add an exercise to start.';
@@ -168,22 +181,22 @@
   function exCard(api, s, blk, bi, cur) {
     const ex = Plan.exercise(blk.ex), done = setsFor(s, blk.ex).length, n = plannedSets(s, blk);
     const isCur = cur && cur.ex === blk.ex, per = blk.perSide || ex.repsNote || '';
-    const sg = T.suggest(blk), last = T.lastFor(blk.ex);
-    const target = (sg.weight != null ? U.wt(sg.weight) + ' · ' : '') + n + '×' + repStr(blk.reps) + (per ? ' ' + per : '');
+    const sg = T.suggest(blk), last = T.lastFor(blk.ex), own = isCustom(s);
+    const target = own ? n + (per ? ' ' + per : '') : (sg.weight != null ? U.wt(sg.weight) + ' · ' : '') + n + '×' + repStr(blk.reps) + (per ? ' ' + per : '');
     const lastTxt = last ? U.fmtDateShort(last.date) + ': ' + groupSets(last.sets) : 'Nothing logged yet';
     const card = h('<div class="ex' + (isCur ? ' cur' : '') + (done >= n ? ' fin' : '') + '" data-ex="' + U.esc(blk.ex) + '">' +
       (blk.optional ? '<div class="tag" style="padding:12px 16px 0">Optional · first to cut</div>' : '') +
       '<div class="eh"><div class="tx"><div class="nm"><span class="exn">' + U.roman(bi + 1) + '.</span> ' + U.esc(ex.name) + '</div></div><span class="small num">' + done + '/' + n + '</span></div>' +
-      '<div class="eb"><div class="exi"><div><span>Target</span><b class="num">' + U.esc(target) + '</b></div><div><span>Last time</span><b class="num">' + U.esc(lastTxt) + '</b></div><div><span>Rest</span><b class="num">' + U.fmtDuration(Plan.restFor(blk.ex)) + '</b></div></div>' +
+      '<div class="eb"><div class="exi"><div><span>' + (own ? 'Sets' : 'Target') + '</span><b class="num">' + U.esc(target) + '</b></div><div><span>Last time</span><b class="num">' + U.esc(lastTxt) + '</b></div><div><span>Rest</span><b class="num">' + U.fmtDuration(Plan.restFor(blk.ex)) + '</b></div></div>' +
       (blk.cue || ex.cue ? '<p class="note">' + U.esc(blk.cue || ex.cue) + '</p>' : '') + '</div></div>');
     const body = card.querySelector('.eb');
 
     const sug = h('<div class="sug">' + ui.icon('trend') + '<div style="flex:1">' + U.esc(sg.reason) + '</div>' + (sg.weight != null ? '<button class="btn sm ghost" type="button">Use ' + U.wt(sg.weight) + '</button>' : '') + '</div>');
-    if (sg.weight != null) sug.querySelector('button').onclick = () => {
+    if (sg.weight != null && !own) sug.querySelector('button').onclick = () => {
       for (let i = 0; i < n; i++) if (!s.logged.some(x => x.ex === blk.ex && x.set === i)) { const d = draft(s, blk.ex, i, blk); d.w = sg.weight; d.r = sg.reps; d.touched = false; }
       Store.save(); renderLogger(api);
     };
-    body.appendChild(sug);
+    if (!own) body.appendChild(sug);
 
     const pBase = T.plateBase(blk.ex), pWhat = T.isBarbell(blk.ex) && Plan.exercise(blk.ex).base == null ? 'bar' : 'machine';
     const plateBox = pBase != null ? h('<div></div>') : null;
@@ -383,7 +396,7 @@
   function finish(api) {
     const s = A();
     if (!s.logged.length) return ui.ask({ title: 'No sets logged', text: 'Close this session without saving it?', yes: 'Close it' }).then(ok => { if (ok) { Store.data.active = null; Store.save(); Opus.rest.stop(); api.close(); } });
-    const rec = { id: s.id, workout: s.workout, name: s.name, date: s.date, started: s.started, finished: new Date().toISOString(),
+    const rec = { id: s.id, workout: s.workout, name: (s.name || '').trim() || 'Custom workout', date: s.date, started: s.started, finished: new Date().toISOString(),
       sets: s.logged.map(x => ({ ex: x.ex, weight: x.weight, reps: x.reps, at: x.at, pr: !!x.pr })), conditioning: !!s.cond };
     if ((s.note || '').trim()) rec.note = s.note.trim();
     const wo = Plan.workout(s.workout) || {};
@@ -391,7 +404,7 @@
     if ((wo.cooldown || []).length) rec.cooldown = s.cool.slice().sort((a, b) => a - b).map(i => wo.cooldown[i]).filter(Boolean);
     if (catchUp(s)) { const noon = U.parseKey(s.date); noon.setHours(12); rec.started = rec.finished = noon.toISOString(); rec.catchUp = true; } // logged afterwards: no real duration
     Store.data.workouts.push(rec); Store.data.active = null; Opus.rest.stop();
-    const wid = Plan.kindId('workout'); if (wid && s.date === U.key()) Plan.setChecked(new Date(), wid, true);
+    const wid = Plan.kindId('workout'); if (wid && s.date === U.key() && !isCustom(s)) Plan.setChecked(new Date(), wid, true);
     Store.save(true); api.close(true); ui.wake(false);
     summary(rec);
   }
@@ -408,8 +421,9 @@
       }
       api.body.appendChild(sessionDetail(rec));
       api.body.appendChild(savedLine());
-      const nx = Plan.nextWorkoutAfter(new Date());
-      if (nx) api.body.appendChild(h('<p class="note">Next: ' + U.esc(nx.workout.name) + ' on ' + U.DAY_NAMES[nx.date.getDay()] + '. Your next targets are ready in Body.</p>'));
+      const nx = isCustom(rec) && Plan.workoutFor(U.parseKey(rec.date)) && !Store.data.workouts.some(x => x.date === rec.date && !isCustom(x)) ? { today: Plan.workoutFor(U.parseKey(rec.date)) } : Plan.nextWorkoutAfter(new Date());
+      if (nx && nx.today) api.body.appendChild(h('<p class="note">Kept apart from your plan. ' + U.esc(nx.today.name) + ' is still open for today, and your plan’s targets didn’t move.</p>'));
+      else if (nx) api.body.appendChild(h('<p class="note">Next: ' + U.esc(nx.workout.name) + ' on ' + U.DAY_NAMES[nx.date.getDay()] + '. Your next targets are ready in Body.</p>'));
     } });
   }
   /* where the session is: saved on the phone, on its way to Grok, or with Grok. Opus syncs a few seconds after a save. */
@@ -455,8 +469,9 @@
     return c;
   }
   function historySheet(rec) {
-    ui.sheet({ title: rec.name, kicker: U.DAY_NAMES[U.parseKey(rec.date).getDay()] + ' · ' + U.fmtDateShort(rec.date), render(api) {
+    ui.sheet({ title: rec.name, kicker: (isCustom(rec) ? 'Custom · ' : '') + U.DAY_NAMES[U.parseKey(rec.date).getDay()] + ' · ' + U.fmtDateShort(rec.date), render(api) {
       api.body.appendChild(sessionDetail(rec));
+      if (isCustom(rec)) { const ag = h('<button class="btn ghost" type="button">Do this one again</button>'); ag.onclick = () => { api.close(true); setTimeout(() => start('free', U.key(), { name: rec.name, blocks: blocksOf(rec) }), 180); }; api.body.appendChild(ag); }
       const del = h('<button class="btn danger" type="button">Delete this session</button>');
       del.onclick = () => ui.ask({ title: 'Delete session?', text: 'This removes it from your history and trends.', yes: 'Delete', danger: true }).then(ok => { if (ok) { Store.data.workouts = Store.data.workouts.filter(w => w.id !== rec.id); const dl = Store.data.deleted = Store.data.deleted || {}; (dl.workouts = dl.workouts || {})[rec.id] = new Date().toISOString(); Store.save(); api.close(); Opus.refresh(); } });
       api.body.appendChild(del);
@@ -476,19 +491,23 @@
       c.querySelector('.btn').onclick = () => openLogger();
       v.appendChild(c);
     } else {
-      const w = Plan.workoutFor(d), doneToday = Store.data.workouts.some(x => x.date === U.key(d));
+      const w = Plan.workoutFor(d), doneToday = Store.data.workouts.some(x => x.date === U.key(d) && !(w && isCustom(x)));
+      const ownToday = Store.data.workouts.filter(x => x.date === U.key(d) && isCustom(x));
       if (w && !doneToday) {
         const est = (w.blocks || []).reduce((m, b) => m + b.sets * (Plan.restFor(b.ex) + 45), 0) / 60 + ((w.conditioning || {}).minutes || 0) + 8;
         const wl = Opus.whoop && Opus.whoop.trainLine(d);
-        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><button class="link" type="button" style="align-self:center">Log a different session</button></div>');
+        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><div class="cw-links"><button class="link" type="button">Custom workout</button><span aria-hidden="true">·</span><button class="link" type="button">A different session</button></div></div>');
         c.querySelector('.btn').onclick = () => start(w.id);
-        c.querySelector('.link').onclick = () => chooseWorkout();
+        const lk = c.querySelectorAll('.cw-links .link');
+        lk[0].onclick = () => customSheet(); lk[1].onclick = () => chooseWorkout();
+        if (ownToday.length) c.querySelector('.body').appendChild(h('<div class="s cw-done">' + ui.icon('check', 'ico') + ' ' + U.esc(ownToday.map(x => x.name).join(', ')) + ' logged today, kept apart from the plan</div>'));
         if (wl) c.insertBefore(wl, c.querySelector('.btn'));
         v.appendChild(c);
       } else {
         const nx = Plan.nextWorkoutAfter(d);
-        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">' + (doneToday ? 'Done today' : 'Rest day') + '</div><div class="h">' + (doneToday ? 'Session logged' : 'Recover well') + '</div><div class="s">' + (nx ? 'Next: ' + U.esc(nx.workout.name) + ' on ' + U.DAY_NAMES[nx.date.getDay()] : 'No sessions scheduled') + '</div></div><button class="btn block" type="button">Log a workout</button></div>');
+        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">' + (doneToday ? 'Done today' : 'Rest day') + '</div><div class="h">' + (doneToday ? 'Session logged' : 'Recover well') + '</div><div class="s">' + (nx ? 'Next: ' + U.esc(nx.workout.name) + ' on ' + U.DAY_NAMES[nx.date.getDay()] : 'No sessions scheduled') + '</div></div><button class="btn block" type="button">Log a workout</button><div class="cw-links"><button class="link" type="button">Custom workout</button></div></div>');
         c.querySelector('.btn').onclick = () => chooseWorkout();
+        c.querySelector('.cw-links .link').onclick = () => customSheet();
         v.appendChild(c);
       }
     }
@@ -496,7 +515,7 @@
     // week strip
     const ws = U.weekStart(d); const strip = h('<div class="week"></div>');
     for (let i = 0; i < 7; i++) {
-      const dd = U.addDays(ws, i), w = Plan.workoutFor(dd), done = Store.data.workouts.some(x => x.date === U.key(dd));
+      const dd = U.addDays(ws, i), w = Plan.workoutFor(dd), done = Store.data.workouts.some(x => x.date === U.key(dd) && !(w && isCustom(x)));
       strip.appendChild(h('<div class="wd' + (U.key(dd) === U.key(d) ? ' today' : '') + (done ? ' done' : '') + (!w ? ' rest' : '') + '"><span class="d">' + U.DAYS[i].toUpperCase().slice(0, 2) + '</span><span class="w">' + (w ? U.esc(w.name.replace(/^(Lower|Upper) /, (m, a) => a[0] + ' ')) : '·') + '</span><span class="dot"></span></div>'));
     }
     v.appendChild(strip);
@@ -595,7 +614,7 @@
     if (!hist.length) hs.querySelector('.card').appendChild(h('<p class="empty">Your sessions show up here once you finish one.</p>'));
     hist.forEach(w => {
       const mins = Math.round((new Date(w.finished) - new Date(w.started)) / 60000), prs = w.sets.filter(x => x.pr).length;
-      const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(w.name) + '</b><small class="num">' + U.DAY_NAMES[U.parseKey(w.date).getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.date) + ' · ' + (mins ? mins + ' min · ' : '') + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') + '</small></span>' + (prs ? '<span class="best">' + ui.icon('laurel', '') + prs + '</span>' : '') + ui.icon('chev', 'chev ico') + '</div>');
+      const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(w.name) + (isCustom(w) ? ' <span class="tag cw-tag">Custom</span>' : '') + '</b><small class="num">' + U.DAY_NAMES[U.parseKey(w.date).getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.date) + ' · ' + (mins ? mins + ' min · ' : '') + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') + '</small></span>' + (prs ? '<span class="best">' + ui.icon('laurel', '') + prs + '</span>' : '') + ui.icon('chev', 'chev ico') + '</div>');
       { // the WHOOP workout that matches: started within 90 minutes of this one (a session logged afterwards: the day's only one)
         const wd = Opus.whoop && Opus.whoop.day(w.date), all = (wd && wd.workouts) || [];
         const wo = w.catchUp ? (all.length === 1 ? all[0] : null) : all.find(o => o.start && w.started && Math.abs(Date.parse(o.start) - Date.parse(w.started)) < 90 * 60e3);
@@ -635,14 +654,53 @@
         r.onclick = () => { api.close(true); start(id, day); };
         c.appendChild(r);
       });
-      const fr = h('<div class="row tap"><span class="tx"><b>Free session</b><small>Start empty and add exercises as you go</small></span>' + ui.icon('chev', 'chev ico') + '</div>');
-      fr.onclick = () => { api.close(true); start('free', day); };
+      const fr = h('<div class="row tap"><span class="tx"><b>Custom workout</b><small>Your own, outside the plan. Name it, pick the exercises</small></span>' + ui.icon('chev', 'chev ico') + '</div>');
+      fr.onclick = () => { api.close(true); setTimeout(() => customSheet(day), 180); };
       c.appendChild(fr);
       api.body.appendChild(c);
     } });
   }
 
-  Opus.train = { start, openLogger, plateView, logText, savedLine };
+  /* a past custom workout's exercises, in order, with as many sets as were done */
+  function blocksOf(rec) {
+    const out = [];
+    for (const x of rec.sets || []) { if (x.warmup) continue; const b = out.find(y => y.ex === x.ex); if (b) b.sets++; else out.push({ ex: x.ex, sets: 1, reps: [8, 12], start: null }); }
+    return out.filter(b => Plan.exercise(b.ex) && Plan.exercise(b.ex).name);
+  }
+  /* start a custom workout: a name, the day, and empty or one done before */
+  function customSheet(day0) {
+    if (A()) return start('free', day0, {});
+    ui.sheet({ title: 'Custom workout', kicker: 'Outside your plan', render(api) {
+      const d = new Date(); let day = day0 || U.key(d), from = null;
+      const nm = h('<div class="field"><label for="cw-new-name">Name it</label><input class="input" id="cw-new-name" autocomplete="off" enterkeyhint="done" maxlength="40" placeholder="Arms, chest and back, hotel gym"></div>');
+      const inp = nm.querySelector('input');
+      const chips = h('<div class="field"><label>When</label><div class="chips"><button class="chip" data-k="' + U.key(d) + '" type="button">Today</button><button class="chip" data-k="' + U.key(U.addDays(d, -1)) + '" type="button">Yesterday</button></div></div>');
+      const syncDay = () => chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.k === day));
+      chips.querySelectorAll('.chip').forEach(c => c.onclick = () => { day = c.dataset.k; syncDay(); });
+      api.body.appendChild(nm); api.body.appendChild(chips); syncDay();
+      // the last few custom workouts, one per name, to do again
+      const when = w => String(w.finished || w.started || w.date || '');
+      const seen = new Set(), past = Store.data.workouts.filter(isCustom).slice().sort((a, b) => when(b).localeCompare(when(a))).filter(w => { const k = (w.name || '').toLowerCase(); if (seen.has(k) || !blocksOf(w).length) return false; seen.add(k); return true; }).slice(0, 4);
+      const list = h('<div class="card"></div>');
+      const opt = (title, sub, val) => {
+        const r = h('<button class="row tap cw-opt" type="button"><span class="ck">' + ui.CK + '</span><span class="tx"><b>' + U.esc(title) + '</b><small>' + U.esc(sub) + '</small></span></button>');
+        r.onclick = () => { from = val; list.querySelectorAll('.cw-opt').forEach(x => x.classList.toggle('on', x === r)); if (val && !inp.value.trim()) inp.value = val.name; ui.buzz(6); };
+        list.appendChild(r); return r;
+      };
+      opt('Start empty', 'Add exercises as you go', null).classList.add('on');
+      for (const w of past) { const bs = blocksOf(w); opt('Again: ' + w.name, bs.map(b => Plan.exercise(b.ex).name).slice(0, 3).join(', ') + (bs.length > 3 ? ' + ' + (bs.length - 3) + ' more' : '') + ' · ' + U.fmtDateShort(w.date), w); }
+      if (past.length) { api.body.appendChild(h('<div class="field" style="margin-bottom:-6px"><label>Start from</label></div>')); }
+      api.body.appendChild(list);
+      if (!past.length) list.style.display = 'none';
+      api.body.appendChild(h('<p class="small">It saves as its own session. Your plan’s sessions, targets and the arch stay as they are; the lifts still count in your history and bests.</p>'));
+      const go = h('<button class="btn block" type="button">Start</button>');
+      go.onclick = () => { const name = inp.value.trim() || 'Custom workout'; api.close(true); setTimeout(() => start('free', day, { name, blocks: from ? blocksOf(from) : [] }), 180); };
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } };
+      api.body.appendChild(go);
+    } });
+  }
+
+  Opus.train = { start, openLogger, plateView, logText, savedLine, custom: customSheet, chooseWorkout };
   Opus.onBoot(() => { if (A()) ui.toast(A().name + ' is still open', { label: 'Resume', run: () => openLogger() }); });
   Opus.tab({ id: 'train', title: 'Body', icon: 'train', render });
 })();

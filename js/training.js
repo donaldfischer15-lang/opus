@@ -6,11 +6,13 @@
   const T = {
     cfg() { return Plan.p.training || {}; },
     /* every set ever logged for an exercise, newest session first */
-    sessionsFor(exId) {
+    /* a session he made up on the spot, outside the plan */
+    isCustom(w) { return !!w && w.workout === 'free'; },
+    sessionsFor(exId, planOnly) {
       const out = [];
       const when = w => String(w.finished || w.started || w.date || '');
       const all = Store.data.workouts.slice().sort((a, b) => when(b).localeCompare(when(a)));
-      for (const w of all) { const sets = w.sets.filter(s => s.ex === exId && !s.warmup); if (sets.length) out.push({ date: w.date, workout: w.workout, sets }); }
+      for (const w of all) { if (planOnly && this.isCustom(w)) continue; const sets = w.sets.filter(s => s.ex === exId && !s.warmup); if (sets.length) out.push({ date: w.date, workout: w.workout, sets }); }
       return out;
     },
     lastFor(exId) { return this.sessionsFor(exId)[0] || null; },
@@ -58,7 +60,7 @@
     suggest(block) {
       const exId = block.ex, [lo, hi] = block.reps, sets = block.sets;
       const ex = Plan.exercise(exId);
-      const hist = this.sessionsFor(exId);
+      const hist = this.sessionsFor(exId, true); // custom workouts don't move the plan's targets
       if (!hist.length) {
         if (block.start != null) return { weight: block.start, reps: lo, kind: 'start', reason: 'Starting point from your plan. Earn ' + hi + ' on every set, then add ' + this.incLabel(exId, block.start) + '.' };
         return { weight: null, reps: lo, kind: 'first', reason: 'First time. Pick a weight you could lift for 2 more reps than ' + lo + '.' };
