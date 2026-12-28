@@ -200,12 +200,6 @@
         cr.onclick = () => Opus.changes.history(null);
         const cc = ss.querySelector('.card'); (cc || ss).appendChild(cr);
       }
-      if (Opus.whoop && Opus.sync && (Opus.sync.cfg() || {}).token) {
-        const wr = h('<div class="row' + (Opus.whoop.data() ? ' tap' : '') + '"><span class="tx"><b>WHOOP</b><small></small></span>' + (Opus.whoop.data() ? ui.icon('chev', 'chev ico') : '') + '</div>');
-        wr.querySelector('small').textContent = Opus.whoop.status();
-        if (Opus.whoop.data()) wr.onclick = () => Opus.whoop.weekSheet();
-        const cc = ss.querySelector('.card'); (cc || ss).appendChild(wr);
-      }
       if (Opus.desk) { const cc = ss.querySelector('.card'); (cc || ss).appendChild(Opus.desk.row()); (cc || ss).appendChild(Opus.desk.memoryRow()); }
 
       // tabs
@@ -218,7 +212,7 @@
           const on = id === 'today' || !s.hidden.includes(id);
           const r = h('<div class="row"><svg class="ico" viewBox="0 0 24 24" style="color:var(--gold)">' + (ui.I[reg[id].icon] || '') + '</svg><span class="tx"><b>' + reg[id].title + '</b>' + (id === 'today' ? '<small>Always on</small>' : '') + '</span>' +
             '<button class="mini" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '><svg viewBox="0 0 24 24">' + ui.I.up + '</svg></button><button class="mini" type="button" aria-label="Move down"' + (i === order.length - 1 ? ' disabled' : '') + '><svg viewBox="0 0 24 24">' + ui.I.down + '</svg></button>' +
-            '<button class="switch' + (on ? ' on' : '') + '" type="button" role="switch" aria-checked="' + on + '" aria-label="Show ' + reg[id].title + '"' + (id === 'today' ? ' disabled style="opacity:.4"' : '') + '></button></div>');
+            '<button class="switch' + (on ? ' on' : '') + (id === 'today' ? ' locked' : '') + '" type="button" role="switch" aria-checked="' + on + '" aria-label="Show ' + reg[id].title + '"' + (id === 'today' ? ' disabled' : '') + '></button></div>');
           const [upB, dnB, sw] = r.querySelectorAll('button');
           upB.onclick = () => { order.splice(i - 1, 0, order.splice(i, 1)[0]); s.tabs = order; Store.save(); drawTabs(); Opus.renderBar(); };
           dnB.onclick = () => { order.splice(i + 1, 0, order.splice(i, 1)[0]); s.tabs = order; Store.save(); drawTabs(); Opus.renderBar(); };
@@ -232,7 +226,7 @@
       if (Opus.notify) b.appendChild(Opus.notify.section('III'));
 
       // sound
-      const so = h('<div class="sec"><div class="sh"><span class="r">IV</span><span class="t">Timers</span></div><div class="card"><div class="row"><span class="tx"><b>Chime when rest is up</b><small>When a rest is up</small></span><button class="switch' + (s.sound ? ' on' : '') + '" type="button" role="switch" aria-checked="' + !!s.sound + '" aria-label="Chime"></button></div></div></div>');
+      const so = h('<div class="sec"><div class="sh"><span class="r">IV</span><span class="t">Timers</span></div><div class="card"><div class="row"><span class="tx"><b>Chime when rest is up</b><small>Soft tone when your timer hits zero</small></span><button class="switch' + (s.sound ? ' on' : '') + '" type="button" role="switch" aria-checked="' + !!s.sound + '" aria-label="Chime"></button></div></div></div>');
       so.querySelector('.switch').onclick = e => { s.sound = !s.sound; e.currentTarget.classList.toggle('on', s.sound); Store.save(); if (s.sound) ui.chime(); };
       const restTypes = { compound: ['Big compound', 'Squat, RDL, bench'], accessory: ['Accessory', 'Rows, presses, machines'], isolation: ['Isolation', 'Curls, raises, calves'] };
       const tr = Plan.p.training || {};
@@ -289,7 +283,7 @@
         if (ok) { Store.applyImport(r.data); api.close(true); Opus.renderBar(); Opus.go('today'); ui.toast('Backup restored'); }
       };
       dc.appendChild(db);
-      const ai = h('<button class="btn ghost" type="button">Copy a 2-week summary for Claude or Grok</button>');
+      const ai = h('<button class="btn ghost wrap" type="button">Copy 2-week summary</button>');
       ai.onclick = () => ui.copy(aiSummary(14));
       dc.appendChild(ai);
       b.appendChild(da);

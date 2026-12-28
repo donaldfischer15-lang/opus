@@ -30,7 +30,7 @@
     if (!registry[id] || !enabledTabs().includes(id)) id = 'today';
     const changed = id !== current;
     current = id;
-    if (Opus.v2) Opus.v2.light();
+    if (Opus.ui && Opus.ui.light) Opus.ui.light();
     try { if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch (e) {}
     const v = view();
     v.innerHTML = '';
@@ -90,6 +90,7 @@
     swipes();
     let lastDay = Opus.util.key();
     setInterval(() => {
+      if (Opus.ui && Opus.ui.light) Opus.ui.light();
       const k = Opus.util.key();
       if (current === 'today' || k !== lastDay) { lastDay = k; refresh(); }
     }, 60000);
@@ -98,11 +99,7 @@
       else Opus.store.flush();
     });
     window.addEventListener('pagehide', () => Opus.store.flush());
-    /* No zooming: iPhone ignores user-scalable=no, so stop pinches here. Double-tap zoom is off through touch-action in opus.css, which keeps fast taps on + and − working. */
-    try {
-      ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
-      document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
-    } catch (e) {}
+    /* Pinch-to-zoom stays enabled for accessibility; double-tap zoom is handled via touch-action: manipulation in opus.css. */
     try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { const m = e.data || {}; if (m.opus === 'go' && registry[m.tab]) go(m.tab); }); } catch (e) {}
     window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (registry[id] && id !== current) go(id); });
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claudeusercontent|claude\.ai/.test(location.host)) {

@@ -165,7 +165,7 @@
     if (A) { if (st && st.file) posSet(st.file, st.done ? null : A.currentTime); A.pause(); A.removeAttribute('src'); try { A.load(); } catch (e) {} }
     st = null; clearInterval(placeIv);
     try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } catch (e) {}
-    if (dock) { dock.classList.remove('show'); const d = dock; setTimeout(() => { if (!st && d.parentNode) d.remove(); if (dock === d && !st) dock = null; }, 500); }
+    if (dock) { dock.classList.remove('show'); if (Opus.ui && Opus.ui.placeDocks) Opus.ui.placeDocks(); const d = dock; setTimeout(() => { if (!st && d.parentNode) d.remove(); if (dock === d && !st) dock = null; }, 500); }
   }
 
   /* ---------- the player ---------- */
@@ -186,14 +186,12 @@
     });
     document.body.appendChild(dock);
     place();
-    requestAnimationFrame(() => requestAnimationFrame(() => dock && dock.classList.add('show')));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (dock) { dock.classList.add('show'); place(); } }));
     clearInterval(placeIv); placeIv = setInterval(place, 800);
   }
   function place() {
     if (!dock) return;
-    const sh = [...document.querySelectorAll('.sheet')].pop(), f = sh && sh.querySelector('.foot');
-    dock.classList.toggle('in-sheet', !!sh);
-    dock.style.bottom = sh && f && f.offsetHeight ? (f.offsetHeight + 8) + 'px' : '';
+    if (Opus.ui && Opus.ui.placeDocks) Opus.ui.placeDocks();
   }
   function paint() {
     if (!dock || !st) return;

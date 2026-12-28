@@ -1,6 +1,6 @@
 /* Hair, on Body: a hair routine from the plan (health.hair), its daily ticks on Today, a side-effect check, a monthly
    photo set from five fixed angles with last month's photo as a guide, blind side-by-side comparisons at the plan's
-   checkpoints, and WHOOP's resting heart rate over 30 days.
+   checkpoints.
    Everything personal (the routine, the products, the wording of notes and expectations) lives in the private plan;
    this file only lays it out. Photos stay on the phone (IndexedDB) and a resized copy goes to the data repo under
    hair/, never to the app's own repo. Nothing here scores progress or reads a trend as a diagnosis. */
@@ -383,14 +383,6 @@
   }
 
   /* ---------- the section on Body ---------- */
-  function spark(vals) {
-    const pts = vals.map((v, i) => [i, v]).filter(p => p[1] != null); if (pts.length < 2) return '<span class="bd-spark"></span>';
-    const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), sp = hi - lo || 1, W = 132, H = 34;
-    const X = i => (i / (vals.length - 1) * (W - 6) + 3).toFixed(1), Y = v => (H - 4 - (v - lo) / sp * (H - 8)).toFixed(1), last = pts[pts.length - 1];
-    return '<svg class="bd-spark" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="' + pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join(' ') + '"/><circle cx="' + X(last[0]) + '" cy="' + Y(last[1]) + '" r="3"/></svg>';
-  }
-  const avg = a => { const b = a.filter(v => v != null); return b.length ? b.reduce((m, v) => m + v, 0) / b.length : null; };
-
   function section(v, R, d) {
     const p = P(); if (!p) return;
     d = d || new Date();
@@ -452,19 +444,6 @@
       c.appendChild(row);
     }
     if (sixth && k < sixth) c.appendChild(h('<p class="small hr-note">First honest read is at 6 months, verdict at 12.' + (cps[0] && k < cps[0] ? ' The first side-by-side is on ' + shortDate(cps[0]) + '.' : '') + '</p>'));
-
-    // resting heart rate, 30 days (WHOOP)
-    const W = Opus.whoop && Opus.whoop.data();
-    if (W) {
-      const ks = []; for (let i = 29; i >= 0; i--) ks.push(U.key(U.addDays(d, -i)));
-      const rhr = ks.map(x => { const r = (W.days[x] || {}).recovery; return r && r.scored && r.rhr != null ? r.rhr : null; });
-      const n = rhr.filter(x => x != null).length;
-      if (n) {
-        const usual = avg(rhr.slice(-15, -1)), lastV = [...rhr].reverse().find(x => x != null);
-        c.appendChild(h('<div class="row bd-row"><span class="tx"><b>Resting HR</b><small>' + (usual != null ? 'usual ' + Math.round(usual) + ' · ' : '') + '30 days</small></span>' + spark(rhr) + '<span class="bd-v num">' + lastV + '<small> bpm</small></span></div>'));
-        if (notes().rhr) c.appendChild(h('<p class="small hr-note">' + U.esc(notes().rhr) + '</p>'));
-      }
-    }
 
     // the blanks
     const bl = blanks();

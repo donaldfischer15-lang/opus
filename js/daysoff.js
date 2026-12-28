@@ -23,11 +23,11 @@
   /* a holiday Opus knows (Christmas, New Year's…) on a workday: ask once whether it's a day off */
   const asked = () => { const s = Store.data.settings; return (s.holidayWorking = s.holidayWorking || {}); };
   function holidayAsk(d) {
-    const V = Opus.v2; if (!V || !V.holiday) return null;
-    const ask = x => V.holiday(x) && plainWorkday(x) && !isOff(x) && !asked()[U.key(x)];
+    if (!U.holiday) return null;
+    const ask = x => U.holiday(x) && plainWorkday(x) && !isOff(x) && !asked()[U.key(x)];
     const evening = U.nowMins(d) >= Plan.partStarts(d).evening, t = U.addDays(d, 1);
     const day = ask(d) ? d : evening && ask(t) ? t : null; if (!day) return null;
-    const today = day === d, name = V.holiday(day);
+    const today = day === d, name = U.holiday(day);
     const el = h('<div class="card pad do-ask"><div class="tag">' + U.esc(name) + (today ? '' : ' · tomorrow') + '</div><div class="do-q">' + (today ? 'Off today?' : 'Working tomorrow?') + '</div>' +
       '<div class="btns"><button class="btn" type="button" data-a="off">' + (today ? 'Yes, day off' : 'No, day off') + '</button><button class="btn ghost" type="button" data-a="work">' + (today ? 'Working' : 'Yes, working') + '</button></div></div>');
     el.querySelector('[data-a="off"]').onclick = () => { set(day, true); ui.buzz(10); ui.toast(today ? 'Day off. Enjoy it.' : 'Tomorrow is a day off', { label: 'Undo', run: () => { set(day, false); Opus.refresh(); } }); Opus.refresh(); };
@@ -74,13 +74,16 @@
   }
 
   /* ---------- Today: the button in the corner, and a line when today is off ---------- */
-  function topButton(top, d) {
-    const spacer = top.firstElementChild;
-    if (!spacer || spacer.tagName !== 'SPAN') return;
+  function button(d) {
     const off = isOff(d);
     const btn = h('<button class="icon-btn do-btn' + (off ? ' on' : '') + '" type="button" aria-label="Days off">' + ui.icon('off') + '</button>');
     btn.onclick = sheet;
-    spacer.replaceWith(btn);
+    return btn;
+  }
+  function topButton(top, d) {
+    const spacer = top.firstElementChild;
+    if (!spacer || spacer.tagName !== 'SPAN') return;
+    spacer.replaceWith(button(d));
   }
   function todayLine(v, d) {
     const ask = holidayAsk(d);
@@ -116,5 +119,5 @@
       n.days.length + ' day' + (n.days.length > 1 ? 's' : '') + ' off (' + names + ') take about ' + U.money(n.per * n.days.length) + ' off' + (n.set ? '.' : ', split evenly across your workdays.') + '</div></div>');
   }
 
-  Opus.daysOff = { isOff, set, list, sheet, topButton, todayLine, nextCheck, checkLine, holidayAsk };
+  Opus.daysOff = { isOff, set, list, sheet, button, topButton, todayLine, nextCheck, checkLine, holidayAsk };
 })();

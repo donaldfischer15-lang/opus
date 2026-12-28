@@ -17,7 +17,7 @@
   const Opus = window.Opus, U = Opus.util, Plan = Opus.plan, Store = Opus.store;
   const CKEY = 'opus.sync', BKEY = 'opus.syncbase';
   const API = 'https://api.github.com';
-  const F = { plan: 'plan.json', logs: 'logs.json', grok: 'grok.json', guide: 'GUIDE.md', growth: 'growth.json', helper: 'helper.json', whoop: 'whoop.json' };
+  const F = { plan: 'plan.json', logs: 'logs.json', grok: 'grok.json', guide: 'GUIDE.md', growth: 'growth.json', helper: 'helper.json' };
   const HELPER = '1.27.6'; // the Grok helper version this Opus expects (grok-helper/worker.src.js VERSION)
   const vnum = v => String(v || '0').split('.').map(n => parseInt(n, 10) || 0).reduce((a, n) => a * 1000 + n, 0);
 
@@ -406,7 +406,7 @@
   async function run(opts) {
     opts = opts || {};
     const local = Store.data;
-    const [rp, rl, rg, rgw, rh, rw] = await Promise.all([getFile(F.plan), getFile(F.logs), getFile(F.grok), getFile(F.growth), getFile(F.helper).catch(() => ({ missing: true })), getFile(F.whoop).catch(() => ({ missing: true }))]);
+    const [rp, rl, rg, rgw, rh] = await Promise.all([getFile(F.plan), getFile(F.logs), getFile(F.grok), getFile(F.growth), getFile(F.helper).catch(() => ({ missing: true }))]);
     const notes = [];
 
     // which helper is live (it writes helper.json when it starts a new version)
@@ -428,12 +428,6 @@
           }
         }
       }
-    }
-
-    // WHOOP (read only: only the helper writes whoop.json)
-    if (!rw.missing) {
-      let wj = null; try { wj = parseJSON(rw.text); } catch (e) {}
-      if (wj && wj.format === 'opus-whoop' && wj.days && typeof wj.days === 'object' && !eq(wj, local.whoop)) { local.whoop = wj; applying = true; Store.save(true); applying = false; S.refreshLater = true; }
     }
 
     // plan
@@ -458,7 +452,7 @@
     }
 
     // a change you made to the routine or the bills on this phone is kept when a bot saved an older copy
-    if (R && !planBroken && Opus.v3 && Opus.v3.keep) mPlan = Opus.v3.keep(mPlan);
+    if (R && !planBroken) mPlan = keep(mPlan);
 
     // Grok's outbox (only when the file changed)
     let work = local, grokReport = null, grokFile = null;
@@ -712,13 +706,43 @@
   }
   function setExpires(d) { if (!cfg) return; cfg.tokenExpires = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : null; saveCfg(); setStatus(S.status); }
 
+  /* ---------- your own changes stay yours (folded from v3.js) ---------- */
+  const KEEP_DAYS = 14;
+  const edits = () => {
+    const s = Store.data.settings;
+    return (s.ownEdits = (s.ownEdits || []).filter(e => e.at && U.daysBetween(new Date(e.at), new Date()) <= KEEP_DAYS));
+  };
+  function noteEdit(where, before, after) {
+    edits().push({ where, before: before ? U.clone(before) : null, after: after ? U.clone(after) : null, at: new Date().toISOString() });
+  }
+  const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function listAt(plan, where) {
+    if (where === 'routine') return Array.isArray(plan.routine) ? plan.routine : (plan.routine = []);
+    if (where === 'bills') { plan.money = plan.money || {}; return Array.isArray(plan.money.bills) ? plan.money.bills : (plan.money.bills = []); }
+    return null;
+  }
+  const keyOf = (where, x) => x ? (where === 'routine' ? x.id : x.name) : null;
+  function keep(plan) {
+    const list = edits(); if (!list.length || !plan) return plan;
+    const p = U.clone(plan);
+    for (const e of list) {
+      const a = listAt(p, e.where); if (!a) continue;
+      const kb = keyOf(e.where, e.before), ka = keyOf(e.where, e.after);
+      const ib = kb != null ? a.findIndex(x => keyOf(e.where, x) === kb) : -1, ia = ka != null ? a.findIndex(x => keyOf(e.where, x) === ka) : -1;
+      if (!e.after) { if (ib >= 0 && sameJson(a[ib], e.before)) a.splice(ib, 1); continue; }
+      if (!e.before) { if (ia < 0) a.push(U.clone(e.after)); continue; }
+      if (ib >= 0 && sameJson(a[ib], e.before) && (ia < 0 || ia === ib)) a[ib] = U.clone(e.after);
+    }
+    return Plan.validate(p).ok ? p : plan;
+  }
+
   Opus.sync = {
     status: () => S.status, line, cfg: () => cfg, on: fn => S.listeners.push(fn), sync, connect, check, disconnect, undoPlan, resolveBlocked,
-    blocked: () => S.blocked, raw, putRaw, grokPrompt, steps, dirty, notice, noticeEl, expiring, replaceToken, setExpires,
+    blocked: () => S.blocked, raw, putRaw, grokPrompt, steps, dirty, notice, noticeEl, expiring, replaceToken, setExpires, noteEdit,
     phone: () => (cfg && cfg.helper && cfg.helper.phone) || null,
     voice: () => (cfg && cfg.helper && typeof cfg.helper.voice === 'boolean' ? cfg.helper.voice : null),
     helper: () => { const h = cfg && cfg.helper; return { want: HELPER, have: h ? h.version : null, since: h ? h.since : null, behind: !!(h && vnum(h.version) < vnum(HELPER)) }; },
     // exposed for tests
-    _: { merge3, mergeLogs, mergeSetMap, mergeKeyed, applyGrok, logsOf, droppedFrom, toB64, fromB64, eq }
+    _: { merge3, mergeLogs, mergeSetMap, mergeKeyed, applyGrok, logsOf, droppedFrom, toB64, fromB64, eq, keep, noteEdit }
   };
 })();
