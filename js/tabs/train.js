@@ -52,12 +52,61 @@
     return s.draft[ex][i];
   }
 
+  /* ---------- dated session adjustment (folded from v2e.js) & last note (from v2d.js) ---------- */
+  const adjOff = () => (Store.data.adjustOff = Store.data.adjustOff || {});
+  function adjustFor(d) {
+    const k = typeof d === 'string' ? d : U.key(d), a = (((Plan.p.training || {}).adjust) || {})[k];
+    return a && typeof a === 'object' && !adjOff()[k] ? Object.assign({ date: k }, a) : null;
+  }
+  function adjustText(a) {
+    return Object.entries(a.sets || {}).filter(([, n]) => Number(n)).map(([ex, n]) => (n < 0 ? Math.abs(n) + (Math.abs(n) === 1 ? ' set' : ' sets') + ' off ' : n + ' more on ') + Plan.exercise(ex).name.toLowerCase()).join(', ');
+  }
+  function adjustLine(d, redraw) {
+    const a = adjustFor(d); if (!a) return null;
+    const el = h('<div class="wr-line v2-adj"><i></i><span><b>' + U.esc(a.by || 'Duet') + ' changed this session.</b> ' + U.esc([adjustText(a), a.note].filter(Boolean).join('. ')) + (a.why ? ' <em>' + U.esc(a.why) + '</em>' : '') + ' </span></div>');
+    const btn = h('<button class="link wr-act" type="button">Use the full session</button>');
+    btn.onclick = e => {
+      e.stopPropagation(); adjOff()[a.date] = true;
+      const s = Store.data.active;
+      if (s && s.adjusted && s.date === a.date) {
+        for (const [ex, n] of Object.entries(s.adjusted.sets || {})) { s.extra[ex] = (s.extra[ex] || 0) - n; if (!s.extra[ex]) delete s.extra[ex]; }
+        delete s.adjusted;
+      }
+      Store.save(true); ui.toast('Back to the full session'); redraw ? redraw() : Opus.refresh();
+    };
+    el.querySelector('span').appendChild(btn);
+    return el;
+  }
+  function lastNote(s) {
+    if (!s || !s.workout) return null;
+    const prev = Store.data.workouts.filter(w => w.workout === s.workout && w.note && String(w.note).trim() && w.id !== s.id).sort((a, b) => (b.finished || b.started || b.date).localeCompare(a.finished || a.started || a.date))[0];
+    if (!prev) return null;
+    const el = h('<div class="card pad v2-lastnote"><div class="v2-cap">Last time, ' + U.fmtDateShort(prev.date) + ', you wrote</div></div>');
+    for (const line of String(prev.note).split(/\n+/).filter(Boolean).slice(0, 4)) {
+      const p = document.createElement('p'); p.className = 'v2-note'; p.textContent = '“' + line.trim() + '”'; el.appendChild(p);
+    }
+    return el;
+  }
+
   /* ---------- the logger ---------- */
   function start(wid, dateKey, o) {
     if (A() && (A().workout !== wid || (dateKey && A().date !== dateKey) || (o && isCustom(A())))) {
       return ui.ask({ title: 'Session in progress', text: A().name + ' is still open. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && openLogger());
     }
-    if (!A()) { Store.data.active = newSession(wid, dateKey, o); Store.save(); }
+    const had = !!A();
+    if (!had) {
+      const s = Store.data.active = newSession(wid, dateKey, o);
+      const a = s.workout !== 'free' && adjustFor(s.date);
+      if (a && !s.adjusted) {
+        const applied = {};
+        for (const [ex, n0] of Object.entries(a.sets || {})) {
+          const b = s.blocks.find(x => x.ex === ex), n = Math.max(Number(n0) || 0, b ? 1 - b.sets : 0);
+          if (b && n) { s.extra[ex] = (s.extra[ex] || 0) + n; applied[ex] = n; }
+        }
+        s.adjusted = { by: a.by || 'Duet', why: a.why || '', sets: applied };
+      }
+      Store.save(true);
+    }
     openLogger();
   }
   let clockIv = null;
@@ -112,7 +161,7 @@
 
     b.appendChild(headerCard(s, cur));
     if (isCustom(s)) b.appendChild(nameField(api, s));
-    { const ln = !isCustom(s) && Opus.v2 && Opus.v2.lastNote && !s.logged.length ? Opus.v2.lastNote(s) : null; if (ln) b.appendChild(ln); }
+    { const ln = !isCustom(s) && !s.logged.length ? lastNote(s) : null; if (ln) b.appendChild(ln); }
     if ((w.warmup || []).length) b.appendChild(checklist('Warm-up', w.warmup, s.warm));
 
     if (!s.blocks.length) b.appendChild(h('<div class="card pad"><p class="empty" style="padding:8px"><span class="serif-h" style="display:block">Add your first exercise</span>Then tap Set as you finish each one.</p></div>'));
@@ -587,6 +636,9 @@
     }
     v.appendChild(strip);
 
+    // dated session adjustment (if any) before the first section
+    { const adj = Plan.workoutFor(d) ? adjustLine(d) : null; if (adj) v.appendChild(adj); }
+
     // breathing: manual nose strips tick
     if (Opus.breath) Opus.breath.section(v, R(), d);
 
@@ -727,7 +779,7 @@
     } });
   }
 
-  Opus.train = { start, openLogger, plateView, logText, savedLine, custom: customSheet, chooseWorkout };
+  Opus.train = { start, openLogger, plateView, logText, savedLine, custom: customSheet, chooseWorkout, adjustFor, adjustLine };
   Opus.onBoot(() => { if (A()) ui.toast(A().name + ' is still open', { label: 'Resume', run: () => openLogger() }); });
   Opus.tab({ id: 'train', title: 'Body', icon: 'train', render });
 })();

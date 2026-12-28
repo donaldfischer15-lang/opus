@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const Opus = (window.Opus = window.Opus || {});
-  Opus.VERSION = '1.51.0';
+  Opus.VERSION = '1.53.0';
 
   /* ---------- utilities ---------- */
   const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -42,6 +42,17 @@
     e1rm(w, r) { if (!w || !r) return 0; return r === 1 ? w : w * (1 + r / 30); },
     fmtDuration(sec) { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + U.pad(s); },
     fmtDateShort(k) { const d = typeof k === 'string' ? U.parseKey(k) : k; return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); },
+    holiday(d) {
+      const m = d.getMonth() + 1, n = d.getDate(), dow = d.getDay(), nth = Math.ceil(n / 7), last = n + 7 > new Date(d.getFullYear(), m, 0).getDate();
+      if (m === 1 && n === 1) return 'New Year’s Day';
+      if (m === 5 && dow === 1 && last) return 'Memorial Day';
+      if (m === 7 && n === 4) return 'Independence Day';
+      if (m === 9 && dow === 1 && nth === 1) return 'Labor Day';
+      if (m === 11 && dow === 4 && nth === 4) return 'Thanksgiving';
+      if (m === 12 && n === 24) return 'Christmas Eve';
+      if (m === 12 && n === 25) return 'Christmas';
+      return null;
+    },
     matchDays(spec, dk, isWork) {
       if (spec == null || spec === 'all') return true;
       if (spec === 'asneeded') return false; // only when you log it
@@ -377,7 +388,39 @@
       const rv = p.review || {};
       if (rv.day === dk) items.push({ id: 'weekly-review', title: 'Weekly review', part: 'evening', time: rv.time || null, kind: 'review', detail: 'What worked, what slipped, one change' });
       items.sort((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part) || (U.mins(a.time) ?? 2000) - (U.mins(b.time) ?? 2000));
-      return items;
+      const off = (Store.data.settings && Store.data.settings.offToday) || [];
+      let out = off.length ? items.filter(it => !off.includes(it.id)) : items;
+      if (this.growthPaused()) out = out.filter(it => it.kind !== 'writing');
+      return out;
+    },
+    isExtra(it) { return !!(it && it.kind === 'hair' && /^Extra/.test(it.detail || '')); },
+    growthPaused() {
+      const m = (this.p && this.p.mind) || {};
+      return typeof m.paused === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.paused) ? m.paused : null;
+    },
+    skips(d) {
+      const s = Store.data.skips = Store.data.skips || {};
+      return s[U.key(d)] || [];
+    },
+    isSkipped(d, id) { return this.skips(d).includes(id); },
+    setSkipped(d, id, on) {
+      const s = Store.data.skips = Store.data.skips || {}, k = U.key(d), a = s[k] = s[k] || [], i = a.indexOf(id);
+      if (on && i < 0) a.push(id);
+      if (!on && i >= 0) a.splice(i, 1);
+      if (on && this.isChecked(d, id)) this.setChecked(d, id, false);
+      Store.save();
+    },
+    live(items, d) { return (items || []).filter(it => !this.isSkipped(d, it.id) && !this.isExtra(it)); },
+    lastActive() {
+      const D = Store.data, ks = [];
+      for (const [k, a] of Object.entries(D.checks || {})) if ((a || []).length) ks.push(k);
+      for (const l of ['weights', 'workouts', 'eaten', 'writing']) for (const x of (D[l] || [])) if (x && x.date) ks.push(x.date);
+      const t = U.key(), past = ks.filter(k => k <= t).sort();
+      return past.length ? past[past.length - 1] : null;
+    },
+    firstDay() {
+      const D = Store.data, ks = Object.keys(D.checks || {}).concat((D.weights || []).map(w => w.date), (D.workouts || []).map(w => w.date)).filter(Boolean).sort();
+      return ks[0] || U.key();
     },
     kindId(kind) { const r = (this.p.routine || []).find(x => x.kind === kind); return r ? r.id : null; },
     /* modules whose ticks live in their own logs (pets, supplements): { prefix, items(d), checked(d) -> ids, set(d, id, on) } */
@@ -385,9 +428,20 @@
     mod(id) { const i = String(id).indexOf(':'); return i > 0 ? this.mods.find(m => m.prefix === String(id).slice(0, i)) : null; },
     checked(d) {
       const own = Store.data.checks[U.key(d)] || [];
-      if (!this.mods.length) return own;
-      const out = own.filter(id => !this.mod(id));
-      for (const m of this.mods) { try { for (const id of (m.checked(d) || [])) if (!out.includes(id)) out.push(id); } catch (e) { console.warn('opus: ' + m.prefix + ' checked', e); } }
+      let out;
+      if (!this.mods.length) out = own.slice();
+      else {
+        out = own.filter(id => !this.mod(id));
+        for (const m of this.mods) { try { for (const id of (m.checked(d) || [])) if (!out.includes(id)) out.push(id); } catch (e) { console.warn('opus: ' + m.prefix + ' checked', e); } }
+      }
+      // writing saved anywhere (Growth too) ticks the writing item; a money week Grok logged ticks the money check-in
+      const k = U.key(d), wid = this.kindId('writing');
+      if (wid && !out.includes(wid) && (Store.data.writing || []).some(w => w.date === k)) out.push(wid);
+      const mo = this.p.money || {};
+      if (mo.checkInDay === U.dayKey(d) && !out.includes('money-checkin')) {
+        const lo = U.key(U.addDays(d, -3)), hi = U.key(U.addDays(d, 3));
+        if (((Store.data.money || {}).weeks || []).some(w => w.weekEnding >= lo && w.weekEnding <= hi)) out.push('money-checkin');
+      }
       return out;
     },
     isChecked(d, id) { return this.checked(d).includes(id); },
@@ -400,18 +454,26 @@
       if (!on && i >= 0) a.splice(i, 1);
       Store.save();
     },
+    effTime(it, d) {
+      const t = U.mins(it.time); if (t != null) return t;
+      if (it.part === 'evening') return (U.mins((this.p.schedule || {}).lightsOut) ?? 1290) - 60;
+      return (this.partStarts(d)[it.part] ?? 300) + 30;
+    },
+    dayState(now) {
+      now = now || new Date();
+      const s = this.p.schedule || {}, m = U.nowMins(now), wake = U.mins(s.wake) ?? 300, lights = U.mins(s.lightsOut) ?? 1290;
+      const items = this.itemsFor(now);
+      const open = items.filter(it => !this.isChecked(now, it.id) && !this.isSkipped(now, it.id)).sort((a, b) => this.effTime(a, now) - this.effTime(b, now));
+      const night = m < wake - 30 || m >= lights;
+      const cur = open.filter(it => this.effTime(it, now) >= m - 90 && this.effTime(it, now) <= m + 20), later = open.filter(it => this.effTime(it, now) > m + 20);
+      return { now: night ? null : cur[0] || null, next: night || cur.length ? null : later[0] || null, stale: night ? open : open.filter(it => this.effTime(it, now) < m - 90), items, open, night, m, lights, wake };
+    },
     nextThing(now) {
       now = now || new Date();
-      const s = this.p.schedule || {};
-      const m = U.nowMins(now), wake = U.mins(s.wake) ?? 300, lights = U.mins(s.lightsOut) ?? 1290;
-      const items = this.itemsFor(now);
-      if (m < wake - 30 || m >= lights) {
-        return { kind: 'sleep', title: 'Rest', detail: m >= lights ? 'Lights out was ' + U.fmtTimeAP(s.lightsOut) + '. Tomorrow starts at ' + U.fmtTimeAP(s.wake) + '.' : 'Up at ' + U.fmtTimeAP(s.wake) + '.', time: null };
-      }
-      const cur = PARTS.indexOf(this.currentPart(now));
-      const open = items.filter(it => !this.isChecked(now, it.id) && PARTS.indexOf(it.part) >= cur);
-      if (open.length) return Object.assign({ overdue: open[0].time && U.mins(open[0].time) < m - 20 }, open[0]);
-      return { kind: 'sleep', title: 'Wind down', detail: 'That is the day. Lights out at ' + U.fmtTimeAP(s.lightsOut) + '.', time: s.lightsOut };
+      const st = this.dayState(now), s = this.p.schedule || {}, it = st.now || st.next;
+      if (st.night) return { kind: 'sleep', title: 'Nothing needs you', detail: (st.m >= st.lights ? 'Lights out was ' + U.fmtTimeAP(s.lightsOut) + '. ' : '') + 'Tomorrow starts at ' + U.fmtTimeAP(s.wake) + '.', time: null };
+      if (!it) return { kind: 'sleep', title: 'Nothing needs you', detail: 'That is the day. Lights out at ' + U.fmtTimeAP(s.lightsOut) + '.', time: null };
+      return Object.assign({ overdue: !!st.now && U.mins(it.time) != null && U.mins(it.time) < st.m - 20 }, it);
     }
   };
   function lower1(s) { s = String(s || ''); return s && s[0] === s[0].toUpperCase() && !/^[A-Z]{2}/.test(s) && !/^\w+ [A-Z]\b/.test(s) ? s[0].toLowerCase() + s.slice(1) : s; }
