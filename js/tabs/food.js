@@ -694,10 +694,14 @@
         const prev = !on && !sk ? lastMealEaten(it.meal.id, d) : null;
         const prevParts = prev && Array.isArray(prev.parts) ? prev.parts.filter(p => p.ate > 0).map(p => (p.ate !== p.planned ? amt(p.ate, p.unit, p.name) : p.name)).join(', ') : '';
         const prevLine = prev ? 'Last time: ' + (prevParts || (prev.macros && prev.macros.kcal != null ? n0(prev.macros.kcal) + ' cal' : U.fmtDateShort(prev.date))) : '';
-        const sub = el || (sk ? 'Skipped' : [prevLine, ml || it.meal.how || ''].filter(Boolean).join(' · '));
+        const planLine = ml ? 'Plan: ' + ml : (it.meal.how || '');
+        const subHtml = el || sk
+          ? '<small class="num">' + U.esc(el || 'Skipped') + '</small>'
+          : (prevLine ? '<small class="num">' + U.esc(prevLine) + '</small>' : '') +
+            (planLine ? '<small class="num">' + U.esc(prevLine ? planLine : (ml || it.meal.how || '')) + '</small>' : '');
         const r = h('<div class="row tap fd-row' + (on ? ' done' : '') + (el ? ' part' : '') + (sk ? ' skip' : '') + '">' +
           '<span class="ck" role="checkbox" aria-checked="' + on + '" aria-label="Eaten">' + ui.CK + '</span>' +
-          '<span class="tx"><b>' + U.esc(it.meal.name) + '</b><small class="num">' + U.esc(sub) + '</small></span>' +
+          '<span class="tx"><b>' + U.esc(it.meal.name) + '</b>' + subHtml + '</span>' +
           (prev ? '<button class="btn ghost sm fd-again" type="button">Log again</button>' : '<span class="tm num">' + U.fmtTime(it.time) + '</span>') +
           ui.icon('chev', 'chev ico') + '</div>');
         if (prev) {

@@ -74,7 +74,7 @@
     v.appendChild(top);
     const sw = Opus.sync && Opus.sync.noticeEl && Opus.sync.noticeEl();
     const notices = [];
-    if (sw) notices.push(sw);
+    if (sw && !sw.hidden) notices.push(sw);
 
     const liveItems = Opus.v2 ? Opus.v2.live(items, d) : items;
     const filled = liveItems.filter(it => Plan.isChecked(d, it.id)).length;
@@ -83,7 +83,7 @@
     if (Opus.daysOff) {
       const probe = document.createElement('div');
       Opus.daysOff.todayLine(probe, d);
-      while (probe.firstElementChild) notices.push(probe.firstElementChild);
+      notices.push(...probe.children);
     }
     const mc = Opus.memory && Opus.memory.todayCard(d); if (mc) notices.push(mc);
 
