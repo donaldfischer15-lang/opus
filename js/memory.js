@@ -350,11 +350,24 @@
 
   /* ---------- the handle ---------- */
   let pull = null;
+  function syncScroll() {
+    if (!pull) return;
+    const sc = window.scrollY > 40;
+    pull.classList.toggle('scrolled', sc);
+    if (sc && pull.classList.contains('hint')) pull.classList.remove('hint');
+  }
+  function button() {
+    const b = h('<button type="button" class="icon-btn mem-btn" aria-label="Open Memory">' + ui.icon('search') + '</button>');
+    b.onclick = () => show();
+    return b;
+  }
   function mountHandle() {
     if (pull) return;
     pull = h('<button type="button" class="mem-pull" aria-label="Open Memory"><i></i><span>Pull down for Memory</span></button>');
     if (!((Store.data.seen || {}).memOpened)) pull.classList.add('hint');
     document.body.appendChild(pull);
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    syncScroll();
     let y0 = null, x0 = 0, fired = false;
     pull.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; fired = false; }, { passive: true });
     pull.addEventListener('touchmove', e => { if (y0 == null || fired) return; const dy = e.touches[0].clientY - y0; if (dy > 24) { fired = true; show(); } }, { passive: true });
@@ -376,5 +389,5 @@
   }
   Opus.onBoot(mountHandle);
 
-  Opus.memory = { list, parse, tagFor, nextOn, upcoming, keep, save, remove, search, show, close, isOpen, todayCard, when };
+  Opus.memory = { list, parse, tagFor, nextOn, upcoming, keep, save, remove, search, show, close, isOpen, todayCard, button, when };
 })();

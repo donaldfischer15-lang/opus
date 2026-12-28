@@ -1,4 +1,4 @@
-/* Body tab (its id stays 'train'): WHOOP's recovery, sleep and strain, breathing, weigh-ins, and training: today's session, the set logger with auto rest timer, progressive overload, plate math, history. */
+/* Body tab (its id stays 'train'): breathing (nose strips), weigh-ins, hair routine, and training: today's session, the set logger with auto rest timer, progressive overload, plate math, history. */
 (function () {
   'use strict';
   const Opus = window.Opus, U = Opus.util, Plan = Opus.plan, Store = Opus.store, ui = Opus.ui, T = Opus.training, h = ui.h;
@@ -113,7 +113,6 @@
     b.appendChild(headerCard(s, cur));
     if (isCustom(s)) b.appendChild(nameField(api, s));
     { const ln = !isCustom(s) && Opus.v2 && Opus.v2.lastNote && !s.logged.length ? Opus.v2.lastNote(s) : null; if (ln) b.appendChild(ln); }
-    { const wl = s.date === U.key() && Opus.whoop && Opus.whoop.trainLine(new Date(), s, () => renderLogger(api)); if (wl) b.appendChild(wl); }
     if ((w.warmup || []).length) b.appendChild(checklist('Warm-up', w.warmup, s.warm));
 
     if (!s.blocks.length) b.appendChild(h('<div class="card pad"><p class="empty" style="padding:8px"><span class="serif-h" style="display:block">Add your first exercise</span>Then tap Set as you finish each one.</p></div>'));
@@ -573,7 +572,6 @@
     const d = new Date(), t = Plan.p.training || {};
     v.appendChild(h('<div class="top"><div><div class="eyebrow">Week of ' + U.fmtDateShort(U.weekStart(d)) + '</div><div class="title">Body</div></div></div>'));
     let n = 0; const R = () => U.roman(++n);
-    { const wc = Opus.whoop && Opus.whoop.todayCard(d); if (wc) v.appendChild(wc); }
 
     if (A()) {
       const s = A();
@@ -585,13 +583,11 @@
       const ownToday = Store.data.workouts.filter(x => x.date === U.key(d) && isCustom(x));
       if (w && !doneToday) {
         const est = (w.blocks || []).reduce((m, b) => m + b.sets * (Plan.restFor(b.ex) + 45), 0) / 60 + ((w.conditioning || {}).minutes || 0) + 8;
-        const wl = Opus.whoop && Opus.whoop.trainLine(d);
         const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><div class="cw-links"><button class="link" type="button">Custom workout</button><span aria-hidden="true">·</span><button class="link" type="button">A different session</button></div></div>');
         c.querySelector('.btn').onclick = () => start(w.id);
         const lk = c.querySelectorAll('.cw-links .link');
         lk[0].onclick = () => customSheet(); lk[1].onclick = () => chooseWorkout();
         if (ownToday.length) c.querySelector('.body').appendChild(h('<div class="s cw-done">' + ui.icon('check', 'ico') + ' ' + U.esc(ownToday.map(x => x.name).join(', ')) + ' logged today, kept apart from the plan</div>'));
-        if (wl) c.insertBefore(wl, c.querySelector('.btn'));
         v.appendChild(c);
       } else {
         const nx = Plan.nextWorkoutAfter(d);
@@ -610,41 +606,7 @@
     }
     v.appendChild(strip);
 
-    // recovery and sleep, 14 days (WHOOP)
-    const W = Opus.whoop && Opus.whoop.data();
-    if (W) {
-      const ks = []; for (let i = 13; i >= 0; i--) ks.push(U.key(U.addDays(d, -i)));
-      const xs = ks.map(k => W.days[k] || {});
-      const spark = vals => {
-        const pts = vals.map((v, i) => [i, v]).filter(p => p[1] != null); if (pts.length < 2) return '<span class="bd-spark"></span>';
-        const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), sp = hi - lo || 1, W2 = 132, H = 34;
-        const X = i => (i / (vals.length - 1) * (W2 - 6) + 3).toFixed(1), Y = v => (H - 4 - (v - lo) / sp * (H - 8)).toFixed(1);
-        const path = pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join(' '), last = pts[pts.length - 1];
-        return '<svg class="bd-spark" viewBox="0 0 ' + W2 + ' ' + H + '" aria-hidden="true"><path d="' + path + '"/><circle cx="' + X(last[0]) + '" cy="' + Y(last[1]) + '" r="3"/></svg>';
-      };
-      const avg = a => { const b = a.filter(v => v != null); return b.length ? b.reduce((m, v) => m + v, 0) / b.length : null; };
-      const hrv = xs.map(x => x.recovery && x.recovery.scored ? x.recovery.hrv : null), rhr = xs.map(x => x.recovery && x.recovery.scored ? x.recovery.rhr : null), strain = xs.map(x => x.day && x.day.strain != null ? x.day.strain : null);
-      const lastOf = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
-      const trend = (a, dec) => { const f = avg(a.slice(0, 7)), l = avg(a.slice(7)); if (f == null || l == null) return ''; const dlt = l - f, r = dec ? Math.round(Math.abs(dlt) * 10) / 10 : Math.round(Math.abs(dlt)); return r < (dec ? .5 : 1) ? ' · steady' : ' · ' + (dlt > 0 ? 'up ' : 'down ') + r + ' vs last week'; };
-      const sec = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">Recovery & sleep</span><span class="c">14 days</span></div><div class="card"></div></div>');
-      const c = sec.querySelector('.card');
-      const row = (name, a, unit, dec) => { const m = avg(a), l = lastOf(a); return h('<div class="row bd-row"><span class="tx"><b>' + name + '</b><small>' + (m == null ? 'Not in yet' : 'avg ' + (dec ? Math.round(m * 10) / 10 : Math.round(m)) + trend(a, dec)) + '</small></span>' + spark(a) + '<span class="bd-v num">' + (l == null ? '—' : l) + '<small>' + unit + '</small></span></div>'); };
-      c.appendChild(row('HRV', hrv, ' ms'));
-      c.appendChild(row('Resting HR', rhr, ' bpm'));
-      c.appendChild(row('Day strain', strain, '', true));
-      // sleep against need: a bar a night, from 4 hours up
-      const sl = xs.map(x => x.sleep && x.sleep.asleep != null ? x.sleep : null), got = sl.filter(Boolean);
-      if (got.length) {
-        const FL = 240, mx = Math.max(FL + 60, ...got.map(s => Math.max(s.asleep || 0, s.need || 0))), sc = m => Math.max(4, Math.min(100, (m - FL) / (mx - FL) * 100)).toFixed(0);
-        const bars = sl.map(s2 => !s2 ? '<span class="bd-b none"></span>' : '<span class="bd-b' + (s2.need && s2.asleep >= s2.need ? ' ok' : '') + '" title="' + Opus.whoop.hm(s2.asleep) + '"><i style="height:' + sc(s2.asleep) + '%"></i>' + (s2.need ? '<em style="bottom:' + sc(s2.need) + '%"></em>' : '') + '</span>').join('');
-        const withNeed = got.filter(s2 => s2.need), met = withNeed.filter(s2 => s2.asleep >= s2.need).length, short = avg(withNeed.map(s2 => s2.need - s2.asleep));
-        c.appendChild(h('<div class="row bd-sleep"><span class="tx"><b>Sleep vs need</b><small>' + (withNeed.length ? met + ' of ' + withNeed.length + ' nights met · ' + (short > 0 ? 'short ' + Math.round(short) + ' min a night' : 'on target') : got.length + ' nights') + '</small></span><div class="bd-bars">' + bars + '</div></div>'));
-      }
-      sec.appendChild(h('<p class="small" style="padding:0 4px">Each bar is a night asleep, from 4 hours up; the line is what WHOOP said you needed. Tap the recovery card for the day by day.</p>'));
-      v.appendChild(sec);
-    }
-
-    // breathing: blood oxygen, breaths a minute and the nose strips tick
+    // breathing: manual nose strips tick
     if (Opus.breath) Opus.breath.section(v, R(), d);
 
     // weigh-ins (moved here from Food)
@@ -705,12 +667,6 @@
     hist.forEach(w => {
       const mins = Math.round((new Date(w.finished) - new Date(w.started)) / 60000), prs = w.sets.filter(x => x.pr).length;
       const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(w.name) + (isCustom(w) ? ' <span class="tag cw-tag">Custom</span>' : '') + '</b><small class="num">' + U.DAY_NAMES[U.parseKey(w.date).getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.date) + ' · ' + (mins ? mins + ' min · ' : '') + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') + '</small></span>' + (prs ? '<span class="best">' + ui.icon('laurel', '') + prs + '</span>' : '') + ui.icon('chev', 'chev ico') + '</div>');
-      { // the WHOOP workout that matches: started within 90 minutes of this one (a session logged afterwards: the day's only one)
-        const wd = Opus.whoop && Opus.whoop.day(w.date), all = (wd && wd.workouts) || [];
-        const wo = w.catchUp ? (all.length === 1 ? all[0] : null) : all.find(o => o.start && w.started && Math.abs(Date.parse(o.start) - Date.parse(w.started)) < 90 * 60e3);
-        const bits = wo ? [wo.strain != null && 'strain ' + wo.strain, wo.avgHr != null && wo.avgHr + (wo.maxHr != null ? '/' + wo.maxHr : '') + ' bpm', wo.kcal != null && wo.kcal.toLocaleString() + ' cal'].filter(Boolean) : [];
-        if (bits.length) r.querySelector('.tx').appendChild(h('<small class="num bd-wo"><i></i>WHOOP ' + bits.join(' · ') + '</small>'));
-      }
       r.onclick = () => historySheet(w);
       hs.querySelector('.card').appendChild(r);
     });

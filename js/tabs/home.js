@@ -70,13 +70,20 @@
     if (!due.length && !petDue.length) now.querySelector('.card').appendChild(h('<p class="empty">Nothing at home today.</p>'));
     due.forEach(it => {
       const id = 'home:' + it.id, on = Plan.isChecked(d, id);
-      const r = h('<div class="row tap' + (on ? ' done' : '') + '"><span class="ck">' + ui.CK + '</span><span class="tx"><b>' + U.esc(it.title) + '</b>' + (it.note ? '<small>' + U.esc(it.note) + '</small>' : '') + '</span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
-      r.onclick = () => { const n = !Plan.isChecked(d, id); Plan.setChecked(d, id, n); r.classList.toggle('done', n); ui.buzz(10); cnt(); };
+      const r = h('<div class="row tap' + (on ? ' done' : '') + '" role="checkbox" aria-checked="' + on + '" tabindex="0"><button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button><span class="tx"><b>' + U.esc(it.title) + '</b>' + (it.note ? '<small>' + U.esc(it.note) + '</small>' : '') + '</span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
+      const toggle = () => { const n = !Plan.isChecked(d, id); Plan.setChecked(d, id, n); r.classList.toggle('done', n); r.setAttribute('aria-checked', n); ui.buzz(10); cnt(); };
+      r.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };
+      r.onclick = toggle;
+      r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
       now.querySelector('.card').appendChild(r);
     });
     petDue.forEach(it => {
-      const r = h('<div class="row tap' + (Plan.isChecked(d, it.id) ? ' done' : '') + '"><span class="ck">' + ui.CK + '</span><span class="tx"><b>' + U.esc(it.title) + '</b><small>' + U.esc(it.detail) + '</small></span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
-      r.onclick = () => { const n = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, n); ui.buzz(10); Opus.refresh(); };
+      const on = Plan.isChecked(d, it.id);
+      const r = h('<div class="row tap' + (on ? ' done' : '') + '" role="checkbox" aria-checked="' + on + '" tabindex="0"><button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button><span class="tx"><b>' + U.esc(it.title) + '</b><small>' + U.esc(it.detail) + '</small></span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
+      const toggle = () => { const n = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, n); ui.buzz(10); Opus.refresh(); };
+      r.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };
+      r.onclick = toggle;
+      r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
       now.querySelector('.card').appendChild(r);
     });
     cnt(); v.appendChild(now);
@@ -94,14 +101,13 @@
     if (!any) up.querySelector('.card').appendChild(h('<p class="empty">Only daily items this week.</p>'));
     v.appendChild(up);
 
-    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
     let n = 2;
-    if (Opus.oneoffs) Opus.oneoffs.section(v, ROMAN[n++]);
-    if (Opus.pets) Opus.pets.list().forEach(p => Opus.pets.section(v, ROMAN[n++], p));
+    if (Opus.oneoffs) Opus.oneoffs.section(v, U.roman(++n));
+    if (Opus.pets) Opus.pets.list().forEach(p => Opus.pets.section(v, U.roman(++n), p));
 
     const all = items();
     const areas = {}; all.forEach((it, i) => (areas[it.area || 'House'] = areas[it.area || 'House'] || []).push([it, i]));
-    const allSec = h('<div class="sec"><div class="sh"><span class="r">' + ROMAN[n] + '</span><span class="t">Everything</span><button class="c" type="button">+ Add</button></div></div>');
+    const allSec = h('<div class="sec"><div class="sh"><span class="r">' + U.roman(++n) + '</span><span class="t">Everything</span><button class="c" type="button">+ Add</button></div></div>');
     allSec.querySelector('button').onclick = () => editItem(null);
     Object.keys(areas).sort().forEach(a => {
       const c = h('<div class="card" style="margin-top:6px"><div class="row" style="min-height:0;padding:10px 0 4px"><span class="tag">' + U.esc(a) + '</span></div></div>');

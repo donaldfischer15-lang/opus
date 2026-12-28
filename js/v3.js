@@ -4,7 +4,6 @@
      a money week Grok logged ticks the money check-in, and an item never ticked asks once whether it stays on Today.
    - Mornings in two taps: "Done with the rest" on each part of the day, the weigh-in typed right on Up next,
      and "Let the rest go" on what's still open. Every Done can be undone.
-   - WHOOP says plainly when it has stopped, instead of going quiet.
    - Growth respects a pause: one card, one tap to start again from the beginning.
    - Your routine and your bills can be changed on the phone, and those changes are kept when a bot saves the plan. */
 (function () {
@@ -168,28 +167,6 @@
     const cap = still.querySelector('.v2-cap');
     if (cap) { cap.classList.add('v3-cap'); cap.appendChild(go); }
     else { const sm = still.querySelector('small'); if (sm) sm.textContent = 'Swipe them below, or let them go.'; still.querySelector('.row').appendChild(go); }
-  }
-
-  /* ---------- WHOOP: say so when it stops ---------- */
-  function whoopStale() {
-    const w = Store.data.whoop; if (!w || w.format !== 'opus-whoop' || !w.days) return null;
-    const ks = Object.keys(w.days).sort(), last = ks[ks.length - 1]; if (!last) return null;
-    const lastD = U.parseKey(last);
-    return U.daysBetween(lastD, new Date()) >= 2 || (w.problem && w.problem.text) ? lastD : null;
-  }
-  function whoopHidden(lastD) { const hdn = S().whoopHideAfter; return !!hdn && hdn === U.key(lastD); }
-  function whoopLine(compact) {
-    const lastD = whoopStale(); if (!lastD || whoopHidden(lastD)) return null;
-    const w = Store.data.whoop, refused = w.connected === false || /sign-in/i.test((w.problem || {}).text || '');
-    const el = h('<div class="v3-wh"><i></i><span class="tx"><b>WHOOP stopped after ' + esc(day3(lastD)) + '</b>' + (compact ? '' : '<small>' + (refused ? 'WHOOP refused the sign-in. Connect it again on your helper’s WHOOP page, or hide this if you’re done with WHOOP.' : 'Nothing new has come in since. Check the band, or hide this if you’re done with WHOOP.') + '</small>') + '</span><button class="link" type="button">Hide</button></div>');
-    el.querySelector('button').onclick = () => { S().whoopHideAfter = U.key(lastD); Store.save(); el.remove(); ui.toast('Hidden until WHOOP sends new data'); };
-    return el;
-  }
-  if (Opus.whoop) {
-    const tc0 = Opus.whoop.todayCard;
-    Opus.whoop.todayCard = function (d) { const c = tc0.call(this, d); return c || whoopLine(false); };
-    const tl0 = Opus.whoop.trainLine;
-    Opus.whoop.trainLine = function (d, s, redraw) { const l = tl0.call(this, d, s, redraw); return l || (s ? whoopLine(true) : null); };
   }
 
   /* ---------- Growth: a pause you asked for ---------- */
@@ -401,6 +378,18 @@
         try { v.appendChild(h('<div class="top"><span style="width:40px"></span><div class="eyebrow">GROWTH</div><span style="width:40px"></span></div>')); v.appendChild(pauseCard()); return; }
         catch (e) { console.warn('opus: 1.46 growth', e); }
       }
+      // Restart guard: never flash the pre-restart sitting (e.g. Nov 30 Debate) before Cassius posts a fresh page
+      const m = (Plan.p && Plan.p.mind) || {}, rs = typeof m.restart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.restart) ? m.restart : null;
+      const ld = (Store.data.growth && Store.data.growth.lesson && Store.data.growth.lesson.date) || '';
+      if (rs && (!ld || ld < rs) && !peek) {
+        try {
+          v.appendChild(h('<div class="top"><div><div class="eyebrow">RESTARTING</div><div class="title">Growth</div></div></div>'));
+          const card = h('<div class="card pad v3-pause"><div class="tag">Starting from the beginning · ' + esc(day3(U.parseKey(rs))) + '</div><div class="v3-h">Cassius is preparing your first sitting.</div><p class="v3-p">Your earlier writing stays saved in history. Nothing from before the pause is owed.</p><button class="link v3-peek" type="button">Look at earlier work</button></div>');
+          card.querySelector('.v3-peek').onclick = () => { peek = true; Opus.refresh(); };
+          v.appendChild(card);
+          return;
+        } catch (e) { console.warn('opus: 1.49 growth restart', e); }
+      }
       peek = false;
       return g0.call(this, v, o);
     };
@@ -418,5 +407,5 @@
     } catch (e) { console.warn('opus: 1.46 pause', e); }
   });
 
-  Opus.v3 = { lastActive, welcomeOpen, keep, routineSheet, billsSheet, growthPaused, restartGrowth, whoopStale, noteEdit };
+  Opus.v3 = { lastActive, welcomeOpen, keep, routineSheet, billsSheet, growthPaused, restartGrowth, noteEdit };
 })();

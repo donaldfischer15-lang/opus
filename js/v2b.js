@@ -21,9 +21,8 @@
       if (blk) { const r = (V.readings() || []).find(x => x.ex === ex); if (r) { const s = h('<div class="sec"><div class="sh"><span class="r">I</span><span class="t">What comes next</span></div></div>'); s.appendChild(V.readingCard(r, true)); b.appendChild(s); } }
       const s = h('<div class="sec"><div class="sh"><span class="r">' + (blk ? 'II' : 'I') + '</span><span class="t">Every session</span><span class="c num">' + all.length + '</span></div><div class="card"></div></div>'), card = s.querySelector('.card');
       for (const w of all) {
-        const sets = w.sets.filter(x => x.ex === ex), rec = Opus.whoop && Opus.whoop.rec(w.date), dy = Opus.whoop && Opus.whoop.day(w.date);
-        const bits = [w.name, rec ? 'recovery ' + rec.score + '%' : null, dy && dy.sleep && dy.sleep.asleep != null ? 'slept ' + Opus.whoop.hm(dy.sleep.asleep) : null].filter(Boolean).join(' · ');
-        const row = h('<div class="row tap v2-story"><span class="tag wa-d">' + U.fmtDateShort(w.date) + '</span><span class="tx"><b class="num">' + esc(setsText(sets)) + '</b><small>' + esc(bits) + '</small>' + (w.note ? '<small class="v2-note">“' + esc(String(w.note).split('\n')[0]) + '”</small>' : '') + '</span>' + ui.icon('chev', 'chev ico') + '</div>');
+        const sets = w.sets.filter(x => x.ex === ex);
+        const row = h('<div class="row tap v2-story"><span class="tag wa-d">' + U.fmtDateShort(w.date) + '</span><span class="tx"><b class="num">' + esc(setsText(sets)) + '</b><small>' + esc(w.name) + '</small>' + (w.note ? '<small class="v2-note">“' + esc(String(w.note).split('\n')[0]) + '”</small>' : '') + '</span>' + ui.icon('chev', 'chev ico') + '</div>');
         if (V.firstIn && V.firstIn(w, ex)) row.querySelector('b').insertAdjacentHTML('beforeend', V.firstTag());
         row.onclick = () => dayPage(w.date);
         card.appendChild(row);
@@ -36,7 +35,7 @@
   function dayFacts(k) {
     const d = U.parseKey(k), D = Store.data, items = V.live(Plan.itemsFor(d), d), done = items.filter(it => Plan.isChecked(d, it.id)).length;
     return { d, items, done, share: items.length ? done / items.length : 0, workouts: D.workouts.filter(w => w.date === k), weight: (D.weights || []).find(w => w.date === k) || null,
-      whoop: Opus.whoop ? Opus.whoop.day(k) : null, eaten: Plan.eatenOn(k), writing: (D.writing || []).filter(w => w.date === k), kept: (D.kept || []).filter(x => x.date === k),
+      eaten: Plan.eatenOn(k), writing: (D.writing || []).filter(w => w.date === k), kept: (D.kept || []).filter(x => x.date === k),
       receipts: (D.receipts || []).filter(r => r.date === k), cash: ((D.money || {}).cash || []).find(c => c.date === k) || null, supps: (D.supps || []).filter(s => s.date === k).length,
       any: !!((D.checks[k] || []).length || D.workouts.some(w => w.date === k) || (D.weights || []).some(w => w.date === k)) };
   }
@@ -48,9 +47,7 @@
       const sec = (t, c) => { const s = h('<div class="sec"><div class="sh"><span class="r">' + nm[n++] + '</span><span class="t">' + t + '</span><span class="c num">' + esc(c || '') + '</span></div><div class="card"></div></div>'); b.appendChild(s); return s.querySelector('.card'); };
       const row = (title, small, right, fn) => { const r = h('<div class="row' + (fn ? ' tap' : '') + '"><span class="tx"><b></b>' + (small ? '<small></small>' : '') + '</span>' + (right ? '<span class="tm num"></span>' : '') + (fn ? ui.icon('chev', 'chev ico') : '') + '</div>'); r.querySelector('b').textContent = title; if (small) r.querySelector('small').textContent = small; if (right) r.querySelector('.tm').textContent = right; if (fn) r.onclick = fn; return r; };
       b.appendChild(h('<div class="hero v2-dayhero">' + ui.arch(Math.max(1, f.items.length), f.done) + '<div class="big"><div class="n num">' + f.done + '</div><div class="l">OF ' + f.items.length + ' DONE</div></div></div>'));
-      const w = f.whoop, r = w && w.recovery && w.recovery.scored ? w.recovery : null;
-      if (w && (r || w.sleep || w.day)) { const c = sec('Body', r ? 'recovery ' + r.score + '%' : ''); if (w.sleep && w.sleep.asleep != null) c.appendChild(row('Slept ' + Opus.whoop.hm(w.sleep.asleep), w.sleep.need ? 'Needed ' + Opus.whoop.hm(w.sleep.need) : '', r && r.hrv != null ? 'HRV ' + r.hrv : '')); if (w.day && w.day.strain != null) c.appendChild(row('Strain ' + w.day.strain, w.day.kcal != null ? w.day.kcal.toLocaleString('en-US') + ' calories burned' : '', r && r.rhr != null ? 'RHR ' + r.rhr : '')); if (f.weight) c.appendChild(row('Weighed ' + U.wt(f.weight.lb) + ' lb', '', '')); }
-      else if (f.weight) { sec('Body', '').appendChild(row('Weighed ' + U.wt(f.weight.lb) + ' lb', '', '')); }
+      if (f.weight) { sec('Body', '').appendChild(row('Weighed ' + U.wt(f.weight.lb) + ' lb', '', '')); }
       if (f.workouts.length) {
         const c = sec('Training', f.workouts.map(x => x.name).join(', '));
         for (const wo of f.workouts) { const exs = [...new Set(wo.sets.map(s => s.ex))]; for (const ex of exs) { const r = row(Plan.exercise(ex).name, setsText(wo.sets.filter(s => s.ex === ex)), '', () => liftPage(ex)); if (V.firstIn && V.firstIn(wo, ex)) r.querySelector('b').insertAdjacentHTML('beforeend', V.firstTag()); c.appendChild(r); } if (wo.note) c.appendChild(h('<div class="row"><span class="tx"><small class="v2-note">“' + esc(String(wo.note).split('\n')[0]) + '”</small></span></div>')); }
@@ -94,8 +91,7 @@
           const dt = new Date(month.getFullYear(), month.getMonth(), n), k = U.key(dt), inRange = k >= U.key(first) && k <= U.key(today);
           if (!inRange) { g.appendChild(h('<span class="cd off"><b>' + n + '</b></span>')); continue; }
           const f = dayFacts(k), lvl = f.share >= .85 ? 4 : f.share >= .6 ? 3 : f.share >= .3 ? 2 : f.share > 0 ? 1 : 0;
-          const rc = Opus.whoop && Opus.whoop.rec(k), bd = rc ? Opus.whoop.band(rc.score) : '';
-          const c = h('<button type="button" class="cd l' + lvl + (k === U.key(today) ? ' now' : '') + (bd ? ' rb-' + bd : '') + '" aria-label="' + (rc ? 'recovery ' + rc.score + ' percent, ' : '') + U.fmtDateShort(dt) + ', ' + f.done + ' of ' + f.items.length + ' done"><b>' + n + '</b><i>' + (f.workouts.length ? '<u class="t"></u>' : '') + (f.weight ? '<u></u>' : '') + (f.writing.length ? '<u></u>' : '') + '</i></button>');
+          const c = h('<button type="button" class="cd l' + lvl + (k === U.key(today) ? ' now' : '') + '" aria-label="' + U.fmtDateShort(dt) + ', ' + f.done + ' of ' + f.items.length + ' done"><b>' + n + '</b><i>' + (f.workouts.length ? '<u class="t"></u>' : '') + (f.weight ? '<u></u>' : '') + (f.writing.length ? '<u></u>' : '') + '</i></button>');
           c.onclick = () => dayPage(k); g.appendChild(c);
         }
         b.appendChild(g);

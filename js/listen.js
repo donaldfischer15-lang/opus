@@ -86,7 +86,7 @@
   function finish() { if (!st) return; st.playing = false; st.i = st.parts.length; Opus.ui.wake(false); paint(); setTimeout(() => { if (st && !st.playing && st.i >= st.parts.length) stop(); }, 2500); }
   function stop() {
     halt(); st = null; Opus.ui.wake(false); clearInterval(placeIv);
-    if (dock) { dock.classList.remove('show'); const d = dock; setTimeout(() => { if (!st && d.parentNode) d.remove(); if (dock === d && !st) dock = null; }, 500); }
+    if (dock) { dock.classList.remove('show'); if (Opus.ui && Opus.ui.placeDocks) Opus.ui.placeDocks(); const d = dock; setTimeout(() => { if (!st && d.parentNode) d.remove(); if (dock === d && !st) dock = null; }, 500); }
   }
 
   function build() {
@@ -104,16 +104,13 @@
     });
     document.body.appendChild(dock);
     place();
-    requestAnimationFrame(() => requestAnimationFrame(() => dock && dock.classList.add('show')));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (dock) { dock.classList.add('show'); place(); } }));
     clearInterval(placeIv); placeIv = setInterval(place, 800);
   }
-  /* over a sheet it sits at the bottom of the screen; otherwise just above the tab bar */
+  /* over a sheet it sits above its footer; otherwise stacked above any active rest dock / tab bar */
   function place() {
     if (!dock) return;
-    const sh = [...document.querySelectorAll('.sheet')].pop(), f = sh && sh.querySelector('.foot');
-    dock.classList.toggle('in-sheet', !!sh);
-    // over a sheet with buttons at the bottom, sit just above them so they stay tappable
-    dock.style.bottom = sh && f && f.offsetHeight ? (f.offsetHeight + 8) + 'px' : '';
+    if (Opus.ui && Opus.ui.placeDocks) Opus.ui.placeDocks();
   }
   function paint() {
     if (!dock || !st) return;

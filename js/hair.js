@@ -1,6 +1,6 @@
 /* Hair, on Body: a hair routine from the plan (health.hair), its daily ticks on Today, a side-effect check, a monthly
    photo set from five fixed angles with last month's photo as a guide, blind side-by-side comparisons at the plan's
-   checkpoints, and WHOOP's resting heart rate over 30 days.
+   checkpoints.
    Everything personal (the routine, the products, the wording of notes and expectations) lives in the private plan;
    this file only lays it out. Photos stay on the phone (IndexedDB) and a resized copy goes to the data repo under
    hair/, never to the app's own repo. Nothing here scores progress or reads a trend as a diagnosis. */
@@ -452,19 +452,6 @@
       c.appendChild(row);
     }
     if (sixth && k < sixth) c.appendChild(h('<p class="small hr-note">First honest read is at 6 months, verdict at 12.' + (cps[0] && k < cps[0] ? ' The first side-by-side is on ' + shortDate(cps[0]) + '.' : '') + '</p>'));
-
-    // resting heart rate, 30 days (WHOOP)
-    const W = Opus.whoop && Opus.whoop.data();
-    if (W) {
-      const ks = []; for (let i = 29; i >= 0; i--) ks.push(U.key(U.addDays(d, -i)));
-      const rhr = ks.map(x => { const r = (W.days[x] || {}).recovery; return r && r.scored && r.rhr != null ? r.rhr : null; });
-      const n = rhr.filter(x => x != null).length;
-      if (n) {
-        const usual = avg(rhr.slice(-15, -1)), lastV = [...rhr].reverse().find(x => x != null);
-        c.appendChild(h('<div class="row bd-row"><span class="tx"><b>Resting HR</b><small>' + (usual != null ? 'usual ' + Math.round(usual) + ' · ' : '') + '30 days</small></span>' + spark(rhr) + '<span class="bd-v num">' + lastV + '<small> bpm</small></span></div>'));
-        if (notes().rhr) c.appendChild(h('<p class="small hr-note">' + U.esc(notes().rhr) + '</p>'));
-      }
-    }
 
     // the blanks
     const bl = blanks();

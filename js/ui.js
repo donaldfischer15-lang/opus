@@ -65,12 +65,31 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wantWake) wake(true); });
 
+  /* ---------- bottom-slot manager: stacks restdock, listendock, and toast cleanly ---------- */
+  function placeDocks() {
+    const sh = topSheet(), foot = sh && sh.foot && sh.foot.offsetHeight ? sh.foot.offsetHeight : 0;
+    const base = sh ? (foot ? foot + 10 : 'calc(env(safe-area-inset-bottom, 0px) + 14px)') : 'calc(var(--tabbar) + env(safe-area-inset-bottom, 0px) + 12px)';
+    let offset = 0;
+    const restEl = $('.restdock.show'), listenEl = $('.listendock.show');
+    const setBottom = (el, px) => {
+      if (!el) return;
+      el.classList.toggle('in-sheet', !!sh);
+      el.style.bottom = typeof base === 'number'
+        ? (base + px) + 'px'
+        : 'calc(' + base + ' + ' + px + 'px)';
+    };
+    if (restEl) { setBottom(restEl, offset); offset += (restEl.offsetHeight || 68) + 8; }
+    if (listenEl) { setBottom(listenEl, offset); offset += (listenEl.offsetHeight || 64) + 8; }
+    if (toastEl) setBottom(toastEl, offset);
+  }
+
   /* ---------- toast ---------- */
   let toastEl = null, toastT = null;
   function toast(text, action) {
     if (!toastEl) { toastEl = h('<div class="toast" role="status" aria-live="polite"></div>'); document.body.appendChild(toastEl); }
     toastEl.innerHTML = '<span>' + U.esc(text) + '</span>' + (action ? '<button type="button">' + U.esc(action.label) + '</button>' : '');
     if (action) toastEl.querySelector('button').onclick = () => { action.run(); toastEl.classList.remove('show'); };
+    placeDocks();
     requestAnimationFrame(() => toastEl.classList.add('show'));
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), action ? 5000 : 2600);
   }
@@ -90,11 +109,12 @@
       el, body: $('.scroll', el), foot: $('.foot', el), head: $('.head', el), grip: $('.grip', el),
       close(silent) {
         el.classList.remove('show'); scrim.classList.remove('show');
-        setTimeout(() => { el.remove(); scrim.remove(); }, 450);
+        setTimeout(() => { el.remove(); scrim.remove(); placeDocks(); }, 450);
         const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
         document.body.style.overflow = stack.length ? 'hidden' : '';
         if (!silent && opts.onClose) opts.onClose();
         Opus.rest && Opus.rest.place();
+        placeDocks();
       },
       setTitle(t) { $('.title', el).textContent = t; },
       rerender() { api.body.innerHTML = ''; opts.render(api); }
@@ -103,7 +123,7 @@
     if (!opts.full) scrim.onclick = () => api.close();
     stack.push(api); document.body.style.overflow = 'hidden';
     opts.render(api);
-    requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('show'); scrim.classList.add('show'); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('show'); scrim.classList.add('show'); placeDocks(); }));
     Opus.rest && Opus.rest.place();
     return api;
   }
@@ -261,12 +281,12 @@
     });
   }
 
-  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake };
+  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake };
 
   /* ---------- rest timer ---------- */
   const R = {
     el: null, iv: null, overAt: null, suppress: false, onTick: null,
-    setSuppress(v) { this.suppress = !!v; if (!this.el) return; if (v) this.el.classList.remove('show'); else if (Store.data.rest) this.el.classList.add('show'); },
+    setSuppress(v) { this.suppress = !!v; if (!this.el) return; if (v) this.el.classList.remove('show'); else if (Store.data.rest) this.el.classList.add('show'); placeDocks(); },
     start(sec, label, next) {
       const now = Date.now();
       Store.data.rest = { endAt: now + sec * 1000, total: sec, label: label || 'Rest', next: next || '' };
@@ -283,9 +303,9 @@
       this.el.querySelector('[data-skip]').onclick = () => this.stop();
       document.body.appendChild(this.el);
     },
-    place() { if (!this.el) return; this.el.classList.toggle('in-sheet', !!topSheet()); },
-    show() { this.ensure(); this.place(); requestAnimationFrame(() => { if (!this.suppress) this.el.classList.add('show'); }); clearInterval(this.iv); this.iv = setInterval(() => this.tick(), 250); this.tick(); },
-    hide() { if (this.el) this.el.classList.remove('show', 'over'); clearInterval(this.iv); },
+    place() { if (!this.el) return; placeDocks(); },
+    show() { this.ensure(); this.place(); requestAnimationFrame(() => { if (!this.suppress) this.el.classList.add('show'); placeDocks(); }); clearInterval(this.iv); this.iv = setInterval(() => this.tick(), 250); this.tick(); },
+    hide() { if (this.el) this.el.classList.remove('show', 'over'); clearInterval(this.iv); placeDocks(); },
     tick() {
       const r = Store.data.rest; if (!r) { if (this.onTick) this.onTick(null); return this.hide(); }
       const left = (r.endAt - Date.now()) / 1000;

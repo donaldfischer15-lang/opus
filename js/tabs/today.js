@@ -64,8 +64,9 @@
     const d = new Date(), p = Plan.p, items = Plan.itemsFor(d);
     const dateLine = U.DAY_NAMES[d.getDay()].toUpperCase() + ' · ' + U.roman(d.getDate()) + ' ' + U.MONTHS[d.getMonth()].toUpperCase();
 
-    const top = h('<div class="top"><span style="width:40px"></span><div class="eyebrow">' + dateLine + '</div><button class="icon-btn" type="button" aria-label="Settings">' + ui.icon('gear') + '</button></div>');
-    top.querySelector('button').onclick = () => Opus.openSettings();
+    const top = h('<div class="top"><span style="width:40px"></span><div class="eyebrow">' + dateLine + '</div><div class="top-acts">' + '<button class="icon-btn" type="button" aria-label="Settings">' + ui.icon('gear') + '</button></div></div>');
+    top.querySelector('button[aria-label="Settings"]').onclick = () => Opus.openSettings();
+    if (Opus.memory && Opus.memory.button) top.querySelector('.top-acts').prepend(Opus.memory.button());
     if (Opus.daysOff) Opus.daysOff.topButton(top, d);
     v.appendChild(top);
     const sw = Opus.sync && Opus.sync.noticeEl && Opus.sync.noticeEl(); if (sw) v.appendChild(sw);
@@ -75,7 +76,6 @@
     const hero = h('<div class="hero">' + ui.arch(liveItems.length, filled) + '<div class="big"><div class="n num">' + filled + '</div><div class="l">OF ' + liveItems.length + ' DONE</div></div><div class="lede"></div></div>');
     v.appendChild(hero);
     if (Opus.daysOff) Opus.daysOff.todayLine(v, d);
-    const whc = Opus.whoop && Opus.whoop.todayCard(d); if (whc) v.appendChild(whc);
     const mc = Opus.memory && Opus.memory.todayCard(d); if (mc) v.appendChild(mc);
 
     const rv = (Store.data.reviews || []).slice().sort((a, b) => b.weekOf.localeCompare(a.weekOf))[0];
@@ -97,7 +97,7 @@
         const row = h('<div class="row tap' + (Plan.isChecked(d, it.id) ? ' done' : '') + (ate ? ' part' : '') + '" data-id="' + U.esc(it.id) + '" role="checkbox" aria-checked="' + Plan.isChecked(d, it.id) + '" tabindex="0">' +
           '<button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button>' +
           '<span class="tx"><b>' + U.esc(it.title) + '</b>' + (ate || it.detail ? '<small>' + U.esc(ate || it.detail) + '</small>' : '') + '</span>' +
-          '<span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span>' + (flow ? ui.icon('chev', 'chev ico') : '') + '</div>');
+          '<span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span>' + (flow ? ui.icon('chev', 'chev ico') : '<span class="chev-gap" aria-hidden="true"></span>') + '</div>');
         const toggle = () => {
           const on = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, on);
           row.setAttribute('aria-checked', on); ui.buzz(on ? 12 : 6); refreshInPlace(v);
@@ -245,7 +245,6 @@
         b.appendChild(h('<div class="stats"><div class="stat"><span class="v">' + (st.pct == null ? '—' : st.pct + '%') + '</span><span class="k">Day done</span></div>' +
           '<div class="stat"><span class="v">' + st.wk + '/' + st.planned + '</span><span class="k">Workouts</span></div>' +
           '<div class="stat"><span class="v">' + (st.weight == null ? '—' : U.wt(st.weight)) + '</span><span class="k">Weight' + (st.weight != null && st.prevW != null ? ' ' + (st.weight - st.prevW >= 0 ? '+' : '') + U.wt(st.weight - st.prevW) : '') + '</span></div></div>'));
-        const wb = Opus.whoop && Opus.whoop.weekBlock(ws); if (wb) b.appendChild(wb);
         if (st.missed && st.missed[1] >= 2) b.appendChild(h('<div class="banner gold">Slipped most: <b>' + U.esc(st.missed[0]) + '</b>, ' + st.missed[1] + ' times this week.</div>'));
         if (prev && prev.change) b.appendChild(h('<p class="note">Last week’s change was <b style="color:var(--gold-2);font-weight:500">' + U.esc(prev.change) + '</b>. Did it stick?</p>'));
         const keys = ['worked', 'slipped', 'change'];

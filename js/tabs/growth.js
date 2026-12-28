@@ -269,7 +269,7 @@
       const opens = sn && sn.before ? longDay(sn.s.start) : null;
       s.appendChild(h('<div class="card pad g-class empty-c"><div class="serif-h"></div><p class="g-first"></p></div>'));
       set(s, '.serif-h', opens ? 'The room opens ' + opens + '.' : 'Nothing waiting yet.');
-      set(s, '.g-first', opens ? 'Every day at lunch there will be something here. The first day is a letter and one task.' : 'Today’s sitting is set before dawn and waiting by 11:45.');
+      set(s, '.g-first', opens ? 'The page is ready before 5:00 AM, and the sitting arrives around 4:30 PM. The first day is a letter and one task.' : 'Today’s page is set before 5:00 AM, with the sitting around 4:30 PM.');
       const sl = sealCard(g); if (sl) s.appendChild(sl);
       return s;
     }
@@ -616,16 +616,11 @@
     } });
   }
 
-  /* ---------- Talk: the conversation lives in Claude Duet. One tap here, and a quiet coin at the corner once you scroll past ---------- */
-  function talkCard(g, num, v) {
+  /* ---------- Talk: the conversation lives in Claude Duet. One clean card here (no occluding floating pill). ---------- */
+  function talkCard(g, num) {
     const s = sec(num(), 'Talk');
     const a = h('<a class="card g-talk"><img src="icons/cassius.svg" alt=""><span class="tx"><b>Talk with Cassius</b><small>Opens your chat with him in Claude Duet. Questions, pushback, anything that needs a back and forth.</small></span><svg class="g-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>');
     a.href = talkUrl(); s.appendChild(a);
-    const fab = h('<a class="g-talkfab" aria-label="Talk with Cassius"><img src="icons/cassius.svg" alt=""><span>Talk</span></a>');
-    fab.href = talkUrl(); v.appendChild(fab);
-    // the coin waits in the corner whenever the Talk card itself isn't in view
-    if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => fab.classList.toggle('show', e.intersectionRatio < 0.5)), { threshold: [0, 0.5, 1] }); io.observe(a); }
-    else fab.classList.add('show');
     return s;
   }
 
