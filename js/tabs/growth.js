@@ -118,7 +118,7 @@
     }
     return { owed: false, late: false, pendingTurn: null, reason: 'none' };
   }
-  /* Blank-start guard shared with js/v3.js: never show a pre-restart sitting when mind.restart is active */
+  /* Blank-start guard: never show a pre-restart sitting when mind.restart is active */
   function restartPending(mind, lessonDate) {
     const m = mind || {};
     if (typeof m.paused === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.paused)) return false;
@@ -865,7 +865,40 @@
     } });
   }
 
+  /* ---------- Growth pause & restart guard (folded from v3.js) ---------- */
+  let peek = false;
+  const day3 = d => U.DAY_NAMES[d.getDay()].slice(0, 3) + ' ' + U.fmtDateShort(d);
+  function growthPaused() { return Plan.growthPaused ? Plan.growthPaused() : null; }
+  function restartGrowth() {
+    const m = Plan.p.mind = Plan.p.mind || {};
+    const was = m.paused; delete m.paused; m.restart = U.key(); Store.save(); ui.buzz(12);
+    ui.toast('Growth is back on, from the beginning', { label: 'Undo', run: () => { m.paused = was; delete m.restart; Store.save(); Opus.refresh(); } });
+    Opus.refresh();
+  }
+  function pauseCard() {
+    const p = growthPaused();
+    const el = h('<div class="card pad v3-pause"><div class="tag">Paused since ' + U.esc(day3(U.parseKey(p))) + '</div><div class="v3-h">Growth is resting.</div><p class="v3-p">No lessons and no nightly writing reminder until you’re ready. When you start again, Cassius goes back to the beginning.</p><button class="btn block" type="button">Start again from the beginning</button><button class="link v3-peek" type="button">Look around anyway</button></div>');
+    el.querySelector('.btn').onclick = restartGrowth;
+    el.querySelector('.v3-peek').onclick = () => { peek = true; Opus.refresh(); };
+    return el;
+  }
+
   function render(v) {
+    if (growthPaused() && !peek) {
+      v.appendChild(ui.tabHeader({ eyebrow: 'Paused', title: 'Growth' }));
+      v.appendChild(pauseCard());
+      return;
+    }
+    const m = (Plan.p && Plan.p.mind) || {}, rs = typeof m.restart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.restart) ? m.restart : null;
+    const ld = (Store.data.growth && Store.data.growth.lesson && Store.data.growth.lesson.date) || '';
+    if (restartPending(m, ld) && !peek) {
+      v.appendChild(ui.tabHeader({ eyebrow: 'Restarting', title: 'Growth' }));
+      const card = h('<div class="card pad v3-pause"><div class="tag">Starting from the beginning · ' + U.esc(day3(U.parseKey(rs))) + '</div><div class="v3-h">Cassius is preparing your first sitting.</div><p class="v3-p">Your earlier writing stays saved in history. Nothing from before the pause is owed.</p><button class="link v3-peek" type="button">Look at earlier work</button></div>');
+      card.querySelector('.v3-peek').onclick = () => { peek = true; Opus.refresh(); };
+      v.appendChild(card);
+      return;
+    }
+    peek = false;
     const g = G(), d = new Date();
     if (Store.data.growth && Store.data.growth.updated && Store.data.settings.growthSeen !== Store.data.growth.updated) { Store.data.settings.growthSeen = Store.data.growth.updated; Store.save(); setTimeout(() => Opus.renderBar(), 0); }
     // notes you haven't seen yet carry a gold dot this time; after that they're read
@@ -892,8 +925,21 @@
     v.appendChild(foot);
   }
 
+  /* first open of 1.46 while still away: Growth was paused on Nov 30 at your word, so say so in the plan (Cassius reads it) */
+  if (Opus.onBoot) Opus.onBoot(() => {
+    try {
+      const s = Store.data.settings;
+      if (s.pause146) return; s.pause146 = true;
+      const m = Plan.p.mind = Plan.p.mind || {}, la = Plan.lastActive ? Plan.lastActive() : null;
+      const set = !m.paused && !m.restart && la && la <= '2026-12-01' && (Plan.p.name || '') !== 'Example plan';
+      if (set) m.paused = '2026-11-30';
+      Store.save();
+      if (set) setTimeout(() => Opus.refresh(), 0);
+    } catch (e) { console.warn('opus: pause146', e); }
+  });
+
   Opus.growth = {
-    prompts, todayPrompt, promptUnit, currentUnit, resolvePrompts, restartPending, prose,
+    prompts, todayPrompt, promptUnit, currentUnit, resolvePrompts, restartPending, prose, growthPaused, restartGrowth,
     // exposed for tests
     _: { answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach }
   };

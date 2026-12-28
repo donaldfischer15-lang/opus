@@ -811,6 +811,7 @@
       drawTotals();
       if (today.length) t.appendChild(h('<p class="small" style="padding:0 4px">Tick the circle when you eat a meal as planned. Tap it if you ate only part, more or less, or skipped it.</p>'));
       v.appendChild(t);
+      { const sp = suppliesSection(); if (sp) v.appendChild(sp); }
       if (Opus.supps) Opus.supps.section(v, 'II');
       return;
     }
@@ -820,6 +821,7 @@
     const pc = prepCard(d);
     const pSec = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">' + (f.prepDay ? U.DAY_NAMES[U.DAYS.indexOf(f.prepDay)] + ' prep' : 'Prep') + '</span><span class="c num">' + pc.count() + '</span></div></div>');
     pSec.appendChild(pc.card); v.appendChild(pSec);
+    { const sp = suppliesSection(); if (sp) v.appendChild(sp); }
 
     // groceries, with a week switch
     const prepIdx = U.DAYS.indexOf(f.prepDay || 'sun');
@@ -859,6 +861,44 @@
     }
   }
 
-  Opus.food = { againPicks, logAgain, weighIn, prepSheet, groceryCard, mealSheet, eatSheet, addFood, eatenLine };
+  /* ---------- supplies, counted down by what you ate (folded from v2g.js) ---------- */
+  const fitsSupply = (su, name) => (su.match && su.match.length ? su.match : [su.name]).some(m => String(name || '').toLowerCase().includes(String(m).toLowerCase()));
+  function supplyAmountOf(su, x) {
+    const u = String(su.unit || '').toLowerCase(), xu = String(x.unit || '').toLowerCase();
+    if (!u) return !xu || /^(each|count|large|medium|small|stick|slice|cup|container)/.test(xu) ? Number(x.amount) || 1 : null;
+    if (u === 'g') return x.grams != null ? Number(x.grams) : xu === 'g' ? Number(x.amount) : xu === 'oz' ? Number(x.amount) * 28.35 : null;
+    if (u === 'oz') return xu === 'oz' ? Number(x.amount) : x.grams != null ? Number(x.grams) / 28.35 : xu === 'g' ? Number(x.amount) / 28.35 : null;
+    return xu === u ? Number(x.amount) : null;
+  }
+  function supplies() {
+    const list = Array.isArray((Plan.p.food || {}).supplies) ? Plan.p.food.supplies : [], today = new Date(), out = [];
+    for (const su of list) {
+      if (!su || !su.name || !(Number(su.left) >= 0) || !/^\d{4}-\d{2}-\d{2}$/.test(su.asOf || '')) continue;
+      let used = 0, uncounted = 0, days = 0;
+      for (let d = U.addDays(U.parseKey(su.asOf), 1); U.key(d) <= U.key(today); d = U.addDays(d, 1)) {
+        days++; const k = U.key(d), take = x => { const a = supplyAmountOf(su, x); if (a == null || !isFinite(a)) uncounted++; else used += a; };
+        for (const e of Plan.eatenOn(k)) { if (e.extra && fitsSupply(su, e.name)) take(e); }
+        for (const it of Plan.itemsFor(d)) {
+          if (it.kind !== 'meal' || !it.meal || !Plan.isChecked(d, it.id)) continue;
+          const e = Plan.eatenEntry(d, it.id), parts = e && Array.isArray(e.parts) ? e.parts.map(p => ({ name: p.name, amount: p.ate != null ? p.ate : p.planned, unit: p.unit })) : Plan.partsOf(it.meal);
+          for (const p of parts) if (fitsSupply(su, p.name)) take(p);
+        }
+      }
+      const left = Math.max(0, Math.round((su.left - used) * 10) / 10), perDay = days >= 3 && used > 0 ? used / days : null;
+      out.push({ su, used: Math.round(used * 10) / 10, left, uncounted, daysLeft: perDay ? Math.floor(left / perDay) : null, low: su.low != null ? left <= Number(su.low) : perDay ? left / perDay <= 2 : left <= 0 });
+    }
+    return out;
+  }
+  function suppliesSection() {
+    const all = supplies(); if (!all.length) return null;
+    const s = h('<div class="sec v2-sup"><div class="sh"><span class="r">✦</span><span class="t">Supplies</span><span class="c">counted from what you ate</span></div><div class="card"></div></div>'), c = s.querySelector('.card');
+    for (const x of all) {
+      const pct = x.su.left > 0 ? U.clamp(x.left / x.su.left, 0, 1) * 100 : 0, unit = x.su.unit ? ' ' + x.su.unit : '';
+      c.appendChild(h('<div class="row v2-suprow"><span class="tx"><b>' + U.esc(x.su.name) + (x.low ? '<span class="v2-first v2-low">Low</span>' : '') + '</b><span class="v2-bar"><i style="width:' + pct.toFixed(0) + '%"></i></span><small class="num">' + U.esc('About ' + U.num(x.left, 1) + unit + ' left of ' + U.num(x.su.left, 1) + unit + ' on ' + U.fmtDateShort(x.su.asOf) + (x.daysLeft != null ? ' · about ' + x.daysLeft + (x.daysLeft === 1 ? ' day' : ' days') + ' at your pace' : '') + (x.uncounted ? ' · ' + x.uncounted + ' logged in a unit Opus couldn’t count' : '')) + '</small></span></div>'));
+    }
+    return s;
+  }
+
+  Opus.food = { againPicks, logAgain, weighIn, prepSheet, groceryCard, mealSheet, eatSheet, addFood, eatenLine, supplies };
   Opus.tab({ id: 'food', title: 'Food', icon: 'food', render });
 })();

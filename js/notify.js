@@ -63,11 +63,11 @@
     // each day's items at their times; the helper skips any already ticked off.
     // The morning's first things go out as one alert, "Not today" items stay quiet, and after a few days
     // with nothing ticked only that one morning alert is left.
-    const act = lastActive(now), V = Opus.v2, s0 = Plan.p.schedule || {}, wake = U.mins(s0.wake) ?? 300;
+    const act = lastActive(now), s0 = Plan.p.schedule || {}, wake = U.mins(s0.wake) ?? 300;
     for (let i = 0; i <= DAYS; i++) {
       const d = U.addDays(now, i);
       let items = []; try { items = Plan.itemsFor(d); } catch (e) { items = []; }
-      if (V && V.isSkipped) items = items.filter(it => !V.isSkipped(d, it.id));
+      if (Plan.isSkipped) items = items.filter(it => !Plan.isSkipped(d, it.id));
       const quiet = !act || U.daysBetween(act, d) > QUIET_AFTER;
       const early = items.filter(it => it.part === 'morning' && it.time && U.mins(it.time) <= wake + 60 && !(it.kind === 'supp' && Opus.hair && (it.supps || []).some(id => Opus.hair.privateSupp(id))));
       if (early.length && kindOn('morning')) {

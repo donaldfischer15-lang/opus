@@ -30,7 +30,7 @@
     if (!registry[id] || !enabledTabs().includes(id)) id = 'today';
     const changed = id !== current;
     current = id;
-    if (Opus.v2) Opus.v2.light();
+    if (Opus.ui && Opus.ui.light) Opus.ui.light();
     try { if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch (e) {}
     const v = view();
     v.innerHTML = '';
@@ -90,6 +90,7 @@
     swipes();
     let lastDay = Opus.util.key();
     setInterval(() => {
+      if (Opus.ui && Opus.ui.light) Opus.ui.light();
       const k = Opus.util.key();
       if (current === 'today' || k !== lastDay) { lastDay = k; refresh(); }
     }, 60000);

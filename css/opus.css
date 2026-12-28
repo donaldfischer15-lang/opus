@@ -695,8 +695,6 @@ button.row { width: 100%; background: none; border: 0; border-top: 1px solid var
 .g-cline { font-family: var(--serif); font-size: 23px; line-height: 1.3; color: var(--ink); text-wrap: balance; }
 .g-call { align-self: flex-start; padding: 4px 0; }
 .g-all { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
-.g-all .g-cl .t { font-size: 18px; color: var(--ink-2); }
-.g-all .g-cl.now .t { color: var(--gold-2); }
 .g-virtue { font-size: 28px; margin-top: 6px; letter-spacing: .01em; }
 .g-why { font-style: italic; font-family: var(--serif); font-size: 16px; }
 .g-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
@@ -875,21 +873,9 @@ button.row { width: 100%; background: none; border: 0; border-top: 1px solid var
 .g-col i.gold { top: -10px; background: radial-gradient(circle at 35% 35%, #fff0c8, #d6a35e 60%, #8f633b); box-shadow: 0 0 6px rgba(214, 163, 94, .9); }
 .g-col i.own { bottom: -10px; background: #8f633b; box-shadow: 0 0 0 1.5px #d9c4a0; }
 .g-col i.mile { top: 50%; width: 2px; height: 120%; margin: 0; left: auto; right: -3px; transform: translateY(-50%); border-radius: 0; background: rgba(110, 40, 30, .55); }
-.g-scroll.bands .g-col[data-band="s0"] { background: rgba(80, 60, 40, .14); }
-.g-scroll.bands .g-col[data-band="s1"] { background: rgba(214, 163, 94, .28); }
 .g-blank { align-self: center; margin: 0 auto; font-family: var(--serif); font-style: italic; font-size: 16px; color: rgba(60, 40, 20, .6); }
-.g-stotal { display: flex; align-items: baseline; gap: 8px; padding: 12px 18px 0; }
-.g-stotal b { font-family: var(--display); font-size: 26px; font-weight: 500; color: var(--gold-2); }
-.g-smarks { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 18px 0; }
-.g-mk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
-.g-mk i { width: 7px; height: 7px; border-radius: 50%; }
-.g-mk i.gold { background: var(--gold); box-shadow: 0 0 6px rgba(214, 163, 94, .8); }
-.g-mk i.own { background: var(--bronze); }
-.g-mk i.mile { width: 2px; height: 11px; border-radius: 0; background: #a35d48; }
 .g-sbtns { padding: 12px 18px 2px; }
 .g-gild { border-left-color: var(--gold-2); background: rgba(242, 211, 160, .09); }
-.row.g-lex.owned b { color: var(--gold-2); }
-.row.g-lex .tm { white-space: nowrap; }
 
 /* the Library */
 .g-book { align-items: center; }
@@ -969,7 +955,7 @@ button.row { width: 100%; background: none; border: 0; border-top: 1px solid var
 .sync-warn b { font-weight: 600; font-size: 14.5px; }
 .sync-warn small { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
 
-/* Shared inline notice line (used by dated session adjustments in js/v2e.js; WHOOP cards removed in 1.49.0) */
+/* Shared inline notice line (used by dated session adjustments in js/tabs/train.js; WHOOP cards removed in 1.49.0) */
 .wr-line { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 2px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
 .wr-line i { flex: none; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: var(--gold); }
 
