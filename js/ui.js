@@ -94,9 +94,29 @@
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), action ? 5000 : 2600);
   }
 
+  /* ---------- the hour's light (folded from v2.js) ---------- */
+  function light(now) {
+    now = now || new Date();
+    const m = U.nowMins(now), s = (Opus.plan && Opus.plan.p && Opus.plan.p.schedule) || {}, wake = U.mins(s.wake) ?? 300, lights = U.mins(s.lightsOut) ?? 1290;
+    document.body.dataset.light = m < wake - 30 || m >= lights ? 'night' : m < wake + 180 ? 'dawn' : m < 16 * 60 + 30 ? 'day' : 'dusk';
+  }
+  function goHome() {
+    let n = 0; while (topSheet() && n++ < 20) topSheet().close(true);
+    Opus.go('today'); window.scrollTo(0, 0); buzz(8);
+  }
+
   /* ---------- sheets ---------- */
   const stack = [];
+  const RISE_KICKERS = /^(The Annals|Its whole story|Meal|Bill|Subscription|Supplement|What the record says is coming)$/;
+  function numberSheet(body) {
+    [...body.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 9)));
+    body.querySelectorAll('svg.v2-seal').forEach((s, i) => s.style.setProperty('--n', i));
+    body.querySelectorAll('.v2-aq path').forEach((s, i) => s.style.setProperty('--s', i));
+    body.querySelectorAll('.v2-cal .cd').forEach((s, i) => s.style.setProperty('--c', i));
+    body.querySelectorAll('.v2-pips i.on').forEach((s, i) => s.style.setProperty('--p', i % 40));
+  }
   function sheet(opts) {
+    const deep = stack.length > 0;
     const scrim = h('<div class="scrim"></div>');
     const el = h('<section class="sheet' + (opts.full ? ' full' : '') + (opts.top ? ' top' : '') + '" role="dialog" aria-modal="true">' +
       '<div class="frame"><div class="head"><div class="ht">' + (opts.kicker ? '<div class="eyebrow">' + U.esc(opts.kicker) + '</div>' : '') +
@@ -117,12 +137,19 @@
         placeDocks();
       },
       setTitle(t) { $('.title', el).textContent = t; },
-      rerender() { api.body.innerHTML = ''; opts.render(api); }
+      rerender() { api.body.innerHTML = ''; opts.render(api); numberSheet(api.body); }
     };
+    if (deep) {
+      const hb = h('<button class="icon-btn v2-home" type="button" aria-label="Back to Today"><svg viewBox="0 0 24 24" aria-hidden="true">' + I.today + '</svg></button>');
+      hb.onclick = goHome;
+      api.head.insertBefore(hb, $('[data-close]', el));
+    }
     $('[data-close]', el).onclick = () => (opts.beforeClose ? opts.beforeClose(api) : api.close());
     if (!opts.full) scrim.onclick = () => api.close();
     stack.push(api); document.body.style.overflow = 'hidden';
     opts.render(api);
+    if (RISE_KICKERS.test(opts.kicker || '')) { api.body.classList.add('v2-rise'); setTimeout(() => api.body.classList.remove('v2-rise'), 1400); }
+    try { numberSheet(api.body); new MutationObserver(() => numberSheet(api.body)).observe(api.body, { childList: true }); } catch (e) {}
     requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('show'); scrim.classList.add('show'); placeDocks(); }));
     Opus.rest && Opus.rest.place();
     return api;
@@ -281,7 +308,48 @@
     });
   }
 
-  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake };
+  /* ---------- unified tab header: title + eyebrow on the left, optional actions + Settings gear on the right ---------- */
+  function tabHeader(opts) {
+    opts = opts || {};
+    const top = h('<div class="top"><div class="top-hd">' +
+      (opts.eyebrow ? '<div class="eyebrow">' + U.esc(opts.eyebrow) + '</div>' : '') +
+      '<div class="title">' + U.esc(opts.title || '') + '</div></div><div class="top-acts"></div></div>');
+    const acts = top.querySelector('.top-acts');
+    (opts.actions || []).forEach(el => { if (el) acts.appendChild(el); });
+    const gear = h('<button class="icon-btn" type="button" aria-label="Settings">' + icon('gear') + '</button>');
+    gear.onclick = () => Opus.openSettings && Opus.openSettings();
+    acts.appendChild(gear);
+    return top;
+  }
+
+  /* ---------- shared sync/save status line ---------- */
+  function savedLine(opts) {
+    opts = opts || {};
+    const to = opts.to || 'Grok';
+    const doneText = opts.doneText || ('Saved for ' + to + '. Nothing to copy.');
+    const offText = opts.offText || ('Saved on this phone. Turn on Sync in Settings so ' + to + ' sees your updates.');
+    const el = h('<div class="saved-line" role="status"><i></i><span></span></div>');
+    const S = Opus.sync, on = S && S.cfg && S.cfg() && S.cfg().token;
+    const draw = () => {
+      let t, tone = '';
+      if (!on) { t = offText; tone = 'warn'; }
+      else {
+        const st = S.status();
+        if (st === 'syncing' || st === 'pending') { t = 'Saved · sending to ' + to + '…'; tone = 'busy'; }
+        else if (st === 'offline') { t = 'Saved on this phone · goes to ' + to + ' when you’re back online'; tone = 'warn'; }
+        else if (st === 'blocked' || st === 'problem') { t = 'Saved on this phone · sync needs a look in Settings'; tone = 'warn'; }
+        else if (S.dirty()) { t = 'Saved · sending to ' + to + '…'; tone = 'busy'; }
+        else t = doneText;
+      }
+      el.className = 'saved-line' + (tone ? ' ' + tone : '');
+      el.querySelector('span').textContent = t;
+    };
+    draw();
+    if (on) { S.on(() => { if (el.isConnected) draw(); }); setTimeout(() => { if (el.isConnected) draw(); }, 6500); }
+    return el;
+  }
+
+  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, tabHeader, savedLine, light, goHome, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake };
 
   /* ---------- rest timer ---------- */
   const R = {

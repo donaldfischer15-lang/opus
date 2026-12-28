@@ -630,146 +630,215 @@
     const ix = ds.map(x => U.DAYS.indexOf(x)).sort((a, b) => a - b), run = ix.every((x, i) => !i || x === ix[i - 1] + 1);
     return run && ix.length > 2 ? 'same meals ' + U.DAY_NAMES[ix[0]] + ' to ' + U.DAY_NAMES[ix[ix.length - 1]] : 'same meals ' + ix.map(i => U.DAY_NAMES[i].slice(0, 3)).join(', ');
   }
+  let foodView = 'today';
+
+  function lastMealEaten(mealId, d) {
+    if (!mealId) return null;
+    const tKey = U.key(d);
+    return (Store.data.eaten || [])
+      .filter(e => e && !e.extra && !e.skipped && e.meal === mealId && e.date < tKey)
+      .sort((a, b) => String(b.date + (b.at || '')).localeCompare(String(a.date + (a.at || ''))))[0] || null;
+  }
+
   function render(v) {
     const d = new Date(), f = Plan.p.food || {};
     const rw = Plan.rotationWeek(d);
-    v.appendChild(h('<div class="top"><div><div class="eyebrow">' + (rw ? U.esc(rw.week.name || 'Week') + ' · ' + (rw.index + 1) + ' of ' + rw.count : 'No rotation') + '</div><div class="title">Food</div></div></div>'));
+    v.appendChild(ui.tabHeader({ eyebrow: rw ? (rw.week.name || 'Week') + ' · ' + (rw.index + 1) + ' of ' + rw.count : 'No rotation', title: 'Food' }));
     const sw = Opus.sync && Opus.sync.noticeEl && Opus.sync.noticeEl(); if (sw) v.appendChild(sw);
 
-    // today: the planned meals, what you actually ate of them, and anything extra
-    const today = Plan.itemsFor(d).filter(it => it.kind === 'meal');
-    const t = h('<div class="sec"><div class="sh"><span class="r">I</span><span class="t">Today</span><span class="c"></span></div><div class="mac"></div><div class="left-din" hidden><div class="ld-k">Left for dinner</div><div class="ld-v num"></div><small></small></div><div class="card"></div><p class="small mac-note" style="padding:0 4px" hidden></p></div>');
-    let drawDay = () => {};
-    const drawTotals = () => {
-      const pl = Plan.dayMacros(d), ea = Plan.dayMacros(d, true);
-      const box = t.querySelector('.mac'); box.innerHTML = '';
-      if ((pl.meals && pl.missing < pl.meals) || ea.extras) {
-        // no meal plan today (a day off): the big numbers are what you ate, not a plan of zeros
-        const noPlan = !pl.meals || pl.missing >= pl.meals;
-        box.appendChild(h(noPlan ? macroStats(ea) : macroStats(pl, ea)));
-        t.querySelector('.sh .c').textContent = noPlan ? 'eaten' + (ea.estimate ? ', estimates' : '') : pl.estimate || ea.estimate ? 'estimates' : '';
-      }
-      const note = t.querySelector('.mac-note'), bits = [];
-      if (ea.extras) bits.push('Eaten includes ' + ea.extras + ' extra' + (ea.extras === 1 ? '' : 's') + (ea.unknown ? ', ' + ea.unknown + ' without macros' : '') + '.');
-      note.textContent = bits.join(' '); note.hidden = !bits.length;
-      // before dinner: what's left of the day's calories and protein, so the add-on fits
-      const lf = Plan.leftForDinner(d), lbox = t.querySelector('.left-din');
-      lbox.hidden = !(lf && !lf.dinnerDone);
-      if (lf && !lf.dinnerDone) {
-        const dk = lf.dinner && lf.dinner.kcal != null ? lf.dinner : null;
-        lbox.querySelector('.ld-v').textContent = n0(Math.max(0, lf.kcal)) + ' cal · ' + n0(Math.max(0, lf.protein)) + ' g protein';
-        const sm = [];
-        if (dk) sm.push('After the planned dinner: ' + n0(Math.max(0, lf.kcal - dk.kcal)) + ' cal and ' + n0(Math.max(0, lf.protein - (dk.protein || 0))) + ' g protein for something else.');
-        if (lf.assumed.length) { const a = lf.assumed.map(x => String(x).toLowerCase()), many = a.length > 1, w = a.slice(0, -1).join(', ') + (many ? ' and ' : '') + a[a.length - 1]; sm.push(w.charAt(0).toUpperCase() + w.slice(1) + (many ? ' are' : ' is') + ' counted as planned until you tick ' + (many ? 'them' : 'it') + '.'); }
-        if (lf.unknown) sm.push(lf.unknown + ' item' + (lf.unknown === 1 ? ' has' : 's have') + ' no macros, so it’s not counted.');
-        lbox.querySelector('small').textContent = sm.join(' '); lbox.querySelector('small').hidden = !sm.length;
-      }
-    };
-    const card = t.querySelector('.card');
-    if (!today.length && !Plan.eatenOn(d).some(e => e.extra)) card.appendChild(h('<p class="empty">' + (Plan.foodOff(d) ? 'Off day. No meal plan today, so log what you eat as you go.' : 'No meals planned today.') + '</p>'));
-    const mealRow = it => {
-      const on = Plan.isChecked(d, it.id), ml = macroLine(it.meal), el = on ? eatenLine(d, it) : null, sk = !on && Plan.eatenEntry(d, it.id) && Plan.eatenEntry(d, it.id).skipped;
-      const r = h('<div class="row tap fd-row' + (on ? ' done' : '') + (el ? ' part' : '') + (sk ? ' skip' : '') + '"><span class="ck" role="checkbox" aria-checked="' + on + '" aria-label="Eaten">' + ui.CK + '</span><span class="tx"><b>' + U.esc(it.meal.name) + '</b><small class="num">' + U.esc(el || (sk ? 'Skipped' : ml || it.meal.how || '')) + '</small></span><span class="tm num">' + U.fmtTime(it.time) + '</span>' + ui.icon('chev', 'chev ico') + '</div>');
-      r.onclick = e => {
-        if (!e.target.closest('.ck')) { eatSheet(d, it); return; }
-        const n = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, n);
-        const en = Plan.eatenEntry(d, it.id); if (n && en && en.skipped) dropEaten(en.id);
-        Store.save(); ui.buzz(10); drawDay(); drawTotals(); Opus.todayRefresh && Opus.todayRefresh();
-      };
-      return r;
-    };
-    drawDay = () => {
-      card.querySelectorAll('.fd-g').forEach(x => x.remove());
-      // one group a meal: the planned meal, then what you added, with the same food in one row
-      const groups = {}, order = SLOT_KEYS.slice(), g = k => (groups[k] = groups[k] || { meals: [], foods: new Map(), last: '' });
-      for (const it of today) { const k = SLOTS[it.slot] ? it.slot : 'other'; g(k).meals.push(it); if (!order.includes(k)) order.push(k); }
-      const extras = Plan.eatenOn(d).filter(e => e.extra).sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
-      for (const e of extras) {
-        const k = SLOTS[e.slot] ? e.slot : 'other', gr = g(k), key = String(e.name || '').trim().toLowerCase();
-        if (!order.includes(k)) order.push(k);
-        (gr.foods.get(key) || gr.foods.set(key, []).get(key)).push(e);
-        if (String(e.at || '') > gr.last) gr.last = String(e.at || '');
-      }
-      const has = order.filter(k => groups[k] && (groups[k].meals.length || groups[k].foods.size));
-      if (!has.length) return;
-      // the meal you're on stays open; earlier ones fold to one line once they're done
-      const cur = slotNow(), latest = has.slice().sort((a, b) => (groups[b].last || '').localeCompare(groups[a].last || ''))[0];
-      for (const k of has) {
-        const gr = groups[k], tot = { kcal: 0, protein: 0 }, names = [];
-        let none = 0, planned = 0;
-        for (const it of gr.meals) {
-          names.push(it.meal.name);
-          if (!Plan.isChecked(d, it.id)) { const x = Plan.macros(it.meal); if (x && x.kcal != null) planned += x.kcal; continue; }
-          const en = Plan.eatenEntry(d, it.id), x = en && !en.skipped && en.macros ? en.macros : Plan.macros(it.meal);
-          if (x && x.kcal != null) { tot.kcal += x.kcal; tot.protein += Number(x.protein) || 0; } else none++;
+    const seg = h('<div class="seg" role="tablist" aria-label="Food view">' +
+      '<button type="button" role="tab" data-v="today" aria-selected="' + (foodView === 'today') + '">Today</button>' +
+      '<button type="button" role="tab" data-v="plan" aria-selected="' + (foodView === 'plan') + '">Plan &amp; Prep</button></div>');
+    seg.querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (foodView === b.dataset.v) return;
+      foodView = b.dataset.v;
+      ui.buzz(4);
+      Opus.refresh();
+    });
+    v.appendChild(seg);
+
+    if (foodView === 'today') {
+      // today: the planned meals, what you actually ate of them, and anything extra
+      const today = Plan.itemsFor(d).filter(it => it.kind === 'meal');
+      const t = h('<div class="sec"><div class="sh"><span class="r">I</span><span class="t">Today</span><span class="c"></span></div><div class="mac"></div><div class="left-din" hidden><div class="ld-k">Left for dinner</div><div class="ld-v num"></div><small></small></div><div class="card"></div><p class="small mac-note" style="padding:0 4px" hidden></p></div>');
+      let drawDay = () => {};
+      const drawTotals = () => {
+        const pl = Plan.dayMacros(d), ea = Plan.dayMacros(d, true);
+        const box = t.querySelector('.mac'); box.innerHTML = '';
+        if ((pl.meals && pl.missing < pl.meals) || ea.extras) {
+          // no meal plan today (a day off): the big numbers are what you ate, not a plan of zeros
+          const noPlan = !pl.meals || pl.missing >= pl.meals;
+          box.appendChild(h(noPlan ? macroStats(ea) : macroStats(pl, ea)));
+          t.querySelector('.sh .c').textContent = noPlan ? 'eaten' + (ea.estimate ? ', estimates' : '') : pl.estimate || ea.estimate ? 'estimates' : '';
         }
-        for (const es of gr.foods.values()) { names.push(es[0].name); for (const e of es) { if (e.macros && e.macros.kcal != null) { tot.kcal += e.macros.kcal; tot.protein += Number(e.macros.protein) || 0; } else none++; } }
-        const count = gr.meals.length + gr.foods.size, ate = tot.kcal > 0;
-        const open = OPEN[U.key(d) + k] != null ? OPEN[U.key(d) + k] : (k === cur || k === latest || count <= 2);
-        const wrap = h('<div class="fd-g' + (open ? ' open' : '') + '"><button class="fd-gh" type="button" aria-expanded="' + open + '"><span class="k">' + U.esc(SLOTS[k] || 'Other') + '</span>' + (k === cur ? '<span class="tag">Now</span>' : '') +
-          '<span class="v num">' + (ate ? n0(tot.kcal) + ' cal · ' + n0(tot.protein) + ' P' : planned ? n0(planned) + ' cal planned' : '') + '</span>' + ui.icon('chev', 'ico fd-cv') + '</button>' +
-          '<div class="fd-sum"></div><div class="fd-b"></div></div>');
-        wrap.querySelector('.fd-sum').textContent = names.join(' · ');
-        wrap.querySelector('.fd-gh').onclick = () => { const o = !wrap.classList.contains('open'); OPEN[U.key(d) + k] = o; wrap.classList.toggle('open', o); wrap.querySelector('.fd-gh').setAttribute('aria-expanded', o); ui.buzz(4); };
-        const body = wrap.querySelector('.fd-b');
-        gr.meals.forEach(it => body.appendChild(mealRow(it)));
-        for (const es of gr.foods.values()) body.appendChild(foodRow(es));
-        card.appendChild(wrap);
+        const note = t.querySelector('.mac-note'), bits = [];
+        if (ea.extras) bits.push('Eaten includes ' + ea.extras + ' extra' + (ea.extras === 1 ? '' : 's') + (ea.unknown ? ', ' + ea.unknown + ' without macros' : '') + '.');
+        note.textContent = bits.join(' '); note.hidden = !bits.length;
+        // before dinner: what's left of the day's calories and protein, so the add-on fits
+        const lf = Plan.leftForDinner(d), lbox = t.querySelector('.left-din');
+        lbox.hidden = !(lf && !lf.dinnerDone);
+        if (lf && !lf.dinnerDone) {
+          const dk = lf.dinner && lf.dinner.kcal != null ? lf.dinner : null;
+          lbox.querySelector('.ld-v').textContent = n0(Math.max(0, lf.kcal)) + ' cal · ' + n0(Math.max(0, lf.protein)) + ' g protein';
+          const sm = [];
+          if (dk) sm.push('After the planned dinner: ' + n0(Math.max(0, lf.kcal - dk.kcal)) + ' cal and ' + n0(Math.max(0, lf.protein - (dk.protein || 0))) + ' g protein for something else.');
+          if (lf.assumed.length) { const a = lf.assumed.map(x => String(x).toLowerCase()), many = a.length > 1, w = a.slice(0, -1).join(', ') + (many ? ' and ' : '') + a[a.length - 1]; sm.push(w.charAt(0).toUpperCase() + w.slice(1) + (many ? ' are' : ' is') + ' counted as planned until you tick ' + (many ? 'them' : 'it') + '.'); }
+          if (lf.unknown) sm.push(lf.unknown + ' item' + (lf.unknown === 1 ? ' has' : 's have') + ' no macros, so it’s not counted.');
+          lbox.querySelector('small').textContent = sm.join(' '); lbox.querySelector('small').hidden = !sm.length;
+        }
+      };
+      const card = t.querySelector('.card');
+      if (!today.length && !Plan.eatenOn(d).some(e => e.extra)) card.appendChild(h('<p class="empty">' + (Plan.foodOff(d) ? 'Off day. No meal plan today, so log what you eat as you go.' : 'No meals planned today.') + '</p>'));
+      const mealRow = it => {
+        const on = Plan.isChecked(d, it.id), ml = macroLine(it.meal), el = on ? eatenLine(d, it) : null, sk = !on && Plan.eatenEntry(d, it.id) && Plan.eatenEntry(d, it.id).skipped;
+        const prev = !on && !sk ? lastMealEaten(it.meal.id, d) : null;
+        const prevParts = prev && Array.isArray(prev.parts) ? prev.parts.filter(p => p.ate > 0).map(p => (p.ate !== p.planned ? amt(p.ate, p.unit, p.name) : p.name)).join(', ') : '';
+        const prevLine = prev ? 'Last time: ' + (prevParts || (prev.macros && prev.macros.kcal != null ? n0(prev.macros.kcal) + ' cal' : U.fmtDateShort(prev.date))) : '';
+        const planLine = ml ? 'Plan: ' + ml : (it.meal.how || '');
+        const subHtml = el || sk
+          ? '<small class="num">' + U.esc(el || 'Skipped') + '</small>'
+          : (prevLine ? '<small class="num">' + U.esc(prevLine) + '</small>' : '') +
+            (planLine ? '<small class="num">' + U.esc(prevLine ? planLine : (ml || it.meal.how || '')) + '</small>' : '');
+        const r = h('<div class="row tap fd-row' + (on ? ' done' : '') + (el ? ' part' : '') + (sk ? ' skip' : '') + '">' +
+          '<span class="ck" role="checkbox" aria-checked="' + on + '" aria-label="Eaten">' + ui.CK + '</span>' +
+          '<span class="tx"><b>' + U.esc(it.meal.name) + '</b>' + subHtml + '</span>' +
+          (prev ? '<button class="btn ghost sm fd-again" type="button">Log again</button>' : '<span class="tm num">' + U.fmtTime(it.time) + '</span>') +
+          ui.icon('chev', 'chev ico') + '</div>');
+        if (prev) {
+          r.querySelector('.fd-again').onclick = ev => {
+            ev.stopPropagation();
+            const id = U.key(d) + ':' + it.id;
+            putEaten(Object.assign({}, U.clone(prev), { id, date: U.key(d), item: it.id, meal: it.meal.id, name: it.meal.name, at: new Date().toISOString() }));
+            Plan.setChecked(d, it.id, true); Store.save(); ui.buzz(12); drawDay(); drawTotals(); Opus.todayRefresh && Opus.todayRefresh();
+            ui.toast('Logged like last time', { label: 'Undo', run: () => { dropEaten(id); Plan.setChecked(d, it.id, false); Store.save(); drawDay(); drawTotals(); Opus.todayRefresh && Opus.todayRefresh(); } });
+          };
+        }
+        r.onclick = e => {
+          if (e.target.closest('.fd-again')) return;
+          if (!e.target.closest('.ck')) { eatSheet(d, it); return; }
+          const n = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, n);
+          const en = Plan.eatenEntry(d, it.id); if (n && en && en.skipped) dropEaten(en.id);
+          Store.save(); ui.buzz(10); drawDay(); drawTotals(); Opus.todayRefresh && Opus.todayRefresh();
+        };
+        return r;
+      };
+      drawDay = () => {
+        card.querySelectorAll('.fd-g').forEach(x => x.remove());
+        // one group a meal: the planned meal, then what you added, with the same food in one row
+        const groups = {}, order = SLOT_KEYS.slice(), g = k => (groups[k] = groups[k] || { meals: [], foods: new Map(), last: '' });
+        for (const it of today) { const k = SLOTS[it.slot] ? it.slot : 'other'; g(k).meals.push(it); if (!order.includes(k)) order.push(k); }
+        const extras = Plan.eatenOn(d).filter(e => e.extra).sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+        for (const e of extras) {
+          const k = SLOTS[e.slot] ? e.slot : 'other', gr = g(k), key = String(e.name || '').trim().toLowerCase();
+          if (!order.includes(k)) order.push(k);
+          (gr.foods.get(key) || gr.foods.set(key, []).get(key)).push(e);
+          if (String(e.at || '') > gr.last) gr.last = String(e.at || '');
+        }
+        const has = order.filter(k => groups[k] && (groups[k].meals.length || groups[k].foods.size));
+        if (!has.length) return;
+        // the meal you're on stays open; earlier ones fold to one line once they're done
+        const cur = slotNow(), latest = has.slice().sort((a, b) => (groups[b].last || '').localeCompare(groups[a].last || ''))[0];
+        for (const k of has) {
+          const gr = groups[k], tot = { kcal: 0, protein: 0 }, names = [];
+          let none = 0, planned = 0;
+          for (const it of gr.meals) {
+            names.push(it.meal.name);
+            if (!Plan.isChecked(d, it.id)) { const x = Plan.macros(it.meal); if (x && x.kcal != null) planned += x.kcal; continue; }
+            const en = Plan.eatenEntry(d, it.id), x = en && !en.skipped && en.macros ? en.macros : Plan.macros(it.meal);
+            if (x && x.kcal != null) { tot.kcal += x.kcal; tot.protein += Number(x.protein) || 0; } else none++;
+          }
+          for (const es of gr.foods.values()) { names.push(es[0].name); for (const e of es) { if (e.macros && e.macros.kcal != null) { tot.kcal += e.macros.kcal; tot.protein += Number(e.macros.protein) || 0; } else none++; } }
+          const count = gr.meals.length + gr.foods.size, ate = tot.kcal > 0;
+          const open = OPEN[U.key(d) + k] != null ? OPEN[U.key(d) + k] : (k === cur || k === latest || count <= 2);
+          const wrap = h('<div class="fd-g' + (open ? ' open' : '') + '"><button class="fd-gh" type="button" aria-expanded="' + open + '"><span class="k">' + U.esc(SLOTS[k] || 'Other') + '</span>' + (k === cur ? '<span class="tag">Now</span>' : '') +
+            '<span class="v num">' + (ate ? n0(tot.kcal) + ' cal · ' + n0(tot.protein) + ' P' : planned ? n0(planned) + ' cal planned' : '') + '</span>' + ui.icon('chev', 'ico fd-cv') + '</button>' +
+            '<div class="fd-sum"></div><div class="fd-b"></div></div>');
+          wrap.querySelector('.fd-sum').textContent = names.join(' · ');
+          wrap.querySelector('.fd-gh').onclick = () => { const o = !wrap.classList.contains('open'); OPEN[U.key(d) + k] = o; wrap.classList.toggle('open', o); wrap.querySelector('.fd-gh').setAttribute('aria-expanded', o); ui.buzz(4); };
+          const body = wrap.querySelector('.fd-b');
+          gr.meals.forEach(it => body.appendChild(mealRow(it)));
+          for (const es of gr.foods.values()) body.appendChild(foodRow(es));
+          card.appendChild(wrap);
+        }
+      };
+      // one food, however many times you logged it in this meal
+      const foodRow = es => {
+        const e0 = es[0], n = es.length, kc = es.reduce((s, e) => s + (e.macros && e.macros.kcal != null ? e.macros.kcal : 0), 0), anyKc = es.some(e => e.macros && e.macros.kcal != null);
+        const same = es.every(e => unitName(e.unit) === unitName(e0.unit));
+        const total = same ? niceAmount(es.reduce((s, e) => s + (Number(e.amount) || 0), 0), e0.unit) : es.map(e => niceAmount(e.amount, e.unit)).join(' + ');
+        const bits = [total, anyKc ? n0(kc) + ' cal' : 'no macros', es.some(e => e.by === 'grok') ? 'from Grok' : ''].filter(Boolean);
+        const r = h('<div class="row tap fd-row extra"><span class="fd-n' + (n > 1 ? ' many' : '') + '">' + (n > 1 ? '×' + n : '') + '</span><span class="tx"><b></b><small class="num"></small></span>' + ui.icon('chev', 'chev ico') + '</div>');
+        r.querySelector('b').textContent = e0.name; r.querySelector('small').textContent = bits.join(' · ');
+        if (n > 1) r.querySelector('.fd-n').setAttribute('aria-label', 'Logged ' + n + ' times');
+        r.onclick = () => n === 1 ? addFood(d, { entry: e0 }) : timesSheet(es);
+        return r;
+      };
+      // tap a food you logged more than once: each time, to change or take out one of them
+      const timesSheet = es => ui.sheet({ title: es[0].name, kicker: (SLOTS[es[0].slot] || 'Food') + ' · ' + es.length + ' times', render(api) {
+        const c = h('<div class="card"></div>');
+        es.forEach(e => {
+          const t0 = e.at ? new Date(e.at) : null, tm = t0 && !isNaN(t0) ? U.fmtTimeAP(U.pad(t0.getHours()) + ':' + U.pad(t0.getMinutes())) : '';
+          const r = h('<div class="row tap"><span class="tx"><b></b><small class="num"></small></span><span class="tm num"></span>' + ui.icon('chev', 'chev ico') + '</div>');
+          r.querySelector('b').textContent = niceAmount(e.amount, e.unit) || '1'; r.querySelector('small').textContent = kcal(e.macros) || 'no macros'; r.querySelector('.tm').textContent = tm;
+          r.onclick = () => { api.close(); addFood(d, { entry: e }); };
+          c.appendChild(r);
+        });
+        api.body.appendChild(c);
+        const b = h('<div class="btns"><button class="btn ghost" type="button">Log one more</button></div>');
+        b.firstChild.onclick = () => { const e0 = es[es.length - 1]; api.close(); logAgain(d, { last: e0, slots: { [e0.slot]: 1 } }); };
+        api.body.appendChild(b);
+      } });
+      drawDay();
+      const again = againPicks(d);
+      if (again.length) {
+        const ag = h('<div class="again"><div class="again-k">Last time</div><div class="chips"></div></div>');
+        again.forEach(x => {
+          const ch = h('<button class="chip" type="button"><span></span><small class="num"></small></button>');
+          ch.querySelector('span').textContent = x.last.name;
+          ch.querySelector('small').textContent = [niceAmount(x.last.amount, x.last.unit), kcal(x.last.macros)].filter(Boolean).join(' · ');
+          ch.setAttribute('aria-label', 'Log ' + x.last.name + ' again');
+          ch.onclick = () => logAgain(d, x);
+          ag.querySelector('.chips').appendChild(ch);
+        });
+        t.appendChild(ag);
       }
-    };
-    // one food, however many times you logged it in this meal
-    const foodRow = es => {
-      const e0 = es[0], n = es.length, kc = es.reduce((s, e) => s + (e.macros && e.macros.kcal != null ? e.macros.kcal : 0), 0), anyKc = es.some(e => e.macros && e.macros.kcal != null);
-      const same = es.every(e => unitName(e.unit) === unitName(e0.unit));
-      const total = same ? niceAmount(es.reduce((s, e) => s + (Number(e.amount) || 0), 0), e0.unit) : es.map(e => niceAmount(e.amount, e.unit)).join(' + ');
-      const bits = [total, anyKc ? n0(kc) + ' cal' : 'no macros', es.some(e => e.by === 'grok') ? 'from Grok' : ''].filter(Boolean);
-      const r = h('<div class="row tap fd-row extra"><span class="fd-n' + (n > 1 ? ' many' : '') + '">' + (n > 1 ? '×' + n : '') + '</span><span class="tx"><b></b><small class="num"></small></span>' + ui.icon('chev', 'chev ico') + '</div>');
-      r.querySelector('b').textContent = e0.name; r.querySelector('small').textContent = bits.join(' · ');
-      if (n > 1) r.querySelector('.fd-n').setAttribute('aria-label', 'Logged ' + n + ' times');
-      r.onclick = () => n === 1 ? addFood(d, { entry: e0 }) : timesSheet(es);
-      return r;
-    };
-    // tap a food you logged more than once: each time, to change or take out one of them
-    const timesSheet = es => ui.sheet({ title: es[0].name, kicker: (SLOTS[es[0].slot] || 'Food') + ' · ' + es.length + ' times', render(api) {
-      const c = h('<div class="card"></div>');
-      es.forEach(e => {
-        const t0 = e.at ? new Date(e.at) : null, tm = t0 && !isNaN(t0) ? U.fmtTimeAP(U.pad(t0.getHours()) + ':' + U.pad(t0.getMinutes())) : '';
-        const r = h('<div class="row tap"><span class="tx"><b></b><small class="num"></small></span><span class="tm num"></span>' + ui.icon('chev', 'chev ico') + '</div>');
-        r.querySelector('b').textContent = niceAmount(e.amount, e.unit) || '1'; r.querySelector('small').textContent = kcal(e.macros) || 'no macros'; r.querySelector('.tm').textContent = tm;
-        r.onclick = () => { api.close(); addFood(d, { entry: e }); };
-        c.appendChild(r);
-      });
-      api.body.appendChild(c);
-      const b = h('<div class="btns"><button class="btn ghost" type="button">Log one more</button></div>');
-      b.firstChild.onclick = () => { const e0 = es[es.length - 1]; api.close(); logAgain(d, { last: e0, slots: { [e0.slot]: 1 } }); };
-      api.body.appendChild(b);
-    } });
-    drawDay();
-    const again = againPicks(d);
-    if (again.length) {
-      const ag = h('<div class="again"><div class="again-k">Again</div><div class="chips"></div></div>');
-      again.forEach(x => {
-        const ch = h('<button class="chip" type="button"><span></span><small class="num"></small></button>');
-        ch.querySelector('span').textContent = x.last.name;
-        ch.querySelector('small').textContent = kcal(x.last.macros);
-        ch.setAttribute('aria-label', 'Log ' + x.last.name + ' again');
-        ch.onclick = () => logAgain(d, x);
-        ag.querySelector('.chips').appendChild(ch);
-      });
-      t.appendChild(ag);
+      const add = h('<button class="btn ghost add-food" type="button">' + ui.icon('plus', 'ico') + ' Add food</button>');
+      add.onclick = () => addFood(d);
+      if (Opus.snap) {
+        const wait = Opus.snap.pendingCard(d); if (wait) t.appendChild(wait);
+        const ways = h('<div class="add-ways"></div>'); ways.appendChild(add); ways.appendChild(Opus.snap.buttons(d)); t.appendChild(ways);
+      } else t.appendChild(add);
+      drawTotals();
+      if (today.length) t.appendChild(h('<p class="small" style="padding:0 4px">Tick the circle when you eat a meal as planned. Tap it if you ate only part, more or less, or skipped it.</p>'));
+      v.appendChild(t);
+      { const sp = suppliesSection(); if (sp) v.appendChild(sp); }
+      if (Opus.supps) Opus.supps.section(v, 'II');
+      return;
     }
-    const add = h('<button class="btn ghost add-food" type="button">' + ui.icon('plus', 'ico') + ' Add food</button>');
-    add.onclick = () => addFood(d);
-    if (Opus.snap) {
-      const wait = Opus.snap.pendingCard(d); if (wait) t.appendChild(wait);
-      const ways = h('<div class="add-ways"></div>'); ways.appendChild(add); ways.appendChild(Opus.snap.buttons(d)); t.appendChild(ways);
-    } else t.appendChild(add);
-    drawTotals();
-    if (today.length) t.appendChild(h('<p class="small" style="padding:0 4px">Tick the circle when you eat a meal as planned. Tap it if you ate only part, more or less, or skipped it.</p>'));
-    v.appendChild(t);
+
+    // Plan & Prep view
+    let n = 0; const R = () => U.roman(++n);
+    const pc = prepCard(d);
+    const pSec = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">' + (f.prepDay ? U.DAY_NAMES[U.DAYS.indexOf(f.prepDay)] + ' prep' : 'Prep') + '</span><span class="c num">' + pc.count() + '</span></div></div>');
+    pSec.appendChild(pc.card); v.appendChild(pSec);
+    { const sp = suppliesSection(); if (sp) v.appendChild(sp); }
+
+    // groceries, with a week switch
+    const prepIdx = U.DAYS.indexOf(f.prepDay || 'sun');
+    let which = d.getDay() > prepIdx && d.getDay() >= 5 ? 'next' : 'this';
+    const gSec = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">Grocery list</span></div><div class="chips" style="padding:0 4px 4px"><button class="chip" data-w="this" type="button">This week</button><button class="chip" data-w="next" type="button">Next week</button></div><div class="gl"></div></div>');
+    const draw = () => {
+      gSec.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.w === which));
+      const gd = which === 'this' ? d : U.addDays(U.weekStart(d), 7);
+      const box = gSec.querySelector('.gl'); box.innerHTML = ''; box.appendChild(groceryCard(gd));
+    };
+    gSec.querySelectorAll('.chip').forEach(c => c.onclick = () => { which = c.dataset.w; draw(); });
+    draw(); v.appendChild(gSec);
+
+    if (Opus.body) Opus.body.section(v, R());
 
     // this week and next
-    const wkSec = h('<div class="sec"><div class="sh"><span class="r">VI</span><span class="t">The rotation</span><span class="c">' + U.esc(planDaysLabel()) + '</span></div><div class="card"></div></div>');
+    const wkSec = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">The rotation</span><span class="c">' + U.esc(planDaysLabel()) + '</span></div><div class="card"></div></div>');
     const nextW = Plan.rotationWeek(U.addDays(U.weekStart(d), 7));
     const meals = Plan.weekMeals(d), nmeals = Plan.weekMeals(U.addDays(U.weekStart(d), 7));
     meals.forEach(m => {
@@ -783,38 +852,53 @@
       meals.forEach(m => { const x = Plan.macros(m); if (x && x.kcal != null) { any = true; if (x.estimate) est = true; sum.kcal += x.kcal; sum.protein += x.protein || 0; } });
       if (any) wkSec.appendChild(h('<p class="small num" style="padding:0 4px">A day of this week’s meals is about ' + n0(sum.kcal) + ' calories and ' + n0(sum.protein) + ' g protein' + (est ? ' (estimates)' : '') + '.</p>'));
     }
-    if (Opus.supps) Opus.supps.section(v, 'II');
-
-    // prep
-    const pc = prepCard(d);
-    const pSec = h('<div class="sec"><div class="sh"><span class="r">III</span><span class="t">' + (f.prepDay ? U.DAY_NAMES[U.DAYS.indexOf(f.prepDay)] + ' prep' : 'Prep') + '</span><span class="c num">' + pc.count() + '</span></div></div>');
-    pSec.appendChild(pc.card); v.appendChild(pSec);
-
-    // groceries, with a week switch
-    const prepIdx = U.DAYS.indexOf(f.prepDay || 'sun');
-    let which = d.getDay() > prepIdx && d.getDay() >= 5 ? 'next' : 'this';
-    const gSec = h('<div class="sec"><div class="sh"><span class="r">IV</span><span class="t">Grocery list</span></div><div class="chips" style="padding:0 4px 4px"><button class="chip" data-w="this" type="button">This week</button><button class="chip" data-w="next" type="button">Next week</button></div><div class="gl"></div></div>');
-    const draw = () => {
-      gSec.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.w === which));
-      const gd = which === 'this' ? d : U.addDays(U.weekStart(d), 7);
-      const box = gSec.querySelector('.gl'); box.innerHTML = ''; box.appendChild(groceryCard(gd));
-    };
-    gSec.querySelectorAll('.chip').forEach(c => c.onclick = () => { which = c.dataset.w; draw(); });
-    draw(); v.appendChild(gSec);
-
-    // weigh-ins live on Body now
-    { const r = h('<div class="row tap bd-moved"><span class="tx"><b>Weigh-ins</b><small>On Body now, with your trend and goal</small></span>' + ui.icon('chev', 'chev ico') + '</div>'); r.onclick = () => Opus.go('train'); const c = h('<div class="sec"><div class="card"></div></div>'); c.querySelector('.card').appendChild(r); v.appendChild(c); }
-
-    if (Opus.body) Opus.body.section(v, 'V');
     v.appendChild(wkSec);
 
     if ((f.rules || []).length) {
-      const r = h('<div class="sec"><div class="sh"><span class="r">VII</span><span class="t">House rules</span></div><div class="card"></div></div>');
+      const r = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">House rules</span></div><div class="card"></div></div>');
       f.rules.forEach(x => r.querySelector('.card').appendChild(h('<div class="row"><span class="tx"><small style="font-size:13.5px;color:var(--ink-2)">' + U.esc(x) + '</small></span></div>')));
       v.appendChild(r);
     }
   }
 
-  Opus.food = { againPicks, logAgain, weighIn, prepSheet, groceryCard, mealSheet, eatSheet, addFood, eatenLine };
+  /* ---------- supplies, counted down by what you ate (folded from v2g.js) ---------- */
+  const fitsSupply = (su, name) => (su.match && su.match.length ? su.match : [su.name]).some(m => String(name || '').toLowerCase().includes(String(m).toLowerCase()));
+  function supplyAmountOf(su, x) {
+    const u = String(su.unit || '').toLowerCase(), xu = String(x.unit || '').toLowerCase();
+    if (!u) return !xu || /^(each|count|large|medium|small|stick|slice|cup|container)/.test(xu) ? Number(x.amount) || 1 : null;
+    if (u === 'g') return x.grams != null ? Number(x.grams) : xu === 'g' ? Number(x.amount) : xu === 'oz' ? Number(x.amount) * 28.35 : null;
+    if (u === 'oz') return xu === 'oz' ? Number(x.amount) : x.grams != null ? Number(x.grams) / 28.35 : xu === 'g' ? Number(x.amount) / 28.35 : null;
+    return xu === u ? Number(x.amount) : null;
+  }
+  function supplies() {
+    const list = Array.isArray((Plan.p.food || {}).supplies) ? Plan.p.food.supplies : [], today = new Date(), out = [];
+    for (const su of list) {
+      if (!su || !su.name || !(Number(su.left) >= 0) || !/^\d{4}-\d{2}-\d{2}$/.test(su.asOf || '')) continue;
+      let used = 0, uncounted = 0, days = 0;
+      for (let d = U.addDays(U.parseKey(su.asOf), 1); U.key(d) <= U.key(today); d = U.addDays(d, 1)) {
+        days++; const k = U.key(d), take = x => { const a = supplyAmountOf(su, x); if (a == null || !isFinite(a)) uncounted++; else used += a; };
+        for (const e of Plan.eatenOn(k)) { if (e.extra && fitsSupply(su, e.name)) take(e); }
+        for (const it of Plan.itemsFor(d)) {
+          if (it.kind !== 'meal' || !it.meal || !Plan.isChecked(d, it.id)) continue;
+          const e = Plan.eatenEntry(d, it.id), parts = e && Array.isArray(e.parts) ? e.parts.map(p => ({ name: p.name, amount: p.ate != null ? p.ate : p.planned, unit: p.unit })) : Plan.partsOf(it.meal);
+          for (const p of parts) if (fitsSupply(su, p.name)) take(p);
+        }
+      }
+      const left = Math.max(0, Math.round((su.left - used) * 10) / 10), perDay = days >= 3 && used > 0 ? used / days : null;
+      out.push({ su, used: Math.round(used * 10) / 10, left, uncounted, daysLeft: perDay ? Math.floor(left / perDay) : null, low: su.low != null ? left <= Number(su.low) : perDay ? left / perDay <= 2 : left <= 0 });
+    }
+    return out;
+  }
+  function suppliesSection() {
+    const all = supplies(); if (!all.length) return null;
+    const s = h('<div class="sec v2-sup"><div class="sh"><span class="r">✦</span><span class="t">Supplies</span><span class="c">counted from what you ate</span></div><div class="card"></div></div>'), c = s.querySelector('.card');
+    for (const x of all) {
+      const pct = x.su.left > 0 ? U.clamp(x.left / x.su.left, 0, 1) * 100 : 0, unit = x.su.unit ? ' ' + x.su.unit : '';
+      c.appendChild(h('<div class="row v2-suprow"><span class="tx"><b>' + U.esc(x.su.name) + (x.low ? '<span class="v2-first v2-low">Low</span>' : '') + '</b><span class="v2-bar"><i style="width:' + pct.toFixed(0) + '%"></i></span><small class="num">' + U.esc('About ' + U.num(x.left, 1) + unit + ' left of ' + U.num(x.su.left, 1) + unit + ' on ' + U.fmtDateShort(x.su.asOf) + (x.daysLeft != null ? ' · about ' + x.daysLeft + (x.daysLeft === 1 ? ' day' : ' days') + ' at your pace' : '') + (x.uncounted ? ' · ' + x.uncounted + ' logged in a unit Opus couldn’t count' : '')) + '</small></span></div>'));
+    }
+    return s;
+  }
+
+  Opus.food = { againPicks, logAgain, weighIn, prepSheet, groceryCard, mealSheet, eatSheet, addFood, eatenLine, supplies };
   Opus.tab({ id: 'food', title: 'Food', icon: 'food', render });
 })();
