@@ -72,21 +72,49 @@
       ]
     });
     v.appendChild(top);
-    const sw = Opus.sync && Opus.sync.noticeEl && Opus.sync.noticeEl(); if (sw) v.appendChild(sw);
+    const sw = Opus.sync && Opus.sync.noticeEl && Opus.sync.noticeEl();
+    const notices = [];
+    if (sw) notices.push(sw);
 
     const liveItems = Opus.v2 ? Opus.v2.live(items, d) : items;
     const filled = liveItems.filter(it => Plan.isChecked(d, it.id)).length;
     const hero = h('<div class="hero">' + ui.arch(liveItems.length, filled) + '<div class="big"><div class="n num">' + filled + '</div><div class="l">OF ' + liveItems.length + ' DONE</div></div><div class="lede"></div></div>');
     v.appendChild(hero);
-    if (Opus.daysOff) Opus.daysOff.todayLine(v, d);
-    const mc = Opus.memory && Opus.memory.todayCard(d); if (mc) v.appendChild(mc);
+    if (Opus.daysOff) {
+      const probe = document.createElement('div');
+      Opus.daysOff.todayLine(probe, d);
+      while (probe.firstElementChild) notices.push(probe.firstElementChild);
+    }
+    const mc = Opus.memory && Opus.memory.todayCard(d); if (mc) notices.push(mc);
 
     const rv = (Store.data.reviews || []).slice().sort((a, b) => b.weekOf.localeCompare(a.weekOf))[0];
-    if (rv && rv.change && U.daysBetween(U.parseKey(rv.weekOf), d) < 8) v.appendChild(h('<div class="change-line">This week’s change: <b>' + U.esc(rv.change) + '</b></div>'));
+    if (rv && rv.change && U.daysBetween(U.parseKey(rv.weekOf), d) < 8) {
+      notices.push(h('<div class="change-line">This week’s change: <b>' + U.esc(rv.change) + '</b></div>'));
+    }
+    // Show at most one alert banner above Up next; tuck any additional notices into a compact fold below Up next
+    if (notices.length) v.appendChild(notices[0]);
 
     v.appendChild(nextCard(v, items, d));
+    if (notices.length > 1) {
+      const more = h('<details class="fold td-more"><summary class="link">' + (notices.length - 1) + ' more ' + (notices.length === 2 ? 'notice' : 'notices') + '</summary><div class="td-more-b"></div></details>');
+      const mb = more.querySelector('.td-more-b');
+      notices.slice(1).forEach(el => mb.appendChild(el));
+      v.appendChild(more);
+    }
     if (Opus.v2) Opus.v2.afterNext(v, d);
     if (Opus.oneoffs) Opus.oneoffs.todayCard(v, d);
+
+    const workoutPreview = w => {
+      if (!w || !Opus.training || !(w.blocks || []).length) return '';
+      const b = w.blocks[0], name = Plan.exercise(b.ex).name.replace(/^(Back|Barbell|DB) /i, '');
+      const s = Opus.training.suggest(b);
+      const tPart = s.weight != null ? 'Target: ' + name + ' ' + U.wt(s.weight) + ' × ' + s.reps : 'Target: ' + name + ' ' + b.reps[0] + '–' + b.reps[1] + ' reps';
+      const hist = Opus.training.sessionsFor(b.ex, true);
+      if (!hist.length) return tPart;
+      const sets = hist[0].sets, top = Math.max(...sets.map(x => x.weight || 0)), atTop = sets.filter(x => (x.weight || 0) === top);
+      const lPart = 'Last: ' + (top ? U.wt(top) + ' × ' : '') + atTop.map(x => x.reps).join(', ');
+      return tPart + ' · ' + lPart;
+    };
 
     const numerals = { morning: 'I', workday: 'II', evening: 'III' };
     for (const part of Plan.PARTS) {
@@ -97,9 +125,11 @@
       for (const it of its) {
         const meal = it.kind === 'meal' && it.meal && Opus.food && Opus.food.eatSheet, multi = it.kind === 'supp' && (it.supps || []).length > 1 && Opus.supps, flow = !!FLOW[it.kind] || meal || multi || !!it.open;
         const ate = meal && Plan.isChecked(d, it.id) ? Opus.food.eatenLine(d, it) : null;
+        const wkPrev = it.kind === 'workout' && it.workout ? workoutPreview(it.workout) : '';
+        const sub = ate || wkPrev || it.detail || '';
         const row = h('<div class="row tap' + (Plan.isChecked(d, it.id) ? ' done' : '') + (ate ? ' part' : '') + '" data-id="' + U.esc(it.id) + '" role="checkbox" aria-checked="' + Plan.isChecked(d, it.id) + '" tabindex="0">' +
           '<button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button>' +
-          '<span class="tx"><b>' + U.esc(it.title) + '</b>' + (ate || it.detail ? '<small>' + U.esc(ate || it.detail) + '</small>' : '') + '</span>' +
+          '<span class="tx"><b>' + U.esc(it.title) + '</b>' + (sub ? '<small>' + U.esc(sub) + '</small>' : '') + '</span>' +
           '<span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span>' + (flow ? ui.icon('chev', 'chev ico') : '<span class="chev-gap" aria-hidden="true"></span>') + '</div>');
         const toggle = () => {
           const on = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, on);

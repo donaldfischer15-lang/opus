@@ -681,7 +681,7 @@
     if (!c || free == null) {
       el.innerHTML = '<div class="fc-k">Free cash</div><div class="fc-v wait">—</div>' +
         '<div class="fc-s">Grok fills this in from your accounts: the cash you can use that isn’t needed for bills or anything else before payday.</div>' +
-        '<div class="fc-acts"><button class="g-act" type="button" data-ask>' + ui.icon('spark') + '<span>Copy ask for Grok</span></button><button class="g-act" type="button" data-hand><span>Enter it myself</span></button></div>';
+        '<div class="fc-acts"><button class="btn sm" type="button" data-hand>Enter it myself</button><button class="link fc-ask-q" type="button" data-ask>Copy ask for Grok</button></div>';
       el.querySelector('[data-ask]').onclick = e => { e.stopPropagation(); ui.copy(ASK_GROK); };
       el.querySelector('[data-hand]').onclick = e => { e.stopPropagation(); updateCash(); };
       el.onclick = null; el.removeAttribute('role'); el.removeAttribute('tabindex');
@@ -698,7 +698,7 @@
       acctLine(c) +
       (hist.length > 2 ? '<div class="fc-spark" aria-hidden="true">' + ui.spark(hist, { w: 240, h: 34 }) + '</div>' : '') +
       '<div class="fc-from' + (stale ? ' stale' : '') + '"><i></i>' + (c.by === 'grok' ? 'From Grok' : 'You entered it') + ' · ' + U.esc(whenAt(c)) + (stale ? ' · may be out of date' : '') + '</div>' +
-      (stale ? '<div class="fc-acts"><button class="g-act" type="button" data-ask>' + ui.icon('spark') + '<span>Copy ask for Grok</span></button></div>' : '');
+      (stale ? '<div class="fc-acts"><button class="link fc-ask-q" type="button" data-ask>Copy ask for Grok</button></div>' : '');
     const ask = el.querySelector('[data-ask]'); if (ask) ask.onclick = e => { e.stopPropagation(); ui.copy(ASK_GROK); };
     el.onclick = () => cashSheet();
     el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cashSheet(); } };
@@ -765,9 +765,9 @@
         past.forEach(x => pc.appendChild(h('<div class="kv"><span>' + U.esc(U.DAY_NAMES[U.parseKey(x.date).getDay()].slice(0, 3) + ', ' + U.fmtDateShort(x.date)) + ' <span class="muted">· ' + (x.by === 'grok' ? 'Grok' : 'you') + '</span></span><span class="num">' + U.money(freeOf(x)) + '</span></div>')));
         b.appendChild(pc);
       }
-      const btns = h('<div class="btns"><button class="btn quiet" type="button">Copy ask for Grok</button><button class="btn" type="button">Update it myself</button></div>');
-      btns.children[0].onclick = () => ui.copy(ASK_GROK);
-      btns.children[1].onclick = () => { api.close(true); updateCash(); };
+      const btns = h('<div class="m-stack-sm"><button class="btn block" type="button">Update it myself</button><button class="link m-link-c" type="button">Copy ask for Grok</button></div>');
+      btns.children[0].onclick = () => { api.close(true); updateCash(); };
+      btns.children[1].onclick = () => ui.copy(ASK_GROK);
       b.appendChild(btns);
     } });
   }
@@ -1108,13 +1108,58 @@
   }
 
   /* ---------- the tab ---------- */
+  let moneyView = 'now';
+
+  /* Thursday extra-cash move: shown ONLY when the data explicitly supplies it (never invented client-side) */
+  function extraCashCard() {
+    const c = latestCash(), m = M();
+    const raw = (c && c.extraCash) || m.extraCash || m.thursdayMove || null;
+    if (!raw) return null;
+    const text = typeof raw === 'string' ? raw.trim() : String(raw.text || raw.move || raw.recommendation || '').trim();
+    if (!text) return null;
+    const sub = typeof raw === 'object' ? [raw.reason || raw.why || '', raw.date || raw.asOf ? 'as of ' + U.fmtDateShort(raw.date || raw.asOf) : ''].filter(Boolean).join(' · ') : '';
+    const card = h('<div class="card pad m-extra"><div class="tag">Thursday move</div><div class="m-extra-h"></div>' + (sub ? '<div class="m-extra-s"></div>' : '') + '</div>');
+    card.querySelector('.m-extra-h').textContent = text;
+    if (sub) card.querySelector('.m-extra-s').textContent = sub;
+    return card;
+  }
+
   function render(v) {
     const c = calc(), m = M();
     v.appendChild(ui.tabHeader({ eyebrow: 'Week ending ' + U.DAY_NAMES[weekEnding().getDay()].slice(0, 3) + ', ' + U.fmtDateShort(weekEnding()), title: 'Money' }));
-    v.appendChild(cashHero());
-    v.appendChild(beforePayday());
 
-    const ds = h('<div class="sec"><div class="sh"><span class="r">II</span><span class="t">Debts</span><span class="c">payoff order</span></div></div>');
+    const seg = h('<div class="seg" role="tablist" aria-label="Money view">' +
+      '<button type="button" role="tab" data-v="now" aria-selected="' + (moneyView === 'now') + '">Now</button>' +
+      '<button type="button" role="tab" data-v="plan" aria-selected="' + (moneyView === 'plan') + '">Plan &amp; History</button></div>');
+    seg.querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (moneyView === b.dataset.v) return;
+      moneyView = b.dataset.v;
+      ui.buzz(4);
+      Opus.refresh();
+    });
+    v.appendChild(seg);
+
+    if (moneyView === 'now') {
+      v.appendChild(cashHero());
+      const ec = extraCashCard(); if (ec) v.appendChild(ec);
+      v.appendChild(beforePayday());
+
+      const wk = h('<div class="sec"><div class="sh"><span class="r">II</span><span class="t">Your week</span><button class="c" type="button">Edit numbers</button></div></div>');
+      wk.querySelector('button').onclick = () => editNumbers(() => Opus.refresh());
+      wk.appendChild(weekCard());
+      if (Opus.receipts) { const gc = Opus.receipts.groceriesCard(); gc.style.marginTop = '12px'; wk.appendChild(gc); }
+      v.appendChild(wk);
+
+      const isDay = m.checkInDay === U.dayKey(new Date());
+      const ck = h('<div class="next"><div class="body"><div class="k">' + (c.cur ? (c.cur.by === 'grok' ? 'Logged by Grok' : 'Check-in done') : isDay ? 'Today' : U.DAY_NAMES[U.DAYS.indexOf(m.checkInDay || 'fri')]) + '</div><div class="h">' + U.DAY_NAMES[U.DAYS.indexOf(m.checkInDay || 'fri')] + ' check-in</div><div class="s">' + (c.cur ? U.money(weekSpent(c.cur), { cents: true }) + ' spent this week' : 'Grok logs the week, you look it over') + '</div></div><button class="btn' + (c.cur ? ' ghost sm' : '') + '" type="button">' + (c.cur ? 'Open' : 'Start') + '</button></div>');
+      ck.querySelector('.btn').onclick = checkIn; v.appendChild(ck);
+
+      v.appendChild(h('<p class="small m-foot-note">Everything you enter here is saved for Grok to read.</p>'));
+      return;
+    }
+
+    // Plan & History view
+    const ds = h('<div class="sec"><div class="sh"><span class="r">I</span><span class="t">Debts</span><span class="c">payoff order</span></div></div>');
     const total = U.sum(CD().map(d => d.balance).filter(x => x != null)), dh = debtHistory();
     if (total > 0) {
       const top = h('<div class="card pad debt-top"><div><div class="k">Total debt known</div><div class="v num">' + U.money(total) + '</div>' +
@@ -1128,20 +1173,10 @@
       nt.querySelector('p').textContent = m.notes; v.appendChild(nt);
     }
 
-    const wk = h('<div class="sec"><div class="sh"><span class="r">III</span><span class="t">Your week</span><button class="c" type="button">Edit numbers</button></div></div>');
-    wk.querySelector('button').onclick = () => editNumbers(() => Opus.refresh());
-    wk.appendChild(weekCard());
-    if (Opus.receipts) { const gc = Opus.receipts.groceriesCard(); gc.style.marginTop = '12px'; wk.appendChild(gc); }
-    v.appendChild(wk);
-
-    const isDay = m.checkInDay === U.dayKey(new Date());
-    const ck = h('<div class="next"><div class="body"><div class="k">' + (c.cur ? (c.cur.by === 'grok' ? 'Logged by Grok' : 'Check-in done') : isDay ? 'Today' : U.DAY_NAMES[U.DAYS.indexOf(m.checkInDay || 'fri')]) + '</div><div class="h">' + U.DAY_NAMES[U.DAYS.indexOf(m.checkInDay || 'fri')] + ' check-in</div><div class="s">' + (c.cur ? U.money(weekSpent(c.cur), { cents: true }) + ' spent this week' : 'Grok logs the week, you look it over') + '</div></div><button class="btn' + (c.cur ? ' ghost sm' : '') + '" type="button">' + (c.cur ? 'Open' : 'Start') + '</button></div>');
-    ck.querySelector('.btn').onclick = checkIn; v.appendChild(ck);
-
-    v.appendChild(billsSec(4));
+    v.appendChild(billsSec(2));
 
     const ws = weeks().slice(-8).reverse();
-    const hs = h('<div class="sec"><div class="sh"><span class="r">V</span><span class="t">Recent weeks</span></div><div class="card"></div></div>');
+    const hs = h('<div class="sec"><div class="sh"><span class="r">III</span><span class="t">Recent weeks</span></div><div class="card"></div></div>');
     if (!ws.length) hs.querySelector('.card').appendChild(h('<p class="empty">Each weekly check-in adds a week here.</p>'));
     else {
       const pts = weeks().map(w => ({ date: w.weekEnding, v: weekSpent(w) }));
@@ -1155,7 +1190,7 @@
     }
     v.appendChild(hs);
 
-    const cs = creditSec(6); if (cs) v.appendChild(cs);
+    const cs = creditSec(4); if (cs) v.appendChild(cs);
 
     v.appendChild(h('<p class="small m-foot-note">Everything you enter here is saved for Grok to read.</p>'));
   }

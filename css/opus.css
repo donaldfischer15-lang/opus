@@ -1849,3 +1849,28 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .m-fold-note { padding: 6px 4px 0; }
 .m-chart-pad { padding: 12px 0 4px; }
 .m-foot-note { text-align: center; padding: 0 12px; }
+
+/* ===== P2: thoughtful details & tab pacing ===== */
+/* Two-view segmented switch (Food: Today / Plan & Prep; Money: Now / Plan & History) */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: var(--panel); border: 1px solid var(--line); }
+.seg button { min-height: 44px; padding: 8px 12px; border-radius: var(--r-pill); font: 500 var(--fs-sm) var(--sans); color: var(--dim); transition: background .2s var(--ease), color .2s var(--ease); }
+.seg button[aria-selected="true"] { background: linear-gradient(180deg, rgba(242, 211, 160, .2), rgba(214, 163, 94, .12)); color: var(--gold-2); border: 1px solid var(--line-strong); }
+
+/* Today: folded overflow notices + Tomorrow top alignment */
+.td-more { padding: 0 4px; }
+.td-more > summary { min-height: 44px; font-size: var(--fs-xs); color: var(--dim); }
+.td-more-b { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; }
+.v2-tom .row .tm { padding-top: 2px; align-self: flex-start; }
+.v2-tom .row .ck { margin-top: 2px; align-self: flex-start; }
+
+/* Food: inline Log again pill on meal rows */
+.fd-again { flex: none; padding: 6px 12px; min-height: 44px; }
+
+/* Money: Thursday extra-cash slot (data-driven only), demoted ask link, calendar polish */
+.m-extra { display: flex; flex-direction: column; gap: 4px; border-left: 2px solid var(--gold); }
+.m-extra-h { font-family: var(--serif); font-size: 20px; font-weight: 500; color: var(--ink); line-height: 1.25; }
+.m-extra-s { font-size: var(--fs-sm); color: var(--ink-2); }
+.fc-ask-q { font-size: var(--fs-xs); color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+.bc-d.today { border-color: var(--gold-2); box-shadow: inset 0 0 0 1px rgba(242, 211, 160, .35); background: rgba(242, 211, 160, .09); }
+.bc-d.past { opacity: .82; }
+.bc-wk.past { opacity: .82; }
