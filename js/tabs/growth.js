@@ -42,11 +42,27 @@
 
   /* ---------- what the rest of Opus asks of Growth (the Today tab's writing sheet) ---------- */
   function todayPrompt() { const g = G(); return g && g.prompt && g.prompt.text && g.prompt.date === today() ? g.prompt.text : null; }
+  function promptUnit() { const g = G(); return g && g.prompt && typeof g.prompt.unit === 'string' && g.prompt.unit ? g.prompt.unit : null; }
+  function currentUnit() { const c = G() && G().course; return c && typeof c.current === 'string' && c.current ? c.current : null; }
   function prompts() {
     const g = G(); if (!g) return [];
     const list = arr(g.prompts).map(p => (typeof p === 'string' ? p : p && p.text)).filter(Boolean);
     const t = todayPrompt();
     return t ? [t].concat(list.filter(x => x !== t)) : list;
+  }
+  /* Pure prompt conflict resolver: plan.json mind.writing.prompts wins unless empty or growth prompt explicitly matches course.current */
+  function resolvePrompts(o) {
+    o = o || {};
+    if (o.explicitPrompt) return { prompts: [o.explicitPrompt], index: 0 };
+    const planP = arr(o.planPrompts).filter(Boolean);
+    const growthP = arr(o.growthPrompts).filter(Boolean);
+    const unitMatch = !!o.growthUnit && !!o.courseCurrent && o.growthUnit === o.courseCurrent;
+    const useGrowth = growthP.length > 0 && (!planP.length || unitMatch);
+    const list = useGrowth ? growthP : (planP.length ? planP : growthP);
+    if (useGrowth && o.growthTodayPrompt) {
+      return { prompts: [o.growthTodayPrompt].concat(list.filter(x => x !== o.growthTodayPrompt)), index: 0, source: 'growth' };
+    }
+    return { prompts: list, index: list.length && o.dayNum != null ? o.dayNum % list.length : 0, source: useGrowth ? 'growth' : 'plan' };
   }
 
   /* ---------- the logs this page reads and writes ---------- */
@@ -62,12 +78,29 @@
   // a Thought (Friday) and a Quiet day are there to read; they never ask anything of you
   const readOnly = l => /^(thought|quiet)/i.test(String((l && l.form) || ''));
   const asks = l => !!(l && l.question && !readOnly(l));
-  const answerTo = (kind, q) => q ? writing().filter(w => (w.kind || '') === kind && w.prompt === q).sort((a, b) => b.date.localeCompare(a.date))[0] || null : null;
+  /* Prefer stable writing id or lessonId when present; fall back to legacy (kind + prompt) matching */
+  function answerTo(kind, q, opts) {
+    const list = writing();
+    if (opts && opts.id) {
+      const byId = list.find(w => w.id === opts.id);
+      if (byId) return byId;
+    }
+    if (opts && opts.lessonId) {
+      const byLesson = list.filter(w => (w.kind || '') === kind && w.lessonId === opts.lessonId).sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (byLesson) return byLesson;
+    }
+    return q ? list.filter(w => (w.kind || '') === kind && w.prompt === q).sort((a, b) => b.date.localeCompare(a.date))[0] || null : null;
+  }
 
-  /* ---------- notes from Cassius: each can be "on" something ("lesson:DATE", "glimpse:ID", "book:ID", "seal:DATE" ...) ---------- */
+  /* ---------- notes from Cassius: each can be "on" something ("writing:ID", "lesson:DATE", "glimpse:ID", "book:ID", "seal:DATE" ...) ---------- */
   const notes = () => arr((G() || {}).notes).filter(n => n && n.text && isDate(n.date));
   const noteFor = on => notes().filter(n => n.on === on).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
-  const noteOnWriting = w => noteFor((w.kind || 'writing') + ':' + w.date) || (!w.kind ? noteFor('writing') : null);
+  /* Prefer note.on === "writing:<id>" when writing has an id; fall back to legacy "<kind|writing>:<date>" and "writing" */
+  const noteOnWriting = w => {
+    if (!w) return null;
+    if (w.id) { const byId = noteFor('writing:' + w.id); if (byId) return byId; }
+    return noteFor((w.kind || 'writing') + ':' + w.date) || (!w.kind ? noteFor('writing') : null);
+  };
   const noteKey = n => n.date + '|' + (n.on || '') + '|' + String(n.text || '').slice(0, 40);
   // a note stays marked new for the whole visit, so a sync or a save that redraws the page doesn't take the dot away before you've read it
   let unread = new Set();
@@ -105,7 +138,7 @@
       row.children[1].onclick = () => draw(false);
       row.children[2].onclick = () => {
         const t = ta.value.trim(); if (!t) { ta.focus(); return; }
-        saveWriting({ date: r ? r.date : today(), kind: 'reply', on: ref, prompt: String(about || '').replace(/\s+/g, ' ').trim().slice(0, 160), text: t, words: words(t), sentences: sentences(t) });
+        saveWriting({ id: r && r.id ? r.id : undefined, date: r ? r.date : today(), kind: 'reply', on: ref, prompt: String(about || '').replace(/\s+/g, ' ').trim().slice(0, 160), text: t, words: words(t), sentences: sentences(t) });
         ui.buzz(10); ui.toast('Saved. Cassius reads it when he next writes.'); draw(false);
       };
       box.appendChild(ta); box.appendChild(row); setTimeout(() => ta.focus(), 60);
@@ -113,11 +146,16 @@
     draw(false);
     return box;
   }
-  /* one piece of writing per day, kind and the thing it's on: saving again that day replaces it */
+  /* one piece of writing per day, kind and the thing it's on: saving again that day replaces it, preserving its stable id */
   function saveWriting(entry) {
     const ref = w => w.on || w.unit || '';
-    Store.data.writing = arr(Store.data.writing).filter(w => !(w.date === entry.date && (w.kind || '') === (entry.kind || '') && ref(w) === ref(entry))).concat([entry]);
+    const list = arr(Store.data.writing);
+    const same = w => w.date === entry.date && (w.kind || '') === (entry.kind || '') && ref(w) === ref(entry);
+    const prev = list.find(same);
+    const saved = Object.assign({}, entry, { id: entry.id || (prev && prev.id) || U.uid() });
+    Store.data.writing = list.filter(w => !same(w)).concat([saved]);
     Store.save();
+    return saved;
   }
   function take(label, text, cls) {
     const el = h('<div class="g-take' + (cls ? ' ' + cls : '') + '"><div class="tag"></div><div></div></div>');
@@ -162,7 +200,7 @@
   /* what Listen reads for a sitting: the title, the letter, what to take with you, and the question */
   const listenTo = l => ({ who: 'Cassius', title: l.title || 'The sitting', pieces: [l.title, l.body, l.takeaway ? 'Take with you. ' + l.takeaway : null, asks(l) ? 'Cassius asks. ' + l.question : null] });
   function lessonSheet(l, after) {
-    const kind = kindFor(l), ans = answerTo(kind, l.question);
+    const kind = kindFor(l), ans = answerTo(kind, l.question, l && l.id ? { lessonId: l.id } : null);
     ui.sheet({
       title: l.title || 'The sitting', kicker: [l.form || 'The sitting', ago(l.date) === 'today' ? null : ago(l.date), readMins(l) + ' min'].filter(Boolean).join(' · '), foot: true,
       render(api) {
@@ -178,7 +216,7 @@
         const wb = btns.firstElementChild;
         btns.insertBefore(talkLink('btn quiet', 'Talk it through'), btns.firstChild);
         if (Opus.voice && l.body) btns.insertBefore(Opus.voice.button(l, 'btn quiet', 'Listen'), btns.firstChild);
-        if (wb) wb.onclick = () => { api.close(true); writeAnswer(after, { prompt: l.question, kind, title: KIND_NAME[kind], kicker: l.title || 'The sitting', tag: 'Cassius asks' }); };
+        if (wb) wb.onclick = () => { api.close(true); writeAnswer(after, { prompt: l.question, kind, lessonId: l.id || undefined, title: KIND_NAME[kind], kicker: l.title || 'The sitting', tag: 'Cassius asks' }); };
         api.foot.appendChild(btns);
       }
     });
@@ -273,7 +311,7 @@
       const sl = sealCard(g); if (sl) s.appendChild(sl);
       return s;
     }
-    const kind = kindFor(l), ask = asks(l), ans = ask ? answerTo(kind, l.question) : null, old = l.date !== today();
+    const kind = kindFor(l), ask = asks(l), ans = ask ? answerTo(kind, l.question, l && l.id ? { lessonId: l.id } : null) : null, old = l.date !== today();
     const u = unitById(g, l.unit);
     const c = h('<div class="card pad g-class tap' + (ans ? ' answered' : '') + (readOnly(l) ? ' g-read' : '') + '">' +
       '<div class="g-meta"><span class="tag"></span><span class="small num"></span></div><div class="serif-h" style="margin-top:6px"></div>' +
@@ -507,7 +545,16 @@
     { kind: 'teachback', name: 'Teach-back', verb: 'Teach it back', ask: u => u.teachback || 'Teach “' + u.title + '” to someone who wasn’t there, start to finish.' }
   ];
   const pieceOf = (u, kind) => writing().filter(w => w.unit === u.id && w.kind === kind).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
-  const proofOf = ref => { const m = /^writing:(\d{4}-\d{2}-\d{2})(?::(\w+))?(?::([\w-]+))?$/.exec(ref || ''); return m ? writing().find(x => x.date === m[1] && (!m[2] || (x.kind || '') === m[2]) && (!m[3] || x.unit === m[3])) || null : null; };
+  const proofOf = ref => {
+    const s = String(ref || '');
+    const idm = /^writing:([a-z0-9_-]+)$/i.exec(s);
+    if (idm && !/^\d{4}-\d{2}-\d{2}$/.test(idm[1])) {
+      const byId = writing().find(x => x.id === idm[1]);
+      if (byId) return byId;
+    }
+    const m = /^writing:(\d{4}-\d{2}-\d{2})(?::(\w+))?(?::([\w-]+))?$/.exec(s);
+    return m ? writing().find(x => x.date === m[1] && (!m[2] || (x.kind || '') === m[2]) && (!m[3] || x.unit === m[3])) || null : null;
+  };
   function writeUnit(u, p, after) {
     const mine = pieceOf(u, p.kind);
     Opus.today.writeSheet(after || (() => Opus.refresh()), { free: true, prompt: p.ask(u), kind: p.kind, unit: u.id, date: mine ? mine.date : null,
@@ -994,9 +1041,9 @@
     if (fresh.length) { Store.data.settings.notesSeen = all.map(noteKey).slice(-80); Store.save(); }
     let n = 0; const num = () => U.roman(++n);
     const cu = (courseOf(g) || {}).cur, where = cu ? cu.subject.name + ' ' + U.roman(cu.n) : 'with Cassius';
-    const top = h('<div class="top"><div><div class="eyebrow"></div><div class="title">Growth</div></div><button class="g-medal" type="button" aria-label="Cassius"><img src="icons/cassius.svg" alt=""></button></div>');
-    set(top, '.eyebrow', U.DAY_NAMES[d.getDay()] + ' · ' + where);
-    top.querySelector('.g-medal').onclick = cassiusSheet;
+    const medal = h('<button class="g-medal" type="button" aria-label="Cassius"><img src="icons/cassius.svg" alt=""></button>');
+    medal.onclick = cassiusSheet;
+    const top = ui.tabHeader({ eyebrow: U.DAY_NAMES[d.getDay()] + ' · ' + where, title: 'Growth', actions: [medal] });
     v.appendChild(top);
     v.appendChild(lamp(g));
     v.appendChild(sitting(g, num(), sn));
@@ -1011,7 +1058,11 @@
     v.appendChild(foot);
   }
 
-  Opus.growth = { prompts, todayPrompt, prose };
+  Opus.growth = {
+    prompts, todayPrompt, promptUnit, currentUnit, resolvePrompts, prose,
+    // exposed for tests
+    _: { answerTo, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts }
+  };
   Opus.tab({ id: 'growth', title: 'Growth', icon: 'laurel', render,
     badge: () => !!(Store.data.growth && Store.data.growth.updated && Store.data.settings.growthSeen !== Store.data.growth.updated) });
 })();

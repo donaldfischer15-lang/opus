@@ -383,14 +383,6 @@
   }
 
   /* ---------- the section on Body ---------- */
-  function spark(vals) {
-    const pts = vals.map((v, i) => [i, v]).filter(p => p[1] != null); if (pts.length < 2) return '<span class="bd-spark"></span>';
-    const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), sp = hi - lo || 1, W = 132, H = 34;
-    const X = i => (i / (vals.length - 1) * (W - 6) + 3).toFixed(1), Y = v => (H - 4 - (v - lo) / sp * (H - 8)).toFixed(1), last = pts[pts.length - 1];
-    return '<svg class="bd-spark" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="' + pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join(' ') + '"/><circle cx="' + X(last[0]) + '" cy="' + Y(last[1]) + '" r="3"/></svg>';
-  }
-  const avg = a => { const b = a.filter(v => v != null); return b.length ? b.reduce((m, v) => m + v, 0) / b.length : null; };
-
   function section(v, R, d) {
     const p = P(); if (!p) return;
     d = d || new Date();

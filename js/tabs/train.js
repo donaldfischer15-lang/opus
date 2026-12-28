@@ -515,27 +515,8 @@
       else if (nx) api.body.appendChild(h('<p class="note">Next: ' + U.esc(nx.workout.name) + ' on ' + U.DAY_NAMES[nx.date.getDay()] + '. Your next targets are ready in Body.</p>'));
     } });
   }
-  /* where the session is: saved on the phone, on its way to Grok, or with Grok. Opus syncs a few seconds after a save. */
-  function savedLine() {
-    const el = h('<div class="saved-line" role="status"><i></i><span></span></div>');
-    const S = Opus.sync, on = S && S.cfg() && S.cfg().token;
-    const draw = () => {
-      let t, tone = '';
-      if (!on) { t = 'Saved on this phone. Turn on Sync in Settings so Grok sees your workouts.'; tone = 'warn'; }
-      else {
-        const st = S.status();
-        if (st === 'syncing' || st === 'pending') { t = 'Saved · sending to Grok…'; tone = 'busy'; }
-        else if (st === 'offline') { t = 'Saved on this phone · goes to Grok when you’re back online'; tone = 'warn'; }
-        else if (st === 'blocked' || st === 'problem') { t = 'Saved on this phone · sync needs a look in Settings'; tone = 'warn'; }
-        else if (S.dirty()) { t = 'Saved · sending to Grok…'; tone = 'busy'; }
-        else t = 'Saved for Grok. Nothing to copy.';
-      }
-      el.className = 'saved-line ' + tone; el.querySelector('span').textContent = t;
-    };
-    draw();
-    if (on) { S.on(() => { if (el.isConnected) draw(); }); setTimeout(() => { if (el.isConnected) draw(); }, 6500); }
-    return el;
-  }
+  /* where the session is: saved on the phone, on its way to Grok, or with Grok. */
+  const savedLine = () => ui.savedLine({ to: 'Grok', offText: 'Saved on this phone. Turn on Sync in Settings so Grok sees your workouts.' });
   /* plain-text log to paste to Claude or Grok */
   function logText(rec) {
     const d = U.parseKey(rec.date), lines = ['## ' + U.DAY_NAMES[d.getDay()].slice(0, 3) + ' ' + rec.date + ' · ' + rec.name + (rec.catchUp ? ' (logged afterwards)' : '')];
@@ -570,7 +551,7 @@
   /* ---------- the tab ---------- */
   function render(v) {
     const d = new Date(), t = Plan.p.training || {};
-    v.appendChild(h('<div class="top"><div><div class="eyebrow">Week of ' + U.fmtDateShort(U.weekStart(d)) + '</div><div class="title">Body</div></div></div>'));
+    v.appendChild(ui.tabHeader({ eyebrow: 'Week of ' + U.fmtDateShort(U.weekStart(d)), title: 'Body' }));
     let n = 0; const R = () => U.roman(++n);
 
     if (A()) {

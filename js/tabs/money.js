@@ -182,7 +182,7 @@
       const b = api.body;
       b.appendChild(h('<p class="small">Already came out? Say where from, and Opus stops holding it back.</p>'));
       const card = h('<div class="card"></div>');
-      const opt = (label, sub, from) => { const r = h('<button class="row" type="button" style="width:100%;text-align:left"><span class="tx"><b>' + U.esc(label) + '</b><small>' + U.esc(sub) + '</small></span></button>'); r.onclick = () => { api.close(true); markPaid(x, from, after); }; card.appendChild(r); };
+      const opt = (label, sub, from) => { const r = h('<button class="row row-btn" type="button"><span class="tx"><b>' + U.esc(label) + '</b><small>' + U.esc(sub) + '</small></span></button>'); r.onclick = () => { api.close(true); markPaid(x, from, after); }; card.appendChild(r); };
       ac.forEach(a => opt('From ' + (a.name || 'that account'), 'Its balance drops by ' + U.money(x.amount, { cents: true }) + ' until it is read again', a.name));
       opt('Paid another way', 'A card, Apple Cash or anything outside these accounts. Free cash goes up by ' + U.money(x.amount, { cents: true }), 'elsewhere');
       b.appendChild(card);
@@ -262,9 +262,9 @@
   function whenAcct(a) { return whenAt({ at: a.at, date: a.date || U.key(a.at ? new Date(a.at) : new Date()) }); }
   function movedCard(w, card) {
     const mv = movedOf(w); if (!mv.length) return;
-    card.appendChild(h('<div class="sh" style="margin-top:10px"><span class="t">Moved between your accounts</span></div>'));
+    card.appendChild(h('<div class="sh m-mt10"><span class="t">Moved between your accounts</span></div>'));
     mv.forEach(x => card.appendChild(h('<div class="kv"><span>' + U.esc((x.from || x.cat || 'One account') + (x.to ? ' \u2192 ' + x.to : '')) + '</span><span class="num muted">' + U.money(x.amount, { cents: true }) + '</span></div>')));
-    card.appendChild(h('<p class="small" style="margin:6px 0 0">Not spending, so it isn\u2019t in the totals.</p>'));
+    card.appendChild(h('<p class="small m-mt6">Not spending, so it isn\u2019t in the totals.</p>'));
   }
   function nextPayday(d) {
     d = d || new Date();
@@ -350,7 +350,7 @@
   }
 
   function previewBlock(res) {
-    const w = res.week; const box = h('<div style="display:flex;flex-direction:column;gap:10px"></div>');
+    const w = res.week; const box = h('<div class="m-stack-md"></div>');
     if (res.errors.length) box.appendChild(h('<div class="banner">' + res.errors.map(U.esc).join('<br>') + '</div>'));
     if (res.warnings.length) box.appendChild(h('<div class="banner gold">' + res.warnings.map(U.esc).join('<br>') + '</div>'));
     if (w && res.ok) {
@@ -368,7 +368,7 @@
     return box;
   }
   function importBox(onSaved) {
-    const wrap = h('<div style="display:flex;flex-direction:column;gap:10px"></div>');
+    const wrap = h('<div class="m-stack-md"></div>');
     const ta = h('<textarea class="input mono" id="money-import" rows="8" placeholder="Paste the OPUS MONEY WEEK block from Grok"></textarea>');
     const out = h('<div></div>');
     const btns = h('<div class="btns"><button class="btn quiet" type="button">Copy format for Grok</button><button class="btn" type="button">Preview</button></div>');
@@ -378,7 +378,7 @@
       parsed = parseWeek(ta.value); out.innerHTML = ''; out.appendChild(previewBlock(parsed));
       if (parsed.ok) {
         const exists = (Store.data.money.weeks || []).some(x => x.weekEnding === parsed.week.weekEnding);
-        const sv = h('<button class="btn block" type="button" style="margin-top:10px">' + (exists ? 'Replace that week' : 'Save this week') + '</button>');
+        const sv = h('<button class="btn block m-mt10" type="button">' + (exists ? 'Replace that week' : 'Save this week') + '</button>');
         sv.onclick = () => { parsed.week.source = 'grok'; saveWeek(parsed.week); ui.toast('Week saved'); ta.value = ''; out.innerHTML = ''; onSaved && onSaved(); };
         out.appendChild(sv);
       }
@@ -407,7 +407,7 @@
       ['Spending', sp.spending, other, null], ['Debt', sp.debt, debtPaid(w), null]];
     rows.forEach(([k, plan, act, note]) => {
       const over = plan != null && act > plan + .005, pct = plan ? U.clamp(act / plan, 0, 1) : 0;
-      card.appendChild(h('<div class="pa"><div class="kv" style="border:0;padding:0"><span>' + k + '</span><span class="num"><b' + (over && k !== 'Debt' ? ' style="color:var(--warn)"' : '') + '>' + U.money(act) + '</b>' + (plan != null ? '<span class="muted"> of ' + U.money(plan) + '</span>' : '') + '</span></div>' +
+      card.appendChild(h('<div class="pa"><div class="kv m-kv-plain"><span>' + k + '</span><span class="num"><b class="' + (over && k !== 'Debt' ? 'm-warn' : '') + '">' + U.money(act) + '</b>' + (plan != null ? '<span class="muted"> of ' + U.money(plan) + '</span>' : '') + '</span></div>' +
         (plan != null ? '<div class="bar' + (over && k !== 'Debt' ? ' over' : '') + '"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div>' : '') + (note ? '<small>' + U.esc(note) + '</small>' : '') + '</div>'));
     });
     if (w.paycheck != null) card.appendChild(h('<div class="kv"><span>Paycheck</span><span class="num">' + U.money(w.paycheck, { cents: true }) + '</span></div>'));
@@ -419,8 +419,8 @@
     spentOf(w).forEach(x => { const g = groupOf(x.cat) || 'Not sorted yet'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); });
     [...groups.keys()].sort((a, b) => (a === 'Not sorted yet') - (b === 'Not sorted yet') || U.sum(groups.get(b).map(x => x.amount)) - U.sum(groups.get(a).map(x => x.amount))).forEach(g => {
       const items = groups.get(g), tot = U.sum(items.map(x => x.amount));
-      card.appendChild(h('<div class="wg"><div class="kv" style="border:0;padding:0"><span' + (g === 'Not sorted yet' ? ' style="color:var(--warn)"' : '') + '>' + U.esc(g) + '</span><span class="num">' + U.money(tot, { cents: true }) + '</span></div><div class="bar"><i style="width:' + (spent ? tot / spent * 100 : 0).toFixed(1) + '%"></i></div></div>'));
-      items.forEach(x => { const r = h('<div class="row tap wg-i"><span class="tx"><b>' + U.esc(x.cat) + '</b>' + (isOneOff(w.weekEnding, x) ? '<small style="color:var(--gold-2)">one-off</small>' : '') + '</span><span class="num">' + U.money(x.amount, { cents: true }) + '</span></div>'); r.onclick = () => itemSheet(w.weekEnding, x, rerender); card.appendChild(r); });
+      card.appendChild(h('<div class="wg"><div class="kv m-kv-plain"><span class="' + (g === 'Not sorted yet' ? 'm-warn' : '') + '">' + U.esc(g) + '</span><span class="num">' + U.money(tot, { cents: true }) + '</span></div><div class="bar"><i style="width:' + (spent ? tot / spent * 100 : 0).toFixed(1) + '%"></i></div></div>'));
+      items.forEach(x => { const r = h('<div class="row tap wg-i"><span class="tx"><b>' + U.esc(x.cat) + '</b>' + (isOneOff(w.weekEnding, x) ? '<small class="m-gold2">one-off</small>' : '') + '</span><span class="num">' + U.money(x.amount, { cents: true }) + '</span></div>'); r.onclick = () => itemSheet(w.weekEnding, x, rerender); card.appendChild(r); });
     });
     if (!spentOf(w).length) card.appendChild(h('<p class="empty">No spending logged this week.</p>'));
     movedCard(w, card);
@@ -444,34 +444,34 @@
       const pb = plan.find(b => sameName(b.name, x.name));
       const di = due.findIndex((d, j) => !used.has(j) && sameName(d.name, x.name)); if (di >= 0) used.add(di);
       const diff = pb && pb.amount != null && Math.abs(pb.amount - x.amount) > .5;
-      card.appendChild(h('<div class="row"><span class="tag" style="min-width:20px;color:' + (!pb || diff ? 'var(--warn)' : 'var(--good)') + '">' + (!pb || diff ? '!' : '✓') + '</span><span class="tx"><b>' + U.esc(x.name) + '</b><small>' +
+      card.appendChild(h('<div class="row"><span class="tag m-tag-w20 ' + (!pb || diff ? 'm-warn' : 'm-good') + '">' + (!pb || diff ? '!' : '✓') + '</span><span class="tx"><b>' + U.esc(x.name) + '</b><small>' +
         (!pb ? 'Not in your bills' : diff ? 'Your plan says ' + U.money(pb.amount, { cents: true }) + (pb.amount < x.amount ? ', ' + U.money(x.amount - pb.amount, { cents: true }) + ' more' : ', ' + U.money(pb.amount - x.amount, { cents: true }) + ' less') : 'As planned') + '</small></span><span class="num">' + U.money(x.amount, { cents: true }) + '</span></div>'));
     });
-    due.forEach((d, j) => { if (used.has(j)) return; card.appendChild(h('<div class="row"><span class="tag" style="min-width:20px;color:var(--warn)">?</span><span class="tx"><b>' + U.esc(d.name) + '</b><small>Due ' + U.DAY_NAMES[d.date.getDay()].slice(0, 3) + ' ' + U.fmtDateShort(d.date) + ', not seen in this week</small></span><span class="num">' + U.money(d.amount, { cents: true }) + '</span></div>')); });
+    due.forEach((d, j) => { if (used.has(j)) return; card.appendChild(h('<div class="row"><span class="tag m-tag-w20 m-warn">?</span><span class="tx"><b>' + U.esc(d.name) + '</b><small>Due ' + U.DAY_NAMES[d.date.getDay()].slice(0, 3) + ' ' + U.fmtDateShort(d.date) + ', not seen in this week</small></span><span class="num">' + U.money(d.amount, { cents: true }) + '</span></div>')); });
     if (!card.children.length) card.appendChild(h('<p class="empty">No bills came out or were due this week.</p>'));
     return card;
   }
   // the week ahead: what's due before the next payday after this check, then extra to debt
   function aheadCard(we, rerender) {
-    const m = M(), t = thisWeek(), start = new Date(), end = U.addDays(nextPayday(U.addDays(start, 1)), -1), card = h('<div class="card pad" style="display:flex;flex-direction:column;gap:4px"></div>');
+    const m = M(), t = thisWeek(), start = new Date(), end = U.addDays(nextPayday(U.addDays(start, 1)), -1), card = h('<div class="card pad m-stack-xs"></div>');
     const items = []; for (let d = new Date(start); d <= end; d = U.addDays(d, 1)) dueOn(d).forEach(x => items.push(Object.assign({ date: new Date(d) }, x)));
     const later = []; for (let d = U.addDays(end, 1); d <= U.addDays(end, 10); d = U.addDays(d, 1)) dueOn(d).filter(x => x.once).forEach(x => later.push(Object.assign({ date: new Date(d) }, x)));
     const kv = (k, v, cls) => card.appendChild(h('<div class="kv ' + (cls || '') + '"><span>' + k + '</span><span class="num">' + v + '</span></div>'));
-    card.appendChild(h('<div class="small" style="margin-bottom:4px">Through ' + U.DAY_NAMES[end.getDay()] + ', ' + U.fmtDateShort(end) + ', the day before payday</div>'));
+    card.appendChild(h('<div class="small m-mb4">Through ' + U.DAY_NAMES[end.getDay()] + ', ' + U.fmtDateShort(end) + ', the day before payday</div>'));
     items.forEach(x => kv(U.esc(x.name) + ' <span class="muted">· ' + U.DAY_NAMES[x.date.getDay()].slice(0, 3) + ' ' + x.date.getDate() + '</span>', U.money(x.amount, { cents: true })));
     if (!items.length) kv('Nothing due', '<span class="muted">—</span>');
     else kv('Due before payday', U.money(U.sum(items.map(x => x.amount)), { cents: true }), 'total');
-    later.forEach(x => card.appendChild(h('<div class="g-take" style="margin-top:8px"><div class="tag">Right after</div><div>' + U.esc(x.name) + ': ' + U.money(x.amount, { cents: true }) + ' by ' + U.DAY_NAMES[x.date.getDay()] + ', ' + U.fmtDateShort(x.date) + '.</div></div>')));
+    later.forEach(x => card.appendChild(h('<div class="g-take m-mt8"><div class="tag">Right after</div><div>' + U.esc(x.name) + ': ' + U.money(x.amount, { cents: true }) + ' by ' + U.DAY_NAMES[x.date.getDay()] + ', ' + U.fmtDateShort(x.date) + '.</div></div>')));
     // extra to debt, held to your cushion rule
     const first = CD().find(d => d.balance == null || d.balance > 0); if (!first) return card;
     const ck = checkinOf(we), room = t.cash != null && m.cushion != null && t.yours != null ? Math.max(0, Math.min(t.yours + (t.extra || 0), t.cash - m.cushion)) : null;
-    card.appendChild(h('<div class="sh" style="margin:14px 0 2px"><span class="t">Extra to ' + U.esc(first.name) + '</span></div>'));
-    card.appendChild(h('<p class="small" style="margin:0">' + (room == null ? 'Add your cash on hand to see how much your cushion allows.' : room > 0 ? 'Your ' + U.money(m.cushion) + ' cushion and this week’s money leave room for up to ' + U.money(Math.floor(room)) + '.' : 'Your ' + U.money(m.cushion) + ' cushion says hold off this week.') + '</p>'));
+    card.appendChild(h('<div class="sh m-sh-sp"><span class="t">Extra to ' + U.esc(first.name) + '</span></div>'));
+    card.appendChild(h('<p class="small m-m0">' + (room == null ? 'Add your cash on hand to see how much your cushion allows.' : room > 0 ? 'Your ' + U.money(m.cushion) + ' cushion and this week’s money leave room for up to ' + U.money(Math.floor(room)) + '.' : 'Your ' + U.money(m.cushion) + ' cushion says hold off this week.') + '</p>'));
     const st = ui.stepper({ label: 'Extra to debt', unit: '$', value: ck.extra || 0, step: (v, d) => Math.max(0, Math.round((v || 0) / 10) * 10 + 10 * d) });
     const sv = h('<button class="btn quiet block" type="button">' + (ck.extra ? 'Update the extra' : 'Plan this extra') + '</button>');
     sv.onclick = () => { const v = st.get() || 0; saveCheckin(we, { extra: v, to: first.name }); ui.toast(v ? U.money(v) + ' extra to ' + first.name + ' is planned' : 'No extra this week'); rerender(); };
     card.appendChild(st.el); card.appendChild(sv);
-    if (ck.extra) card.appendChild(h('<p class="small" style="margin:4px 0 0">Planned: ' + U.money(ck.extra) + ' to ' + U.esc(ck.to || first.name) + '. It comes out of Yours this week, and you move the money.</p>'));
+    if (ck.extra) card.appendChild(h('<p class="small m-mt4">Planned: ' + U.money(ck.extra) + ' to ' + U.esc(ck.to || first.name) + '. It comes out of Yours this week, and you move the money.</p>'));
     return card;
   }
   function checkIn() {
@@ -481,7 +481,7 @@
       const head = h('<p class="note">Your week against the plan, where it went, the bills that came out, then the week ahead.</p>');
       b.appendChild(head);
       if (!c.cur) {
-        const man = h('<details class="fold"><summary class="link">This week isn’t in yet? Enter it by hand</summary><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div></details>');
+        const man = h('<details class="fold"><summary class="link">This week isn’t in yet? Enter it by hand</summary><div class="m-stack-md m-mt10"></div></details>');
         const mb = man.querySelector('div');
         mb.appendChild(h('<div class="grid2"><div class="field"><label for="mi-pay">Paycheck</label><input class="input" id="mi-pay" inputmode="decimal"></div><div class="field"><label for="mi-spent">Spent this week</label><input class="input" id="mi-spent" inputmode="decimal"></div></div>'));
         const ms = h('<button class="btn quiet" type="button">Save by hand</button>');
@@ -511,7 +511,7 @@
       const ta = h('<textarea class="input" rows="2" maxlength="280" placeholder="What went well, or what to change"></textarea>'); ta.value = ck.note || '';
       ta.addEventListener('change', () => saveCheckin(we, { note: ta.value.trim() }));
       b.appendChild(ta);
-      b.appendChild(h('<p class="small" style="margin-top:-4px">Saved with this week for Grok and Cassius to read.</p>'));
+      b.appendChild(h('<p class="small m-mt-n4">Saved with this week for Grok and Cassius to read.</p>'));
       const done = h('<button class="btn block" type="button">Done</button>');
       done.onclick = () => { saveCheckin(we, { note: ta.value.trim(), done: true }); const d = new Date(); if (M().checkInDay === U.dayKey(d)) Plan.setChecked(d, 'money-checkin', true); Store.save(); api.close(); Opus.todayRefresh && Opus.todayRefresh(); };
       b.appendChild(done);
@@ -519,21 +519,21 @@
   }
 
   function freeCard(c) {
-    const card = h('<div class="card pad" style="display:flex;flex-direction:column;gap:6px"></div>');
+    const card = h('<div class="card pad m-stack-sm"></div>');
     const fv = c.free ? (Math.round(c.free.lo) === Math.round(c.free.hi) ? U.money(c.free.lo) : U.money(c.free.lo) + '–' + U.money(c.free.hi).replace('$', '')) : '—';
     card.appendChild(h('<div class="figure"><div class="v">' + fv + '</div><div class="k">Left over a week</div><div class="sub">' + (c.free ? 'Your plan on an average week. It sharpens with each check-in.' : 'Fill in the blanks below to see it.') + '</div></div>'));
     if (c.left != null && c.cur) {
       const base = c.take - c.billsW - (c.debtW || 0);
       const pct = base > 0 ? U.clamp(c.left / base, 0, 1) : 0;
-      card.appendChild(h('<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><div class="kv" style="border:0;padding:0"><span>Left this week</span><span class="num ' + (c.left < 0 ? 'warn' : '') + '">' + U.money(c.left) + '</span></div><div class="bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div></div>'));
+      card.appendChild(h('<div class="m-stack-sm m-mt6"><div class="kv m-kv-plain"><span>Left this week</span><span class="num ' + (c.left < 0 ? 'warn' : '') + '">' + U.money(c.left) + '</span></div><div class="bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div></div>'));
     }
-    const rows = h('<div style="margin-top:8px"></div>');
+    const rows = h('<div class="m-mt8"></div>');
     const kv = (k, v, cls) => rows.appendChild(h('<div class="kv ' + (cls || '') + '"><span>' + k + '</span><span class="num">' + v + '</span></div>'));
     kv(c.pays.length > 1 ? 'Take-home (average of your last ' + c.pays.length + ' paychecks)' : c.lastPay ? 'Take-home (paycheck, week ending ' + U.fmtDateShort(c.lastPay.weekEnding) + ')' : 'Take-home (until a paycheck is logged)', c.take == null ? '<span class="muted">not set</span>' : U.money(c.take, { cents: !!c.lastPay }));
     kv('Bills, weekly share', '− ' + U.money(c.billsW) + (c.billsMissing ? ' <span class="muted">+ blanks</span>' : ''));
     kv('Debt plan', c.debtW == null ? '<span class="muted">not set</span>' : '− ' + U.money(c.debtW) + (c.debtSrc === 'minimums' ? ' <span class="muted">(minimums)</span>' : ''));
     kv('Normal spending', c.spendLo == null ? '<span class="muted">no data yet</span>' : '− ' + (c.spendLo === c.spendHi ? U.money(c.spendLo) : U.money(c.spendLo) + '–' + U.money(c.spendHi).replace('$', '')));
-    if (c.spendSrc) rows.appendChild(h('<div class="small" style="text-align:right;margin-top:-4px">' + U.esc(c.spendSrc) + '</div>'));
+    if (c.spendSrc) rows.appendChild(h('<div class="small m-rnote">' + U.esc(c.spendSrc) + '</div>'));
     kv('Left over', fv, 'total');
     card.appendChild(rows);
     return card;
@@ -561,18 +561,18 @@
   }
   function weekCard() {
     const t = thisWeek(), m = M();
-    const card = h('<div class="card pad" style="display:flex;flex-direction:column;gap:6px"></div>');
+    const card = h('<div class="card pad m-stack-sm"></div>');
     if (t.yours == null) {
       card.appendChild(h('<div class="figure"><div class="v">—</div><div class="k">Yours this week</div><div class="sub">This needs your cash on hand. Grok adds it when it reads your accounts, or tap Free cash at the top to enter it.</div></div>'));
       return card;
     }
     const v = Math.floor(t.yours), short = v < 0;
     const until = t.payToday ? 'until next payday' : 'until payday ' + U.DAY_NAMES[t.pay.getDay()];
-    card.appendChild(h('<div class="figure"><div class="v num"' + (short ? ' style="color:var(--warn);background:none;-webkit-text-fill-color:currentColor"' : '') + '>' + (short ? '−' + U.money(-v) : U.money(v)) + '</div><div class="k">Yours this week</div><div class="sub">' +
+    card.appendChild(h('<div class="figure"><div class="v num' + (short ? ' m-fig-warn' : '') + '">' + (short ? '−' + U.money(-v) : U.money(v)) + '</div><div class="k">Yours this week</div><div class="sub">' +
       (short ? 'Short ' + until + '. Hold off on extras.' : 'Spend it on anything, or put extra on debt. It covers you ' + until + '.') + '</div></div>'));
     { const nc = Opus.daysOff && Opus.daysOff.checkLine(); if (nc) card.appendChild(nc); }
-    if (!short && t.days > 1) card.appendChild(h('<div class="fc-chips" style="margin-top:2px"><span>about ' + U.money(t.yours / t.days) + ' a day</span><span>' + t.days + ' days left</span></div>'));
-    const rows = h('<div style="margin-top:8px"></div>');
+    if (!short && t.days > 1) card.appendChild(h('<div class="fc-chips m-mt2"><span>about ' + U.money(t.yours / t.days) + ' a day</span><span>' + t.days + ' days left</span></div>'));
+    const rows = h('<div class="m-mt8"></div>');
     const kv = (k, val, cls) => rows.appendChild(h('<div class="kv ' + (cls || '') + '"><span>' + k + '</span><span class="num">' + val + '</span></div>'));
     kv('Free cash <span class="muted">· ' + U.esc(whenAt(t.c)) + '</span>', U.money(t.free, { cents: true }));
     t.since.forEach(r => kv(U.esc(r.store) + ' <span class="muted">· after that reading</span>', '− ' + U.money(Opus.receipts.fromAccounts(r), { cents: true })));
@@ -580,19 +580,19 @@
     if (t.debt != null) kv(t.paid ? 'Rest of this week’s debt payment' : 'This week’s debt payment', t.debt ? '− ' + U.money(t.debt) : '<span class="muted">sent</span>');
     if (t.extra) kv('Extra to ' + U.esc(t.extraTo || 'debt') + ' <span class="muted">· your check-in</span>', '− ' + U.money(t.extra));
     kv('Yours this week', short ? '−' + U.money(-v) : U.money(v), 'total');
-    rows.appendChild(h('<div class="small" style="margin-top:6px">Bills due before payday are already out of free cash.' + (t.foodW != null ? ' Food uses the top of your ' + U.money(t.foodW) + ' weekly budget' + (t.groc > 0 ? ', less the groceries already bought.' : '.') : '') + '</div>'));
+    rows.appendChild(h('<div class="small m-mt6">Bills due before payday are already out of free cash.' + (t.foodW != null ? ' Food uses the top of your ' + U.money(t.foodW) + ' weekly budget' + (t.groc > 0 ? ', less the groceries already bought.' : '.') : '') + '</div>'));
     card.appendChild(rows);
     // your rule: extra debt payments wait for the cushion
     if (m.cushion != null && t.cash != null && !short) {
       const first = CD().find(d => d.balance == null || d.balance > 0);
       const gap = m.cushion - t.cash;
-      card.appendChild(h('<div class="g-take" style="margin-top:8px"><div class="tag">Extra on debt</div><div>' + (gap > 0
+      card.appendChild(h('<div class="g-take m-mt8"><div class="tag">Extra on debt</div><div>' + (gap > 0
         ? 'Your rule keeps a ' + U.money(m.cushion) + ' cushion first. Cash is ' + U.money(gap) + ' short of it, so extra debt payments wait for now.'
         : 'Cash is above your ' + U.money(m.cushion) + ' cushion, so up to ' + U.money(Math.min(v, t.cash - m.cushion)) + ' can go to extra debt' + (first ? ', starting with ' + U.esc(first.name) : '') + '.') + '</div></div>'));
     }
     const avg = calc().free;
     if (avg) {
-      const f = h('<button class="link" type="button" style="align-self:center;margin-top:6px">Average week from your plan: ' + (Math.round(avg.lo) === Math.round(avg.hi) ? U.money(avg.lo) : U.money(avg.lo) + '–' + U.money(avg.hi).replace('$', '')) + '</button>');
+      const f = h('<button class="link m-link-c" type="button">Average week from your plan: ' + (Math.round(avg.lo) === Math.round(avg.hi) ? U.money(avg.lo) : U.money(avg.lo) + '–' + U.money(avg.hi).replace('$', '')) + '</button>');
       f.onclick = () => ui.sheet({ title: 'Average week', kicker: 'Your plan', render(api) { api.body.appendChild(freeCard(calc())); } });
       card.appendChild(f);
     }
@@ -612,21 +612,21 @@
       const first = firsts[d.name];
       const paid = first && d.balance != null && first > 0 ? U.clamp(1 - d.balance / first, 0, 1) : null;
       const isFocus = cds.findIndex(x => x.balance == null || x.balance > 0) === n;
-      const r = h('<div class="row tap" style="flex-wrap:wrap;row-gap:8px"><span class="tag" style="min-width:26px">' + U.roman(n + 1) + '</span><span class="tx"><b>' + U.esc(d.name) + (isFocus ? ' <span class="tag" style="margin-left:6px">Focus</span>' : '') + '</b><small>' +
-        [ms && ms.date && !ms.paid ? '<span style="color:var(--gold-2)">paid off ' + monShort(ms.date) + '</span>' : null, d.apr != null ? d.apr + '% APR' : null, billOf(d) ? U.money(billOf(d).amount) + '/' + ({ week: 'wk', year: 'yr' }[billOf(d).every] || 'mo') + ' as a bill' : d.minMonthly != null ? U.money(d.minMonthly) + '/mo min' : null].concat(debtExtras(d, !!(ms && ms.date))).filter(Boolean).join(' · ') + '</small></span>' +
-        '<span class="num" style="font-weight:600;' + (d.balance == null ? 'color:var(--gold);font-weight:500;font-size:13px' : '') + '">' + (d.balance == null ? 'Add balance' : d.balance === 0 ? 'Paid off' : U.money(d.balance)) + '</span>' +
-        (paid != null ? '<div class="bar" style="flex-basis:100%;margin-left:40px"><i style="width:' + (paid * 100).toFixed(1) + '%"></i></div>' : '') + '</div>');
+      const r = h('<div class="row tap m-row-wrap"><span class="tag m-tag-w26">' + U.roman(n + 1) + '</span><span class="tx"><b>' + U.esc(d.name) + (isFocus ? ' <span class="tag m-ml6">Focus</span>' : '') + '</b><small>' +
+        [ms && ms.date && !ms.paid ? '<span class="m-gold2">paid off ' + monShort(ms.date) + '</span>' : null, d.apr != null ? d.apr + '% APR' : null, billOf(d) ? U.money(billOf(d).amount) + '/' + ({ week: 'wk', year: 'yr' }[billOf(d).every] || 'mo') + ' as a bill' : d.minMonthly != null ? U.money(d.minMonthly) + '/mo min' : null].concat(debtExtras(d, !!(ms && ms.date))).filter(Boolean).join(' · ') + '</small></span>' +
+        '<span class="num ' + (d.balance == null ? 'm-bal-cta' : 'm-num-b') + '">' + (d.balance == null ? 'Add balance' : d.balance === 0 ? 'Paid off' : U.money(d.balance)) + '</span>' +
+        (paid != null ? '<div class="bar m-bar-indent"><i style="width:' + (paid * 100).toFixed(1) + '%"></i></div>' : '') + '</div>');
       r.onclick = () => editDebt(i, onChange);
       card.appendChild(r);
     });
-    const dfr = h('<div class="row"><span class="tx" style="gap:8px"><small style="font-size:13.5px;color:' + (df.date ? 'var(--gold-2)' : 'var(--dim)') + '">' + U.esc(df.msg) + '</small>' + (df.date ? '<button class="link" type="button" style="align-self:flex-start;font-size:13px">Try more or less a week</button>' : '') + '</span></div>');
+    const dfr = h('<div class="row"><span class="tx m-tx-gap"><small class="m-df-msg ' + (df.date ? 'm-gold2' : 'm-dim') + '">' + U.esc(df.msg) + '</small>' + (df.date ? '<button class="link m-link-sm" type="button">Try more or less a week</button>' : '') + '</span></div>');
     const tb = dfr.querySelector('button'); if (tb) tb.onclick = () => tryPace(onChange);
     card.appendChild(dfr);
     if (billed.length) {
-      card.appendChild(h('<div class="row" style="min-height:0;padding:12px 0 4px"><span class="tx"><small>Paid as bills, not counted in your debt</small></span></div>'));
+      card.appendChild(h('<div class="row m-row-subhead"><span class="tx"><small>Paid as bills, not counted in your debt</small></span></div>'));
       billed.forEach(d => {
-        const r = h('<div class="row tap" style="opacity:.72"><span class="tag" style="min-width:26px">·</span><span class="tx"><b>' + U.esc(d.name) + '</b><small>' +
-          [d.minMonthly != null ? U.money(d.minMonthly) + '/mo as a bill' : 'paid as a bill', d.apr != null ? d.apr + '% APR' : null].concat(debtExtras(d)).filter(Boolean).join(' · ') + '</small></span><span class="num" style="color:var(--dim)">' + (d.balance == null ? '—' : d.balance === 0 ? 'Paid off' : U.money(d.balance)) + '</span></div>');
+        const r = h('<div class="row tap m-debt-billed"><span class="tag m-tag-w26">·</span><span class="tx"><b>' + U.esc(d.name) + '</b><small>' +
+          [d.minMonthly != null ? U.money(d.minMonthly) + '/mo as a bill' : 'paid as a bill', d.apr != null ? d.apr + '% APR' : null].concat(debtExtras(d)).filter(Boolean).join(' · ') + '</small></span><span class="num m-dim">' + (d.balance == null ? '—' : d.balance === 0 ? 'Paid off' : U.money(d.balance)) + '</span></div>');
         r.onclick = () => editDebt(ds.indexOf(d), onChange);
         card.appendChild(r);
       });
@@ -639,9 +639,9 @@
     const ci = CD().indexOf(d);
     ui.sheet({ title: d.name, kicker: counted(d) ? 'Payoff order ' + U.roman(ci + 1) : 'Paid as a bill, not counted in your debt', render(api) {
       const facts = debtFacts(d);
-      if (facts.length) api.body.appendChild(h('<div class="card pad" style="margin-bottom:14px">' + facts.map(f => '<div class="kv"><span>' + f[0] + '</span><span class="num" style="text-align:right">' + f[1] + '</span></div>').join('') + '</div>'));
-      if (d.note) { const p = h('<p class="small" style="margin:-4px 4px 14px"></p>'); p.textContent = d.note; api.body.appendChild(p); }
-      api.body.appendChild(h('<div style="display:flex;flex-direction:column;gap:12px">' + numField('db-bal', 'Balance now', d.balance) + '<div class="grid2">' + numField('db-apr', 'APR %', d.apr) + numField('db-min', 'Minimum a month', d.minMonthly) + '</div></div>'));
+      if (facts.length) api.body.appendChild(h('<div class="card pad m-mb14">' + facts.map(f => '<div class="kv"><span>' + f[0] + '</span><span class="num m-tr">' + f[1] + '</span></div>').join('') + '</div>'));
+      if (d.note) { const p = h('<p class="small m-dnote"></p>'); p.textContent = d.note; api.body.appendChild(p); }
+      api.body.appendChild(h('<div class="m-stack-lg">' + numField('db-bal', 'Balance now', d.balance) + '<div class="grid2">' + numField('db-apr', 'APR %', d.apr) + numField('db-min', 'Minimum a month', d.minMonthly) + '</div></div>'));
       api.body.appendChild(h('<p class="small">Leave a field blank if you don’t know it yet.</p>'));
       const sv = h('<button class="btn block" type="button">Save</button>');
       sv.onclick = () => {
@@ -660,7 +660,7 @@
       const b = api.body;
       b.appendChild(h('<div class="grid2">' + numField('mn-take', 'Take-home until a paycheck is logged', m.takeHomePerWeek) + numField('mn-debt', 'To debt a week', m.plannedDebtPerWeek) + numField('mn-cush', 'Cushion before extra debt', m.cushion) + '</div>'));
       const bills = h('<div class="card"></div>');
-      (m.bills || []).forEach((bl, i) => bills.appendChild(h('<div class="row"><span class="tx"><b>' + U.esc(bl.name) + '</b><small>per ' + (bl.every || 'month') + '</small></span><input class="input" style="width:110px" id="mn-bill-' + i + '" inputmode="decimal" value="' + (bl.amount == null ? '' : bl.amount) + '" placeholder="blank"></div>')));
+      (m.bills || []).forEach((bl, i) => bills.appendChild(h('<div class="row"><span class="tx"><b>' + U.esc(bl.name) + '</b><small>per ' + (bl.every || 'month') + '</small></span><input class="input m-in-110" id="mn-bill-' + i + '" inputmode="decimal" value="' + (bl.amount == null ? '' : bl.amount) + '" placeholder="blank"></div>')));
       b.appendChild(h('<div class="sh"><span class="t">Bills</span></div>')); b.appendChild(bills);
       { const eb = h('<button class="btn ghost block" type="button">Add, rename or remove bills</button>'); eb.onclick = () => { api.close(true); Opus.v3 && Opus.v3.billsSheet(onChange); }; b.appendChild(eb); b.appendChild(h('<p class="small">Blank means unknown; nothing is guessed.</p>')); }
       const sv = h('<button class="btn block" type="button">Save</button>');
@@ -740,10 +740,10 @@
       const kv = (k, v, cls) => card.appendChild(h('<div class="kv ' + (cls || '') + '"><span>' + k + '</span><span class="num">' + v + '</span></div>'));
       const ac = accountsOf(c), tr = transitOf(c), cash = cashOf(c);
       ac.forEach(a => kv(U.esc(a.name || 'Account') + ' <span class="muted">· ' + U.esc((a.carried ? 'last read ' : '') + whenAcct(a)) + '</span>', U.money(a.amount, { cents: true })));
-      ac.filter(a => a.landed).forEach(a => card.appendChild(h('<p class="small" style="margin:-2px 0 6px">' + U.esc(a.name || 'Account') + ' includes ' + U.money(a.landed, { cents: true }) + ' that landed after it was last read' + (a.at ? ' (' + U.esc(whenAcct(a)) + ')' : '') + '.</p>')));
+      ac.filter(a => a.landed).forEach(a => card.appendChild(h('<p class="small m-landnote">' + U.esc(a.name || 'Account') + ' includes ' + U.money(a.landed, { cents: true }) + ' that landed after it was last read' + (a.at ? ' (' + U.esc(whenAcct(a)) + ')' : '') + '.</p>')));
       tr.forEach(x => {
         kv('On its way' + ' <span class="muted">· ' + U.esc((x.from || 'your account') + (x.to ? ' \u2192 ' + x.to : '') + sinceLabel(x, c)) + '</span>', '+ ' + U.money(x.amount, { cents: true }));
-        const r = h('<div class="row" style="justify-content:flex-end;margin:-4px 0 6px"><button class="btn sm quiet" type="button">It landed</button></div>');
+        const r = h('<div class="row m-row-end"><button class="btn sm quiet" type="button">It landed</button></div>');
         r.querySelector('button').onclick = () => markLanded(x, () => { api.close(true); cashSheet(); Opus.refresh && Opus.refresh(); });
         card.appendChild(r);
       });
@@ -756,11 +756,11 @@
       if (c.note) {
         const since = landedOf(c).map(o => U.money(o.t.amount) + ' from ' + (o.t.from || 'your account') + ' landed in ' + (o.t.to || 'your account') + ' ' + whenAt({ at: o.m.at, date: tDay(o.m.at) }) + (o.m.by === 'you' ? ', marked by you' : ''));
         clearedFrom(c).forEach(o => since.push(o.x.name + ' came out' + (o.m.from && o.m.from !== 'elsewhere' ? ' of ' + o.m.from : o.m.from === 'elsewhere' ? ', paid another way' : '') + ' ' + whenAt({ at: o.m.at, date: tDay(o.m.at) })));
-        b.appendChild(h('<div class="g-take"><div class="tag">' + (c.by === 'grok' ? 'Grok’s note' : 'Your note') + '</div><div>' + U.esc(c.note) + '</div>' + (since.length ? '<div style="margin-top:8px;font-size:.9em;opacity:.75">Since then: ' + U.esc(since.join('; ')) + '.</div>' : '') + '</div>'));
+        b.appendChild(h('<div class="g-take"><div class="tag">' + (c.by === 'grok' ? 'Grok’s note' : 'Your note') + '</div><div>' + U.esc(c.note) + '</div>' + (since.length ? '<div class="m-since-note">Since then: ' + U.esc(since.join('; ')) + '.</div>' : '') + '</div>'));
       }
       const past = cashList().reverse().slice(1, 8);
       if (past.length) {
-        b.appendChild(h('<div class="sh" style="margin-top:6px"><span class="t">Earlier</span></div>'));
+        b.appendChild(h('<div class="sh m-mt6"><span class="t">Earlier</span></div>'));
         const pc = h('<div class="card"></div>');
         past.forEach(x => pc.appendChild(h('<div class="kv"><span>' + U.esc(U.DAY_NAMES[U.parseKey(x.date).getDay()].slice(0, 3) + ', ' + U.fmtDateShort(x.date)) + ' <span class="muted">· ' + (x.by === 'grok' ? 'Grok' : 'you') + '</span></span><span class="num">' + U.money(freeOf(x)) + '</span></div>')));
         b.appendChild(pc);
@@ -785,26 +785,26 @@
       const b = api.body;
       b.appendChild(h('<div class="field"><label for="cash-now">Cash you have now</label><input class="input" id="cash-now" inputmode="decimal" placeholder="checking plus cash"></div>'));
       b.appendChild(h('<p class="small">The total in the accounts you spend from. Opus takes away what’s held back below.</p>'));
-      b.appendChild(h('<div class="sh" style="margin-top:4px"><span class="t">Held back before payday</span></div>'));
+      b.appendChild(h('<div class="sh m-mt4"><span class="t">Held back before payday</span></div>'));
       const list = h('<div class="card"></div>'); b.appendChild(list);
-      const out = h('<div class="figure" style="padding-top:2px"><div class="v num">—</div><div class="k">Free cash</div></div>');
+      const out = h('<div class="figure m-fig-tight"><div class="v num">—</div><div class="k">Free cash</div></div>');
       const calcOut = () => { const v = amt(b.querySelector('#cash-now').value); out.querySelector('.v').textContent = v == null ? '—' : U.money(v - U.sum(held.map(x => x.amount))); };
       const draw = () => {
         list.innerHTML = '';
-        if (!held.length) list.appendChild(h('<p class="empty" style="padding:12px 0">Nothing held back. Add bills or anything else due before payday.</p>'));
+        if (!held.length) list.appendChild(h('<p class="empty m-empty-sm">Nothing held back. Add bills or anything else due before payday.</p>'));
         held.forEach((x, i) => {
           const r = h('<div class="kv"><span>' + U.esc(x.name) + (x.due ? ' <span class="muted">· ' + U.esc(dueLabel(x.due)) + '</span>' : '') + '</span><span class="num">' + U.money(x.amount, { cents: true }) + ' <button class="link" type="button" aria-label="Remove ' + U.esc(x.name) + '">✕</button></span></div>');
           r.querySelector('button').onclick = () => { held.splice(i, 1); draw(); calcOut(); };
           list.appendChild(r);
         });
-        const add = h('<div class="row" style="gap:8px"><input class="input" placeholder="What" style="flex:1;min-width:0"><input class="input" inputmode="decimal" placeholder="$" style="width:84px"><button class="btn sm" type="button">Add</button></div>');
+        const add = h('<div class="row m-gap8"><input class="input m-in-flex" placeholder="What"><input class="input m-in-84" inputmode="decimal" placeholder="$"><button class="btn sm" type="button">Add</button></div>');
         add.querySelector('button').onclick = () => { const n = add.children[0].value.trim(), a = amt(add.children[1].value); if (!n || a == null) { ui.toast('Add a name and an amount'); return; } held.push({ name: n, amount: a }); draw(); calcOut(); };
         list.appendChild(add);
         // bills from the plan that aren't listed yet, one tap to add
         const names = held.map(x => x.name.toLowerCase());
         const sug = (M().bills || []).filter(bl => bl.amount != null && !names.includes(bl.name.toLowerCase()));
         if (sug.length) {
-          const chips = h('<div class="chips" style="padding:4px 0 12px"></div>');
+          const chips = h('<div class="chips m-chips-pad"></div>');
           sug.slice(0, 8).forEach(bl => { const ch = h('<button class="chip" type="button">+ ' + U.esc(bl.name) + '</button>'); ch.onclick = () => { held.push({ name: bl.name, amount: bl.amount }); draw(); calcOut(); }; chips.appendChild(ch); });
           list.appendChild(chips);
         }
@@ -850,10 +850,10 @@
       const sf = x.account && short.find(y => y.account === x.account && y.names.includes(x.name));
       const late = x.due && /^\d{4}-\d{2}-\d{2}$/.test(x.due) && x.due < today;
       const sub = [x.due ? dueLabel(x.due) + (late ? ', not out yet' : '') : '', x.account ? 'from ' + x.account : ''].filter(Boolean).join(' · ');
-      const rw = card.appendChild(h('<div class="row"><span class="tag" style="min-width:44px' + (soon ? ';color:var(--warn)' : late ? ';opacity:.55' : '') + '">' + (x.due && /^\d{4}-\d{2}-\d{2}$/.test(x.due) ? U.esc(U.DAY_NAMES[U.parseKey(x.due).getDay()].slice(0, 3)) : '—') + '</span><span class="tx"><b>' + U.esc(x.name || 'Held back') + '</b>' + (sub ? '<small' + (sf ? ' style="color:var(--warn)"' : '') + '>' + U.esc(sub) + (sf ? ' · short' : '') + '</small>' : '') + '</span><span class="num">' + U.money(x.amount, { cents: true }) + '</span></div>'));
+      const rw = card.appendChild(h('<div class="row"><span class="tag m-tag-w44' + (soon ? ' m-warn' : late ? ' m-late' : '') + '">' + (x.due && /^\d{4}-\d{2}-\d{2}$/.test(x.due) ? U.esc(U.DAY_NAMES[U.parseKey(x.due).getDay()].slice(0, 3)) : '—') + '</span><span class="tx"><b>' + U.esc(x.name || 'Held back') + '</b>' + (sub ? '<small' + (sf ? ' class="m-warn"' : '') + '>' + U.esc(sub) + (sf ? ' · short' : '') + '</small>' : '') + '</span><span class="num">' + U.money(x.amount, { cents: true }) + '</span></div>'));
       if (fromReading) { rw.setAttribute('role', 'button'); rw.tabIndex = 0; rw.style.cursor = 'pointer'; rw.onclick = () => paidSheet(x, () => Opus.refresh && Opus.refresh()); }
     });
-    if (src) card.appendChild(h('<div class="row" style="min-height:0;padding:8px 0 10px"><span class="tx"><small>' + U.esc(src) + (fromReading ? ' · tap one that already came out' : '') + '</small></span></div>'));
+    if (src) card.appendChild(h('<div class="row m-row-foot"><span class="tx"><small>' + U.esc(src) + (fromReading ? ' · tap one that already came out' : '') + '</small></span></div>'));
     return sec;
   }
   const days0 = d => U.daysBetween(new Date(), d) === 0;
@@ -926,12 +926,12 @@
     const list = h('<div class="bc-weeks"></div>');
     weeksL.forEach(w => {
       const past = U.key(w.end) < today;
-      list.appendChild(h('<div class="bc-wk' + (past ? ' past' : '') + '"><div class="kv" style="border:0;padding:0"><span>Paycheck ' + U.DAY_NAMES[w.start.getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.start) + '</span><span class="num">' + (w.total ? U.money(w.total) : '<span class="muted">none</span>') + '</span></div>' +
+      list.appendChild(h('<div class="bc-wk' + (past ? ' past' : '') + '"><div class="kv m-kv-plain"><span>Paycheck ' + U.DAY_NAMES[w.start.getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.start) + '</span><span class="num">' + (w.total ? U.money(w.total) : '<span class="muted">none</span>') + '</span></div>' +
         '<div class="bar"><i style="width:' + (w.total / max * 100).toFixed(1) + '%"></i></div>' + (w.items.length ? '<small>' + w.items.map(x => U.esc(x.name)).join(', ') + '</small>' : '') + '</div>'));
     });
     wrap.appendChild(list);
     const undated = (M().bills || []).filter(b => b.amount != null && !b.dueDay);
-    if (undated.length) wrap.appendChild(h('<p class="small" style="margin:10px 0 0">No due day yet: ' + undated.map(b => U.esc(b.name)).join(', ') + '. Grok adds them when it sees them come out.</p>'));
+    if (undated.length) wrap.appendChild(h('<p class="small m-mt10">No due day yet: ' + undated.map(b => U.esc(b.name)).join(', ') + '. Grok adds them when it sees them come out.</p>'));
     return wrap;
   }
   function subsSheet(subs) {
@@ -953,7 +953,7 @@
     const subs = bills.filter(b => b.sub && b.amount != null);
     if (subs.length) {
       const t = U.sum(subs.map(perMonth));
-      const r = h('<div class="card" style="margin-top:10px"><div class="row tap"><span class="tx"><b>Subscriptions</b><small>' + subs.length + ' of them · ' + U.money(t * 12) + ' a year</small></span><span class="num">' + U.money(t, { cents: true }) + '<span class="muted"> /mo</span></span></div></div>');
+      const r = h('<div class="card m-mt10"><div class="row tap"><span class="tx"><b>Subscriptions</b><small>' + subs.length + ' of them · ' + U.money(t * 12) + ' a year</small></span><span class="num">' + U.money(t, { cents: true }) + '<span class="muted"> /mo</span></span></div></div>');
       r.querySelector('.row').onclick = () => subsSheet(subs);
       sec.appendChild(r);
     }
@@ -973,31 +973,31 @@
       const card = h('<div class="card"></div>');
       order.forEach(g => {
         const items = groups.get(g), tot = U.sum(items.map(x => x.amount));
-        card.appendChild(h('<div class="wg"><div class="kv" style="border:0;padding:0"><span' + (g === 'Not sorted yet' ? ' style="color:var(--warn)"' : '') + '>' + U.esc(g) + '</span><span class="num">' + U.money(tot, { cents: true }) + '</span></div><div class="bar"><i style="width:' + (spent ? tot / spent * 100 : 0).toFixed(1) + '%"></i></div></div>'));
+        card.appendChild(h('<div class="wg"><div class="kv m-kv-plain"><span class="' + (g === 'Not sorted yet' ? 'm-warn' : '') + '">' + U.esc(g) + '</span><span class="num">' + U.money(tot, { cents: true }) + '</span></div><div class="bar"><i style="width:' + (spent ? tot / spent * 100 : 0).toFixed(1) + '%"></i></div></div>'));
         items.forEach(x => {
           const one = isOneOff(we, x);
-          const r = h('<div class="row tap wg-i"><span class="tx"><b>' + U.esc(x.cat) + '</b>' + (one ? '<small style="color:var(--gold-2)">one-off</small>' : '') + '</span><span class="num">' + U.money(x.amount, { cents: true }) + '</span></div>');
+          const r = h('<div class="row tap wg-i"><span class="tx"><b>' + U.esc(x.cat) + '</b>' + (one ? '<small class="m-gold2">one-off</small>' : '') + '</span><span class="num">' + U.money(x.amount, { cents: true }) + '</span></div>');
           r.onclick = () => itemSheet(we, x, () => api.rerender());
           card.appendChild(r);
           const rc = rOf(x);
-          if (rc) { const l = h('<button type="button" class="row tap wg-i rc-under"><span class="tx"><small></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); l.querySelector('small').textContent = 'Receipt · ' + rc.items.slice(0, 3).map(i => i.name).join(', ') + (rc.items.length > 3 ? ' and ' + (rc.items.length - 3) + ' more' : ''); l.onclick = () => R.open(rc.id, () => api.rerender()); card.appendChild(l); }
+          if (rc) { const l = h('<button type="button" class="row tap wg-i rc-under"><span class="tx"><small></small></span>' + ui.icon('chev', 'chev ico') + '</button>'); l.querySelector('small').textContent = 'Receipt · ' + rc.items.slice(0, 3).map(i => i.name).join(', ') + (rc.items.length > 3 ? ' and ' + (rc.items.length - 3) + ' more' : ''); l.onclick = () => R.open(rc.id, () => api.rerender()); card.appendChild(l); }
         });
       });
       if (!spentOf(w).length) card.appendChild(h('<p class="empty">No spending logged this week.</p>'));
       const un = R ? R.unmatchedIn(we) : [];
       if (un.length) {
-        card.appendChild(h('<div class="wg"><div class="kv" style="border:0;padding:0"><span>Receipts not in the bank log yet</span><span class="num">' + U.money(U.sum(un.map(R.fromAccounts)), { cents: true }) + '</span></div></div>'));
+        card.appendChild(h('<div class="wg"><div class="kv m-kv-plain"><span>Receipts not in the bank log yet</span><span class="num">' + U.money(U.sum(un.map(R.fromAccounts)), { cents: true }) + '</span></div></div>'));
         un.forEach(rc => { const l = h('<button type="button" class="row tap wg-i"><span class="tx"><b></b><small></small></span><span class="num"></span></button>'); l.querySelector('b').textContent = rc.store; l.querySelector('small').textContent = U.fmtDateShort(rc.date) + ' · ' + rc.items.length + ' items'; l.querySelector('.num').textContent = U.money(R.fromAccounts(rc), { cents: true }); l.onclick = () => R.open(rc.id, () => api.rerender()); card.appendChild(l); });
       }
     movedCard(w, card);
       b.appendChild(card);
-      const more = h('<div class="card" style="margin-top:12px"></div>');
+      const more = h('<div class="card m-mt12"></div>');
       const kv = (k, v) => more.appendChild(h('<div class="kv"><span>' + k + '</span><span class="num">' + v + '</span></div>'));
       if (w.paycheck != null) kv('Paycheck', U.money(w.paycheck, { cents: true }));
       (w.bills || []).forEach(x => kv('Bill · ' + U.esc(x.name), U.money(x.amount, { cents: true })));
       (w.debtPayments || []).forEach(x => kv('To debt · ' + U.esc(x.name), U.money(x.amount, { cents: true })));
       if (more.children.length) b.appendChild(more);
-      (w.notes || []).forEach(t => b.appendChild(h('<div class="g-take" style="margin-top:10px"><div class="tag">' + (w.by === 'grok' || w.source === 'grok' ? 'Grok’s note' : 'Note') + '</div><div>' + U.esc(t) + '</div></div>')));
+      (w.notes || []).forEach(t => b.appendChild(h('<div class="g-take m-mt10"><div class="tag">' + (w.by === 'grok' || w.source === 'grok' ? 'Grok’s note' : 'Note') + '</div><div>' + U.esc(t) + '</div></div>')));
     } });
   }
   function itemSheet(we, x, done) {
@@ -1009,7 +1009,7 @@
       b.appendChild(chips);
       b.appendChild(h('<p class="small">Sorting a store sorts it in every week, and Grok sees it.</p>'));
       const one = isOneOff(we, x);
-      const t = h('<button class="btn ' + (one ? '' : 'quiet ') + 'block" type="button" style="margin-top:6px">' + (one ? 'Count it as everyday again' : 'Mark as one-off') + '</button>');
+      const t = h('<button class="btn ' + (one ? '' : 'quiet ') + 'block m-mt6" type="button">' + (one ? 'Count it as everyday again' : 'Mark as one-off') + '</button>');
       t.onclick = () => { setOneOff(we, x, !one); api.close(); ui.toast(one ? 'Counted as everyday' : 'Left out of your average week'); done && done(); };
       b.appendChild(t);
       b.appendChild(h('<p class="small">A one-off stays in the week’s total but is left out of your average week.</p>'));
@@ -1018,7 +1018,7 @@
 
   /* ---------- credit: scores and what drives them (money.credit, from Grok's reads of the owner's credit report) ---------- */
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-  const toneOf = r => !r ? '' : /needs work|fair|poor|bad/i.test(r) ? 'var(--warn)' : /excellent|good/i.test(r) ? 'var(--good)' : '';
+  const toneCls = r => !r ? '' : /needs work|fair|poor|bad/i.test(r) ? 'm-warn' : /excellent|good/i.test(r) ? 'm-good' : '';
   const ymd = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? U.parseKey(v) : null;
   const dateY = v => { const d = ymd(v); return !d ? '—' : U.fmtDateShort(v) + (d.getFullYear() !== new Date().getFullYear() ? ', ' + d.getFullYear() : ''); };
   // when an installment loan's last payment falls: opened + term
@@ -1042,7 +1042,7 @@
     if (ymd(d.opened)) f.push(['Opened', dateY(d.opened)]);
     const e = endsOf(d); if (e) f.push(['Last payment due', 'around ' + monthYear(e)]);
     if (ymd(d.lastPayment)) f.push(['Last paid', dateY(d.lastPayment)]);
-    if (d.onTime != null) f.push(['Payment history', d.onTime === true ? '<span style="color:var(--good)">All on time</span>' : d.onTime === false ? '<span style="color:var(--warn)">Some late</span>' : U.esc(String(d.onTime))]);
+    if (d.onTime != null) f.push(['Payment history', d.onTime === true ? '<span class="m-good">All on time</span>' : d.onTime === false ? '<span class="m-warn">Some late</span>' : U.esc(String(d.onTime))]);
     if (Array.isArray(d.loans) && d.loans.length) {
       const nums = d.loans.map(x => typeof x === 'number' ? x : x && x.balance).filter(x => typeof x === 'number');
       f.push([d.loans.length + ' loans', nums.map(x => U.money(x)).join(' · ')]);
@@ -1061,10 +1061,10 @@
     const sec = h('<div class="sec"><div class="sh"><span class="r">' + U.roman(n) + '</span><span class="t">Credit</span><span class="c">' + (ymd(cr.asOf) ? 'as of ' + U.fmtDateShort(cr.asOf) : '') + '</span></div></div>');
     const card = h('<div class="card pad"></div>');
     if (scores.length) {
-      const g = h('<div class="grid2" style="gap:8px"></div>');
+      const g = h('<div class="grid2 m-gap8"></div>');
       scores.slice(0, 4).forEach(x => {
-        const ch = typeof x.change === 'number' && x.change ? '<span style="color:' + (x.change > 0 ? 'var(--good)' : 'var(--warn)') + '">' + (x.change > 0 ? '▲ ' : '▼ ') + Math.abs(x.change) + '</span>' : null;
-        g.appendChild(h('<div class="figure"><div class="v num">' + x.score + '</div><div class="k">' + U.esc(x.bureau || 'Score') + '</div><div class="sub">' + [ch, x.band ? '<span style="color:' + (toneOf(x.band) || 'var(--dim)') + '">' + U.esc(x.band) + '</span>' : null].filter(Boolean).join(' · ') + '</div></div>'));
+        const ch = typeof x.change === 'number' && x.change ? '<span class="' + (x.change > 0 ? 'm-good' : 'm-warn') + '">' + (x.change > 0 ? '▲ ' : '▼ ') + Math.abs(x.change) + '</span>' : null;
+        g.appendChild(h('<div class="figure"><div class="v num">' + x.score + '</div><div class="k">' + U.esc(x.bureau || 'Score') + '</div><div class="sub">' + [ch, x.band ? '<span class="' + (toneCls(x.band) || 'm-dim') + '">' + U.esc(x.band) + '</span>' : null].filter(Boolean).join(' · ') + '</div></div>'));
       });
       card.appendChild(g);
       // score history, once there is more than one read
@@ -1072,26 +1072,26 @@
       const b0 = scores[0].bureau, pts = hist.map(x => ({ date: x.date, v: x.scores[b0] })).filter(x => typeof x.v === 'number');
       if (pts.length > 1) {
         const d = pts[pts.length - 1].v - pts[0].v;
-        const row = h('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 2px"><span class="small">' + U.esc(b0) + ' ' + (d === 0 ? 'unchanged' : (d > 0 ? 'up ' : 'down ') + Math.abs(d)) + ' since ' + U.fmtDateShort(pts[0].date) + '</span><span class="spk">' + ui.spark(pts.slice(-20), { w: 110, h: 30 }) + '</span></div>');
+        const row = h('<div class="m-score-row"><span class="small">' + U.esc(b0) + ' ' + (d === 0 ? 'unchanged' : (d > 0 ? 'up ' : 'down ') + Math.abs(d)) + ' since ' + U.fmtDateShort(pts[0].date) + '</span><span class="spk">' + ui.spark(pts.slice(-20), { w: 110, h: 30 }) + '</span></div>');
         card.appendChild(row);
       }
     }
     const list = h('<div></div>');
     factors.forEach(x => {
-      const sub = [x.rating ? '<span style="color:' + (toneOf(x.rating) || 'var(--dim)') + '">' + U.esc(x.rating) + '</span>' : null, x.impact ? U.esc(x.impact) + ' impact' : null, x.note ? U.esc(x.note) : null].filter(Boolean).join(' · ');
+      const sub = [x.rating ? '<span class="' + (toneCls(x.rating) || 'm-dim') + '">' + U.esc(x.rating) + '</span>' : null, x.impact ? U.esc(x.impact) + ' impact' : null, x.note ? U.esc(x.note) : null].filter(Boolean).join(' · ');
       const isInq = /inquir/i.test(x.name) && inq.length;
-      const r = h('<div class="row' + (isInq ? ' tap' : '') + '"><span class="tx"><b>' + U.esc(x.name) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="num" style="font-weight:600">' + U.esc(x.value == null ? '—' : String(x.value)) + '</span></div>');
+      const r = h('<div class="row' + (isInq ? ' tap' : '') + '"><span class="tx"><b>' + U.esc(x.name) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="num m-num-b">' + U.esc(x.value == null ? '—' : String(x.value)) + '</span></div>');
       if (isInq) r.onclick = () => inquiries(inq);
       list.appendChild(r);
     });
-    if (inq.length && !factors.some(x => /inquir/i.test(x.name))) { const r = h('<div class="row tap"><span class="tx"><b>Hard inquiries</b></span><span class="num" style="font-weight:600">' + inq.length + '</span></div>'); r.onclick = () => inquiries(inq); list.appendChild(r); }
-    if (typeof cr.netWorth === 'number') list.appendChild(h('<div class="row"><span class="tx"><b>Net worth</b><small>the credit report’s estimate</small></span><span class="num" style="font-weight:600">' + (cr.netWorth < 0 ? '−' : '') + U.money(Math.abs(cr.netWorth)) + '</span></div>'));
+    if (inq.length && !factors.some(x => /inquir/i.test(x.name))) { const r = h('<div class="row tap"><span class="tx"><b>Hard inquiries</b></span><span class="num m-num-b">' + inq.length + '</span></div>'); r.onclick = () => inquiries(inq); list.appendChild(r); }
+    if (typeof cr.netWorth === 'number') list.appendChild(h('<div class="row"><span class="tx"><b>Net worth</b><small>the credit report’s estimate</small></span><span class="num m-num-b">' + (cr.netWorth < 0 ? '−' : '') + U.money(Math.abs(cr.netWorth)) + '</span></div>'));
     if (cards.length) {
-      list.appendChild(h('<div class="row" style="min-height:0;padding:12px 0 4px"><span class="tx"><small>Open cards not in your debts</small></span></div>'));
+      list.appendChild(h('<div class="row m-row-subhead"><span class="tx"><small>Open cards not in your debts</small></span></div>'));
       cards.forEach(x => list.appendChild(h('<div class="row"><span class="tx"><b>' + U.esc(x.name) + '</b><small>' + [x.limit != null ? U.money(x.limit) + ' limit' : null, x.limit > 0 && x.balance != null ? Math.round(x.balance / x.limit * 100) + '% used' : null].filter(Boolean).join(' · ') + '</small></span><span class="num">' + (x.balance == null ? '—' : U.money(x.balance)) + '</span></div>')));
     }
     if (list.children.length) { list.style.marginTop = scores.length ? '8px' : '0'; card.appendChild(list); }
-    if (cr.source) { const p = h('<p class="small" style="margin-top:10px"></p>'); p.textContent = 'From ' + cr.source + '. Grok updates this when you share a new report.'; card.appendChild(p); }
+    if (cr.source) { const p = h('<p class="small m-mt10"></p>'); p.textContent = 'From ' + cr.source + '. Grok updates this when you share a new report.'; card.appendChild(p); }
     sec.appendChild(card);
     return sec;
   }
@@ -1110,7 +1110,7 @@
   /* ---------- the tab ---------- */
   function render(v) {
     const c = calc(), m = M();
-    v.appendChild(h('<div class="top"><div><div class="eyebrow">Week ending ' + U.DAY_NAMES[weekEnding().getDay()].slice(0, 3) + ', ' + U.fmtDateShort(weekEnding()) + '</div><div class="title">Money</div></div></div>'));
+    v.appendChild(ui.tabHeader({ eyebrow: 'Week ending ' + U.DAY_NAMES[weekEnding().getDay()].slice(0, 3) + ', ' + U.fmtDateShort(weekEnding()), title: 'Money' }));
     v.appendChild(cashHero());
     v.appendChild(beforePayday());
 
@@ -1118,13 +1118,13 @@
     const total = U.sum(CD().map(d => d.balance).filter(x => x != null)), dh = debtHistory();
     if (total > 0) {
       const top = h('<div class="card pad debt-top"><div><div class="k">Total debt known</div><div class="v num">' + U.money(total) + '</div>' +
-        (dh.length > 1 && dh[0].v > total ? '<div class="small" style="color:var(--good)">' + U.money(dh[0].v - total) + ' paid down since ' + U.fmtDateShort(dh[0].date) + '</div>' : '<div class="small">Each balance update is saved</div>') + '</div>' +
+        (dh.length > 1 && dh[0].v > total ? '<div class="small m-good">' + U.money(dh[0].v - total) + ' paid down since ' + U.fmtDateShort(dh[0].date) + '</div>' : '<div class="small">Each balance update is saved</div>') + '</div>' +
         (dh.length > 1 ? '<div class="spk">' + ui.spark(dh.slice(-20), { w: 110, h: 34 }) + '</div>' : '') + '</div>');
       ds.appendChild(top);
     }
     ds.appendChild(debtCard(() => Opus.refresh())); v.appendChild(ds);
     if (m.notes) {
-      const nt = h('<details class="fold"><summary class="link" style="padding:0 4px">Your money rules</summary><p class="small" style="padding:6px 4px 0"></p></details>');
+      const nt = h('<details class="fold"><summary class="link m-fold-sum">Your money rules</summary><p class="small m-fold-note"></p></details>');
       nt.querySelector('p').textContent = m.notes; v.appendChild(nt);
     }
 
@@ -1145,10 +1145,10 @@
     if (!ws.length) hs.querySelector('.card').appendChild(h('<p class="empty">Each weekly check-in adds a week here.</p>'));
     else {
       const pts = weeks().map(w => ({ date: w.weekEnding, v: weekSpent(w) }));
-      if (pts.length > 1) { const box = h('<div style="padding:12px 0 4px"></div>'); box.appendChild(ui.chart(pts, { h: 90, fmt: x => U.money(x) })); hs.querySelector('.card').appendChild(box); }
+      if (pts.length > 1) { const box = h('<div class="m-chart-pad"></div>'); box.appendChild(ui.chart(pts, { h: 90, fmt: x => U.money(x) })); hs.querySelector('.card').appendChild(box); }
       ws.forEach(w => {
         const one = weekSpent(w) - weekEveryday(w), unsorted = spentOf(w).filter(x => !groupOf(x.cat)).length;
-        const r = h('<div class="row tap"><span class="tx"><b>Week ending ' + U.fmtDateShort(w.weekEnding) + '</b><small>' + [w.paycheck != null ? 'Pay ' + U.money(w.paycheck, { cents: true }) : null, one > .005 ? 'incl. ' + U.money(one) + ' one-off' : null, unsorted ? '<span style="color:var(--warn)">' + unsorted + ' to sort</span>' : null, w.by === 'grok' || w.source === 'grok' ? 'from Grok' : 'by hand'].filter(Boolean).join(' · ') + '</small></span><span class="num">' + U.money(weekSpent(w), { cents: true }) + '</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>');
+        const r = h('<div class="row tap"><span class="tx"><b>Week ending ' + U.fmtDateShort(w.weekEnding) + '</b><small>' + [w.paycheck != null ? 'Pay ' + U.money(w.paycheck, { cents: true }) : null, one > .005 ? 'incl. ' + U.money(one) + ' one-off' : null, unsorted ? '<span class="m-warn">' + unsorted + ' to sort</span>' : null, w.by === 'grok' || w.source === 'grok' ? 'from Grok' : 'by hand'].filter(Boolean).join(' · ') + '</small></span><span class="num">' + U.money(weekSpent(w), { cents: true }) + '</span>' + ui.icon('chev', 'chev ico') + '</div>');
         r.onclick = () => weekSheet(w.weekEnding);
         hs.querySelector('.card').appendChild(r);
       });
@@ -1157,7 +1157,7 @@
 
     const cs = creditSec(6); if (cs) v.appendChild(cs);
 
-    v.appendChild(h('<p class="small" style="text-align:center;padding:0 12px">Everything you enter here is saved for Grok to read.</p>'));
+    v.appendChild(h('<p class="small m-foot-note">Everything you enter here is saved for Grok to read.</p>'));
   }
 
   Opus.money = { thisWeek, importBox, checkIn, calc, debtFree, debtHistory, parseWeek, saveWeek, grokPrompt, TEMPLATE, latestCash, freeOf, updateCash, nextPayday };

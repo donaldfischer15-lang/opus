@@ -281,7 +281,48 @@
     });
   }
 
-  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake };
+  /* ---------- unified tab header: title + eyebrow on the left, optional actions + Settings gear on the right ---------- */
+  function tabHeader(opts) {
+    opts = opts || {};
+    const top = h('<div class="top"><div class="top-hd">' +
+      (opts.eyebrow ? '<div class="eyebrow">' + U.esc(opts.eyebrow) + '</div>' : '') +
+      '<div class="title">' + U.esc(opts.title || '') + '</div></div><div class="top-acts"></div></div>');
+    const acts = top.querySelector('.top-acts');
+    (opts.actions || []).forEach(el => { if (el) acts.appendChild(el); });
+    const gear = h('<button class="icon-btn" type="button" aria-label="Settings">' + icon('gear') + '</button>');
+    gear.onclick = () => Opus.openSettings && Opus.openSettings();
+    acts.appendChild(gear);
+    return top;
+  }
+
+  /* ---------- shared sync/save status line ---------- */
+  function savedLine(opts) {
+    opts = opts || {};
+    const to = opts.to || 'Grok';
+    const doneText = opts.doneText || ('Saved for ' + to + '. Nothing to copy.');
+    const offText = opts.offText || ('Saved on this phone. Turn on Sync in Settings so ' + to + ' sees your updates.');
+    const el = h('<div class="saved-line" role="status"><i></i><span></span></div>');
+    const S = Opus.sync, on = S && S.cfg && S.cfg() && S.cfg().token;
+    const draw = () => {
+      let t, tone = '';
+      if (!on) { t = offText; tone = 'warn'; }
+      else {
+        const st = S.status();
+        if (st === 'syncing' || st === 'pending') { t = 'Saved · sending to ' + to + '…'; tone = 'busy'; }
+        else if (st === 'offline') { t = 'Saved on this phone · goes to ' + to + ' when you’re back online'; tone = 'warn'; }
+        else if (st === 'blocked' || st === 'problem') { t = 'Saved on this phone · sync needs a look in Settings'; tone = 'warn'; }
+        else if (S.dirty()) { t = 'Saved · sending to ' + to + '…'; tone = 'busy'; }
+        else t = doneText;
+      }
+      el.className = 'saved-line' + (tone ? ' ' + tone : '');
+      el.querySelector('span').textContent = t;
+    };
+    draw();
+    if (on) { S.on(() => { if (el.isConnected) draw(); }); setTimeout(() => { if (el.isConnected) draw(); }, 6500); }
+    return el;
+  }
+
+  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, tabHeader, savedLine, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake };
 
   /* ---------- rest timer ---------- */
   const R = {

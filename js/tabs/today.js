@@ -62,12 +62,15 @@
 
   function render(v) {
     const d = new Date(), p = Plan.p, items = Plan.itemsFor(d);
-    const dateLine = U.DAY_NAMES[d.getDay()].toUpperCase() + ' · ' + U.roman(d.getDate()) + ' ' + U.MONTHS[d.getMonth()].toUpperCase();
-
-    const top = h('<div class="top"><span style="width:40px"></span><div class="eyebrow">' + dateLine + '</div><div class="top-acts">' + '<button class="icon-btn" type="button" aria-label="Settings">' + ui.icon('gear') + '</button></div></div>');
-    top.querySelector('button[aria-label="Settings"]').onclick = () => Opus.openSettings();
-    if (Opus.memory && Opus.memory.button) top.querySelector('.top-acts').prepend(Opus.memory.button());
-    if (Opus.daysOff) Opus.daysOff.topButton(top, d);
+    const dateLine = U.DAY_NAMES[d.getDay()] + ' · ' + U.roman(d.getDate()) + ' ' + U.MONTHS[d.getMonth()];
+    const top = ui.tabHeader({
+      eyebrow: dateLine,
+      title: 'Today',
+      actions: [
+        Opus.daysOff && Opus.daysOff.button ? Opus.daysOff.button(d) : null,
+        Opus.memory && Opus.memory.button ? Opus.memory.button() : null
+      ]
+    });
     v.appendChild(top);
     const sw = Opus.sync && Opus.sync.noticeEl && Opus.sync.noticeEl(); if (sw) v.appendChild(sw);
 
@@ -280,11 +283,21 @@
     opts = opts || {};
     const wr = ((Plan.p.mind || {}).writing) || {}; const need = opts.free ? 1 : (wr.sentences || 5); // free: an answer with no sentence goal (Growth's Recall)
     const kind = opts.kind || '';
-    const prompts = opts.prompt ? [opts.prompt] : (Opus.growth && Opus.growth.prompts().length ? Opus.growth.prompts() : (wr.prompts || []));
     const dayNum = Math.floor(U.parseKey(U.key()).getTime() / 864e5);
-    let pi = prompts.length ? dayNum % prompts.length : 0;
+    const prRes = Opus.growth && Opus.growth.resolvePrompts
+      ? Opus.growth.resolvePrompts({
+          explicitPrompt: opts.prompt,
+          planPrompts: wr.prompts || [],
+          growthPrompts: Opus.growth.prompts(),
+          growthTodayPrompt: Opus.growth.todayPrompt(),
+          growthUnit: Opus.growth.promptUnit ? Opus.growth.promptUnit() : null,
+          courseCurrent: Opus.growth.currentUnit ? Opus.growth.currentUnit() : null,
+          dayNum
+        })
+      : { prompts: opts.prompt ? [opts.prompt] : (wr.prompts || []), index: (wr.prompts || []).length ? dayNum % wr.prompts.length : 0 };
+    const prompts = prRes.prompts;
+    let pi = prRes.index;
     const today = opts.date || U.key(); // Growth can reopen an earlier day's piece to edit it in place
-    if (!opts.prompt && Opus.growth && Opus.growth.todayPrompt()) pi = 0; // Cassius set today's prompt: it comes first
     const ref = opts.unit || opts.on || ''; // a course unit's piece or a reply is filed on that unit or note, one a day each
     const same = w => w.date === today && (w.kind || '') === kind && (w.unit || w.on || '') === ref;
     const existing = (Store.data.writing || []).find(same);
@@ -308,9 +321,10 @@
         ta.addEventListener('input', upd); upd();
         save.onclick = () => {
           const text = ta.value.trim(); if (!text) { api.close(); return; }
-          const entry = { date: today, text, words: text.split(/\s+/).length, sentences: countSentences(text), prompt: prompts[pi] || '' };
+          const entry = { id: (existing && existing.id) || opts.id || U.uid(), date: today, text, words: text.split(/\s+/).length, sentences: countSentences(text), prompt: prompts[pi] || '' };
           if (kind) entry.kind = kind;
           if (opts.unit) entry.unit = opts.unit; else if (opts.on) entry.on = opts.on;
+          if (opts.lessonId || (existing && existing.lessonId)) entry.lessonId = opts.lessonId || existing.lessonId;
           Store.data.writing = (Store.data.writing || []).filter(w => !same(w)).concat([entry]);
           if (!opts.free && entry.sentences >= need && Plan.kindId('writing')) Plan.setChecked(new Date(), Plan.kindId('writing'), true);
           Store.save(); api.close(); ui.toast(opts.free ? (opts.saved || 'Saved') : entry.sentences >= need ? 'Saved. Writing is done for today.' : 'Saved. ' + (need - entry.sentences) + ' more sentences to finish.'); after && after();

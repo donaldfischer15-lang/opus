@@ -60,7 +60,7 @@
 
   function render(v) {
     const d = new Date();
-    v.appendChild(h('<div class="top"><div><div class="eyebrow">' + U.DAY_NAMES[d.getDay()] + '</div><div class="title">Home</div></div></div>'));
+    v.appendChild(ui.tabHeader({ eyebrow: U.DAY_NAMES[d.getDay()], title: 'Home' }));
 
     const due = Plan.homeDue(d).sort((a, b) => (U.mins(a.time) ?? 2000) - (U.mins(b.time) ?? 2000));
     const now = h('<div class="sec"><div class="sh"><span class="r">I</span><span class="t">Today</span><span class="c num"></span></div><div class="card"></div></div>');

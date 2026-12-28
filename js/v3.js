@@ -375,7 +375,7 @@
     const g0 = tabs.growth.render;
     tabs.growth.render = function (v, o) {
       if (growthPaused() && !peek) {
-        try { v.appendChild(h('<div class="top"><span style="width:40px"></span><div class="eyebrow">GROWTH</div><span style="width:40px"></span></div>')); v.appendChild(pauseCard()); return; }
+        try { v.appendChild(ui.tabHeader({ eyebrow: 'Paused', title: 'Growth' })); v.appendChild(pauseCard()); return; }
         catch (e) { console.warn('opus: 1.46 growth', e); }
       }
       // Restart guard: never flash the pre-restart sitting (e.g. Nov 30 Debate) before Cassius posts a fresh page
@@ -383,7 +383,7 @@
       const ld = (Store.data.growth && Store.data.growth.lesson && Store.data.growth.lesson.date) || '';
       if (rs && (!ld || ld < rs) && !peek) {
         try {
-          v.appendChild(h('<div class="top"><div><div class="eyebrow">RESTARTING</div><div class="title">Growth</div></div></div>'));
+          v.appendChild(ui.tabHeader({ eyebrow: 'Restarting', title: 'Growth' }));
           const card = h('<div class="card pad v3-pause"><div class="tag">Starting from the beginning · ' + esc(day3(U.parseKey(rs))) + '</div><div class="v3-h">Cassius is preparing your first sitting.</div><p class="v3-p">Your earlier writing stays saved in history. Nothing from before the pause is owed.</p><button class="link v3-peek" type="button">Look at earlier work</button></div>');
           card.querySelector('.v3-peek').onclick = () => { peek = true; Opus.refresh(); };
           v.appendChild(card);

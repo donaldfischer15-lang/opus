@@ -74,13 +74,16 @@
   }
 
   /* ---------- Today: the button in the corner, and a line when today is off ---------- */
-  function topButton(top, d) {
-    const spacer = top.firstElementChild;
-    if (!spacer || spacer.tagName !== 'SPAN') return;
+  function button(d) {
     const off = isOff(d);
     const btn = h('<button class="icon-btn do-btn' + (off ? ' on' : '') + '" type="button" aria-label="Days off">' + ui.icon('off') + '</button>');
     btn.onclick = sheet;
-    spacer.replaceWith(btn);
+    return btn;
+  }
+  function topButton(top, d) {
+    const spacer = top.firstElementChild;
+    if (!spacer || spacer.tagName !== 'SPAN') return;
+    spacer.replaceWith(button(d));
   }
   function todayLine(v, d) {
     const ask = holidayAsk(d);
@@ -116,5 +119,5 @@
       n.days.length + ' day' + (n.days.length > 1 ? 's' : '') + ' off (' + names + ') take about ' + U.money(n.per * n.days.length) + ' off' + (n.set ? '.' : ', split evenly across your workdays.') + '</div></div>');
   }
 
-  Opus.daysOff = { isOff, set, list, sheet, topButton, todayLine, nextCheck, checkLine, holidayAsk };
+  Opus.daysOff = { isOff, set, list, sheet, button, topButton, todayLine, nextCheck, checkLine, holidayAsk };
 })();

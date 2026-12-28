@@ -4,7 +4,7 @@
   'use strict';
   const Opus = window.Opus, U = Opus.util, Plan = Opus.plan, Store = Opus.store, ui = Opus.ui, h = ui.h, V = Opus.v2;
   const esc = U.esc;
-  const hm = m => { m = Math.round(m); const hh = Math.floor(m / 60), mm = m % 60; return mm ? hh + 'h ' + mm + 'm' : hh + 'h'; };
+  const hm = m => { m = Math.round(m); const hh = Math.floor(m / 60), mm = m % 60; return mm ? hh + 'h ' + U.pad(mm) + 'm' : hh + 'h'; };
 
   /* ---------- a dated change to one session: plan.training.adjust["YYYY-MM-DD"] = { by, why, sets: { "<exercise id>": -1 }, note } ---------- */
   const off = () => (Store.data.adjustOff = Store.data.adjustOff || {});
