@@ -847,7 +847,7 @@ button.row { width: 100%; background: none; border: 0; border-top: 1px solid var
 .g-ntext { margin-top: 6px; font-size: 18px; }
 .g-ntext p:last-child { margin-bottom: 0; }
 .g-note2.story { border-left: 2px solid var(--bronze); }
-.g-note2.story .tag { color: var(--bronze); }
+.g-note2.story .tag { color: var(--gold); }
 
 /* the Season */
 .g-sq { font-size: 22px; font-style: italic; text-align: center; padding: 2px 6px 0; text-wrap: balance; }
