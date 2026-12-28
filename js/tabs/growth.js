@@ -154,6 +154,13 @@
     const minD = opts && typeof opts.minDate === 'string' && isDate(opts.minDate) ? opts.minDate : '';
     return q ? list.filter(w => (w.kind || '') === kind && w.prompt === q && (!minD || w.date >= minD)).sort((a, b) => b.date.localeCompare(a.date))[0] || null : null;
   }
+  function answerForLesson(l) {
+    if (!l) return null;
+    const mMind = (Plan.p && Plan.p.mind) || {}, rsD = typeof mMind.restart === 'string' && isDate(mMind.restart) ? mMind.restart : '';
+    const minDate = [isDate(l.date) ? l.date : '', rsD].filter(Boolean).sort().pop() || '';
+    const opts = Object.assign(l.id ? { lessonId: l.id } : {}, minDate ? { minDate } : {});
+    return answerTo(kindFor(l), l.question, opts);
+  }
 
   /* ---------- notes from Cassius: each can be "on" something ("writing:ID", "lesson:DATE", "glimpse:ID", "book:ID", "seal:DATE" ...) ---------- */
   const notes = () => arr((G() || {}).notes).filter(n => n && n.text && isDate(n.date));
@@ -251,7 +258,7 @@
   /* what Listen reads for a sitting: the title, the letter, what to take with you, and the question */
   const listenTo = l => ({ who: 'Cassius', title: l.title || 'The sitting', pieces: [l.title, l.body, l.takeaway ? 'Take with you. ' + l.takeaway : null, asks(l) ? 'Cassius asks. ' + l.question : null] });
   function lessonSheet(l, after) {
-    const kind = kindFor(l), ans = answerTo(kind, l.question, l && l.id ? { lessonId: l.id } : null);
+    const kind = kindFor(l), ans = answerForLesson(l);
     ui.sheet({
       title: l.title || 'The sitting', kicker: [l.form || 'The sitting', ago(l.date) === 'today' ? null : ago(l.date), readMins(l) + ' min'].filter(Boolean).join(' · '), foot: true,
       render(api) {
@@ -359,10 +366,7 @@
       const sl = sealCard(g); if (sl) s.appendChild(sl);
       return s;
     }
-    const mMind = (Plan.p && Plan.p.mind) || {}, rsD = typeof mMind.restart === 'string' && isDate(mMind.restart) ? mMind.restart : '';
-    const minDate = [isDate(l.date) ? l.date : '', rsD].filter(Boolean).sort().pop() || '';
-    const ansOpts = Object.assign(l && l.id ? { lessonId: l.id } : {}, minDate ? { minDate } : {});
-    const kind = kindFor(l), ask = asks(l), ans = ask ? answerTo(kind, l.question, ansOpts) : null, old = l.date !== today();
+    const kind = kindFor(l), ask = asks(l), ans = ask ? answerForLesson(l) : null, old = l.date !== today();
     const u = unitById(g, l.unit);
     const n = noteFor('lesson:' + l.date) || (ans && noteOnWriting(ans));
     const st = courseState(g);
@@ -448,7 +452,7 @@
         const r = h('<div class="row tap"><span class="tx"><b></b><span class="g-tk"></span><small></small></span>' + ui.icon('chev', 'chev ico') + '</div>');
         set(r, 'b', l.title || 'A sitting');
         if (l.takeaway) set(r, '.g-tk', l.takeaway); else r.querySelector('.g-tk').remove();
-        set(r, 'small', [U.fmtDateShort(l.date), l.form || l.subject].filter(Boolean).join(' · ') + (answerTo(kindFor(l), l.question) ? ' · answered' : ''));
+        set(r, 'small', [U.fmtDateShort(l.date), l.form || l.subject].filter(Boolean).join(' · ') + (answerForLesson(l) ? ' · answered' : ''));
         r.onclick = () => lessonSheet(l); card.appendChild(r);
       });
       api.body.appendChild(card);
@@ -643,7 +647,7 @@
         if (u.covered) b.appendChild(h('<div class="g-prose g-cov">' + prose(u.covered) + '</div>'));
         if (sits.length) {
           const card = h('<div class="card" style="margin-top:8px"></div>');
-          sits.forEach(l => { const r = h('<div class="row tap"><span class="tx"><b></b><small></small></span>' + ui.icon('chev', 'chev ico') + '</div>'); set(r, 'b', l.title); set(r, 'small', [U.fmtDateShort(l.date), l.form].filter(Boolean).join(' · ') + (asks(l) && answerTo(kindFor(l), l.question) ? ' · answered' : '')); r.onclick = () => lessonSheet(l, () => Opus.refresh()); card.appendChild(r); });
+          sits.forEach(l => { const r = h('<div class="row tap"><span class="tx"><b></b><small></small></span>' + ui.icon('chev', 'chev ico') + '</div>'); set(r, 'b', l.title); set(r, 'small', [U.fmtDateShort(l.date), l.form].filter(Boolean).join(' · ') + (asks(l) && answerForLesson(l) ? ' · answered' : '')); r.onclick = () => lessonSheet(l, () => Opus.refresh()); card.appendChild(r); });
           b.appendChild(card);
         }
       } else if (u.st !== 'ahead') b.appendChild(h('<p class="note" style="margin-top:12px">Cassius hasn’t written up what this unit covered yet.</p>'));
@@ -891,7 +895,7 @@
   Opus.growth = {
     prompts, todayPrompt, promptUnit, currentUnit, resolvePrompts, restartPending, prose,
     // exposed for tests
-    _: { answerTo, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach }
+    _: { answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach }
   };
   Opus.tab({ id: 'growth', title: 'Growth', icon: 'laurel', render,
     badge: () => !!(Store.data.growth && Store.data.growth.updated && Store.data.settings.growthSeen !== Store.data.growth.updated) });

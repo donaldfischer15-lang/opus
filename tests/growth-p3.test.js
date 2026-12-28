@@ -161,13 +161,23 @@ test('older legacy answer + newer sitting with same prompt is not owed and does 
   });
   // Legacy fallback with minDate = lesson.date ignores pre-pause Nov 24 entry
   assert.equal(G.answerTo('lesson', 'What is a claim?', { minDate: '2026-12-28' }), null);
+  assert.equal(G.answerForLesson({ date: '2026-12-28', form: 'Cold answer', question: 'What is a claim?', unit: 'logic-1' }), null);
+  assert.equal(G.answerForLesson({ date: '2026-11-24', form: 'Cold answer', question: 'What is a claim?', unit: 'logic-1' }).date, '2026-11-24');
   assert.equal(G.replyOwed({
     lesson: { date: '2026-12-28', form: 'Cold answer', question: 'What is a claim?' },
-    answer: G.answerTo('lesson', 'What is a claim?', { minDate: '2026-12-28' }),
+    answer: G.answerForLesson({ date: '2026-12-28', form: 'Cold answer', question: 'What is a claim?' }),
     note: null,
     state: null,
     nowMs: Date.parse('2026-12-28T18:00:00Z')
   }).owed, false);
+  // mind.restart also gates legacy entries even when lesson.date is earlier
+  const { G: Gr } = makeGrowth({
+    writing: [legacyNov24],
+    growth: { lesson: { date: '2026-11-24', form: 'Cold answer', question: 'What is a claim?' }, notes: [] }
+  });
+  const restartPlan = loadRestartPlan();
+  assert.equal(restartPlan.answerForLesson({ date: '2026-11-24', form: 'Cold answer', question: 'What is a claim?' }), null);
+  assert.equal(Gr.answerForLesson({ date: '2026-11-24', form: 'Cold answer', question: 'What is a claim?' }).date, '2026-11-24');
   // coldPieceTeach does not fall back to another unit's or untagged cold answer when current unit is set
   const cpt = G.coldPieceTeach({
     course: {
@@ -179,3 +189,13 @@ test('older legacy answer + newer sitting with same prompt is not owed and does 
   // courseState accepts 'study' as canonical alias of 'reading'
   assert.equal(G.courseState({ course: { state: { stage: 'study' } } }).stage, 'reading');
 });
+
+function loadRestartPlan() {
+  const { Opus } = loadOpus(['js/core.js', 'js/tabs/growth.js'], {
+    plan: { format: 'opus-plan', version: 1, mind: { restart: '2026-12-28' } },
+    data: {
+      writing: [{ date: '2026-11-24', kind: 'lesson', prompt: 'What is a claim?', text: 'Old pre-pause answer', words: 4 }]
+    }
+  });
+  return Opus.growth._;
+}
