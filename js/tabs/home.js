@@ -58,6 +58,34 @@
     } });
   }
 
+  function lastCheckedDate(checkId, today) {
+    const tKey = U.key(today || new Date()), checks = Store.data.checks || {};
+    const ks = Object.keys(checks).filter(k => k <= tKey && Array.isArray(checks[k]) && checks[k].includes(checkId)).sort();
+    return ks.length ? ks[ks.length - 1] : null;
+  }
+  function fmtAgo(k, today) {
+    if (!k) return 'Not logged yet';
+    const n = U.daysBetween(U.parseKey(k), today || new Date());
+    if (n === 0) return 'Today';
+    if (n === 1) return 'Yesterday';
+    return U.fmtDateShort(k) + ' (' + n + ' days ago)';
+  }
+  function nextDueDate(it, after) {
+    const base = after || new Date();
+    for (let i = 1; i <= 35; i++) {
+      const dd = U.addDays(base, i);
+      if (Plan.homeDue(dd).some(x => x.id === it.id)) return dd;
+    }
+    return null;
+  }
+  function fmtNext(dd, today) {
+    if (!dd) return '';
+    const n = U.daysBetween(today || new Date(), dd);
+    if (n === 1) return 'Tomorrow';
+    return U.DAY_NAMES[dd.getDay()].slice(0, 3) + ', ' + U.fmtDateShort(dd);
+  }
+  const isRecurring = it => !!(it.monthDay || Array.isArray(it.days) || (typeof it.days === 'string' && it.days !== 'all'));
+
   function render(v) {
     const d = new Date();
     v.appendChild(ui.tabHeader({ eyebrow: U.DAY_NAMES[d.getDay()], title: 'Home' }));
@@ -70,7 +98,10 @@
     if (!due.length && !petDue.length) now.querySelector('.card').appendChild(h('<p class="empty">Nothing at home today.</p>'));
     due.forEach(it => {
       const id = 'home:' + it.id, on = Plan.isChecked(d, id);
-      const r = h('<div class="row tap' + (on ? ' done' : '') + '" role="checkbox" aria-checked="' + on + '" tabindex="0"><button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button><span class="tx"><b>' + U.esc(it.title) + '</b>' + (it.note ? '<small>' + U.esc(it.note) + '</small>' : '') + '</span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
+      const lastK = lastCheckedDate(id, d);
+      const prevK = on ? Object.keys(Store.data.checks || {}).filter(k => k < U.key(d) && (Store.data.checks[k] || []).includes(id)).sort().pop() : lastK;
+      const meta = [it.note || null, isRecurring(it) || prevK ? 'Last done: ' + fmtAgo(on && lastK === U.key(d) ? lastK : prevK, d) : null].filter(Boolean).join(' · ');
+      const r = h('<div class="row tap' + (on ? ' done' : '') + '" role="checkbox" aria-checked="' + on + '" tabindex="0"><button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button><span class="tx"><b>' + U.esc(it.title) + '</b>' + (meta ? '<small>' + U.esc(meta) + '</small>' : '') + '</span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
       const toggle = () => { const n = !Plan.isChecked(d, id); Plan.setChecked(d, id, n); r.classList.toggle('done', n); r.setAttribute('aria-checked', n); ui.buzz(10); cnt(); };
       r.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };
       r.onclick = toggle;
@@ -93,10 +124,10 @@
     let any = false;
     for (let i = 1; i <= 7; i++) {
       const dd = U.addDays(d, i);
-      const its = Plan.homeDue(dd).filter(it => it.monthDay || Array.isArray(it.days) || typeof it.days === 'string' && it.days !== 'all').map(it => it.title)
+      const its = Plan.homeDue(dd).filter(isRecurring).map(it => it.title)
         .concat(Opus.pets ? Opus.pets.upcoming(dd) : []);
       if (!its.length) continue; any = true;
-      up.querySelector('.card').appendChild(h('<div class="row"><span class="tag" style="min-width:44px">' + U.DAY_NAMES[dd.getDay()].slice(0, 3) + '</span><span class="tx"><b>' + its.map(t => U.esc(t)).join(' · ') + '</b></span></div>'));
+      up.querySelector('.card').appendChild(h('<div class="row"><span class="tag m-tag-w44">' + U.DAY_NAMES[dd.getDay()].slice(0, 3) + '</span><span class="tx"><b>' + its.map(t => U.esc(t)).join(' · ') + '</b></span></div>'));
     }
     if (!any) up.querySelector('.card').appendChild(h('<p class="empty">Only daily items this week.</p>'));
     v.appendChild(up);
@@ -110,8 +141,15 @@
     const allSec = h('<div class="sec"><div class="sh"><span class="r">' + U.roman(++n) + '</span><span class="t">Everything</span><button class="c" type="button">+ Add</button></div></div>');
     allSec.querySelector('button').onclick = () => editItem(null);
     Object.keys(areas).sort().forEach(a => {
-      const c = h('<div class="card" style="margin-top:6px"><div class="row" style="min-height:0;padding:10px 0 4px"><span class="tag">' + U.esc(a) + '</span></div></div>');
-      areas[a].forEach(([it, i]) => { const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(it.title) + '</b><small>' + U.esc(when(it)) + '</small></span>' + ui.icon('chev', 'chev ico') + '</div>'); r.onclick = () => editItem(i); c.appendChild(r); });
+      const c = h('<div class="card m-mt6"><div class="row m-row-subhead"><span class="tag">' + U.esc(a) + '</span></div></div>');
+      areas[a].forEach(([it, i]) => {
+        const lastK = lastCheckedDate('home:' + it.id, d);
+        const nxt = Plan.homeDue(d).some(x => x.id === it.id) && !Plan.isChecked(d, 'home:' + it.id) ? 'Today' : fmtNext(nextDueDate(it, d), d);
+        const meta = [when(it), 'Last done: ' + fmtAgo(lastK, d), nxt ? 'Next: ' + nxt : null].filter(Boolean).join(' · ');
+        const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(it.title) + '</b><small>' + U.esc(meta) + '</small></span>' + ui.icon('chev', 'chev ico') + '</div>');
+        r.onclick = () => editItem(i);
+        c.appendChild(r);
+      });
       allSec.appendChild(c);
     });
     if (!all.length) allSec.appendChild(h('<div class="card"><p class="empty">Add the jobs that keep the house running.</p></div>'));
