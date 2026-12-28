@@ -70,7 +70,9 @@
   function courseState(g) {
     const raw = g && g.course && g.course.state;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-    const st = typeof raw.stage === 'string' && STAGES.includes(raw.stage.toLowerCase()) ? raw.stage.toLowerCase() : null;
+    const rawStage = typeof raw.stage === 'string' ? raw.stage.toLowerCase() : '';
+    const normStage = rawStage === 'study' ? 'reading' : rawStage;
+    const st = STAGES.includes(normStage) ? normStage : null;
     return {
       stage: st,
       lastAnswerId: typeof raw.lastAnswerId === 'string' && raw.lastAnswerId ? raw.lastAnswerId : null,
@@ -149,7 +151,8 @@
       const byLesson = list.filter(w => (w.kind || '') === kind && w.lessonId === opts.lessonId).sort((a, b) => b.date.localeCompare(a.date))[0];
       if (byLesson) return byLesson;
     }
-    return q ? list.filter(w => (w.kind || '') === kind && w.prompt === q).sort((a, b) => b.date.localeCompare(a.date))[0] || null : null;
+    const minD = opts && typeof opts.minDate === 'string' && isDate(opts.minDate) ? opts.minDate : '';
+    return q ? list.filter(w => (w.kind || '') === kind && w.prompt === q && (!minD || w.date >= minD)).sort((a, b) => b.date.localeCompare(a.date))[0] || null : null;
   }
 
   /* ---------- notes from Cassius: each can be "on" something ("writing:ID", "lesson:DATE", "glimpse:ID", "book:ID", "seal:DATE" ...) ---------- */
@@ -356,7 +359,10 @@
       const sl = sealCard(g); if (sl) s.appendChild(sl);
       return s;
     }
-    const kind = kindFor(l), ask = asks(l), ans = ask ? answerTo(kind, l.question, l && l.id ? { lessonId: l.id } : null) : null, old = l.date !== today();
+    const mMind = (Plan.p && Plan.p.mind) || {}, rsD = typeof mMind.restart === 'string' && isDate(mMind.restart) ? mMind.restart : '';
+    const minDate = [isDate(l.date) ? l.date : '', rsD].filter(Boolean).sort().pop() || '';
+    const ansOpts = Object.assign(l && l.id ? { lessonId: l.id } : {}, minDate ? { minDate } : {});
+    const kind = kindFor(l), ask = asks(l), ans = ask ? answerTo(kind, l.question, ansOpts) : null, old = l.date !== today();
     const u = unitById(g, l.unit);
     const n = noteFor('lesson:' + l.date) || (ans && noteOnWriting(ans));
     const st = courseState(g);
@@ -389,7 +395,7 @@
         c.insertBefore(notice, foot);
       }
     }
-    set(c, '.g-state', ans ? (owe.owed ? owe.label : 'Answered · ' + ago(ans.date)) : ask ? 'Tap to sit down' : /^quiet/i.test(l.form || '') ? 'Nothing asked of you today' : 'Tap to read');
+    set(c, '.g-state', ans ? 'Answered · ' + ago(ans.date) : owe.owed ? '' : ask ? 'Tap to sit down' : /^quiet/i.test(l.form || '') ? 'Nothing asked of you today' : 'Tap to read');
     if (l.why) {
       const wb = c.querySelector('.g-whyb'), wt = c.querySelector('.g-whyt'); wt.textContent = l.why;
       wb.onclick = ev => { ev.stopPropagation(); wt.hidden = !wt.hidden; wb.textContent = wt.hidden ? 'Why this, today?' : 'Hide the why'; };
@@ -703,9 +709,9 @@
   function coldPieceTeach(g) {
     const cu = (courseOf(g) || {}).cur;
     const ws = writing().slice().sort((a, b) => a.date.localeCompare(b.date));
-    const cold = (cu && ws.find(w => w.unit === cu.id && (w.kind === 'lesson' || !w.kind)))
-      || ws.find(w => w.kind === 'lesson' || !w.kind)
-      || null;
+    const cold = cu
+      ? (ws.find(w => w.unit === cu.id && (w.kind === 'lesson' || !w.kind)) || null)
+      : (ws.find(w => w.kind === 'lesson' || !w.kind) || null);
     const piece = cu ? pieceOf(cu, 'piece') : (ws.filter(w => w.kind === 'piece').pop() || null);
     const teach = cu ? pieceOf(cu, 'teachback') : (ws.filter(w => w.kind === 'teachback').pop() || null);
     return { unit: cu, cold, piece, teach };

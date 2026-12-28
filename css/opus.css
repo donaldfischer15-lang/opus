@@ -891,18 +891,6 @@ button.row { width: 100%; background: none; border: 0; border-top: 1px solid var
 .row.g-lex.owned b { color: var(--gold-2); }
 .row.g-lex .tm { white-space: nowrap; }
 
-/* Glimpses */
-  background: radial-gradient(90% 70% at 70% 0%, rgba(60, 70, 110, .16), transparent 70%), radial-gradient(60% 50% at 10% 100%, rgba(214, 163, 94, .06), transparent 70%), linear-gradient(180deg, #07080c, #0b0908); }
-  background: #fff6e2; box-shadow: 0 0 calc(8px * var(--s, 1)) rgba(255, 230, 180, .9), 0 0 calc(18px * var(--s, 1)) rgba(214, 163, 94, .35); animation: g-tw var(--tw, 4s) ease-in-out infinite alternate; }
-@keyframes g-tw { from { opacity: .55; } to { opacity: 1; } }
-@keyframes g-ring { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
-
-/* the Portrait */
-button.g-pline:active { color: var(--gold-2); }
-
-/* the creed */
-.sheet .g-cl + .g-cl { margin-top: 12px; }
-
 /* the Library */
 .g-book { align-items: center; }
 .g-spine { flex: 0 0 8px; align-self: stretch; min-height: 44px; border-radius: 2px; background: linear-gradient(90deg, #4a3420, #7a5533 50%, #4a3420); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3); }
@@ -913,12 +901,8 @@ button.g-pline:active { color: var(--gold-2); }
 .g-spine.cp { background: linear-gradient(90deg, #3a2c1e, #8f633b 50%, #3a2c1e); }
 .g-book .tag { display: block; margin-bottom: 2px; }
 
-/* Made */
-  background: radial-gradient(70% 80% at 50% 100%, rgba(214, 163, 94, .07), transparent 70%); }
-  background: linear-gradient(90deg, rgba(0, 0, 0, .35), transparent 30%, rgba(255, 255, 255, .06) 55%, rgba(0, 0, 0, .3)), hsl(calc(18 + var(--tone, 0) * 30) 42% 22%); color: var(--gold-2); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); }
-
 @media (prefers-reduced-motion: reduce) {
-  .g-lamp::before, .g-lampic .fl, .g-wp.now i, .g-reg::after, .g-col.wet .ink, .g-star::before, .g-star.new::after, .g-lwhy { animation: none; }
+  .g-lamp::before, .g-lampic .fl, .g-col.wet .ink, .g-lwhy { animation: none; }
 }
 
 /* Money: bill calendar, pay weeks, where a week went */
@@ -1813,9 +1797,10 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .g-parch { margin: 0 12px; padding: 12px; border-radius: var(--r-sm); border: 1px solid rgba(214, 163, 94, .28);
   background: linear-gradient(180deg, rgba(242, 222, 190, .09), rgba(168, 130, 82, .04) 55%, rgba(242, 222, 190, .06));
   box-shadow: inset 0 1px 0 rgba(255, 240, 210, .1), inset 0 -1px 0 rgba(20, 12, 6, .45); }
-.g-parch .g-scroll { height: auto; min-height: 64px; max-height: 86px; margin: 10px 0 0; }
-.g-parch .g-paper2 { min-width: 100%; padding: 8px 6px; margin: 0; align-items: center; }
-.g-parch .g-scroll:has(.g-blank) .g-paper2 { flex: 1 1 100%; justify-content: center; }
+.g-parch .g-scroll { height: auto; min-height: 76px; max-height: 112px; margin: 10px 0 0; }
+.g-parch .g-paper2 { min-width: 100%; min-height: 72px; padding: 10px 8px; margin: 0; align-items: stretch; }
+.g-parch .g-col { min-height: 56px; }
+.g-parch .g-scroll:has(.g-blank) .g-paper2 { flex: 1 1 100%; justify-content: center; align-items: center; }
 .g-parch .g-blank { white-space: normal; text-align: center; max-width: 100%; }
 .g-cmp { display: flex; flex-direction: column; gap: 8px; }
 .g-cpane { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 10px 12px; border-radius: var(--r-xs); border: 1px solid rgba(214, 163, 94, .18); background: rgba(18, 14, 11, .45); color: var(--ink); }

@@ -125,7 +125,7 @@ test('restartPending guards stale pre-restart sitting without overriding mind.pa
 });
 
 test('legacy Nov 24 writing entry without id works across answerTo, noteOnWriting, and Cold→Piece→Teach-back', () => {
-  const legacyCold = { date: '2026-11-24', kind: 'lesson', prompt: 'What makes a claim solid?', text: 'Reasons that actually support it.', words: 5 };
+  const legacyCold = { date: '2026-11-24', kind: 'lesson', unit: 'logic-1', prompt: 'What makes a claim solid?', text: 'Reasons that actually support it.', words: 5 };
   const piece = { id: 'p-1', date: '2026-12-01', kind: 'piece', unit: 'logic-1', text: 'A solid claim follows from true premises.', words: 7 };
   const { G } = makeGrowth({
     writing: [legacyCold, piece],
@@ -137,7 +137,7 @@ test('legacy Nov 24 writing entry without id works across answerTo, noteOnWritin
       notes: [{ date: '2026-11-25', on: 'lesson:2026-11-24', text: 'Good start — name the gap.' }]
     }
   });
-  assert.equal(G.answerTo('lesson', 'What makes a claim solid?').date, '2026-11-24');
+  assert.equal(G.answerTo('lesson', 'What makes a claim solid?', { minDate: '2026-11-24' }).date, '2026-11-24');
   assert.equal(G.noteOnWriting(legacyCold).text, 'Good start — name the gap.');
   const cpt = G.coldPieceTeach({
     course: {
@@ -148,4 +148,34 @@ test('legacy Nov 24 writing entry without id works across answerTo, noteOnWritin
   assert.equal(cpt.cold.date, '2026-11-24');
   assert.equal(cpt.piece.id, 'p-1');
   assert.equal(cpt.teach, null);
+});
+
+test('older legacy answer + newer sitting with same prompt is not owed and does not leak into another unit', () => {
+  const legacyNov24 = { date: '2026-11-24', kind: 'lesson', prompt: 'What is a claim?', text: 'Old pre-pause answer', words: 4 };
+  const { G } = makeGrowth({
+    writing: [legacyNov24],
+    growth: {
+      lesson: { date: '2026-12-28', form: 'Cold answer', question: 'What is a claim?', unit: 'logic-1' },
+      notes: []
+    }
+  });
+  // Legacy fallback with minDate = lesson.date ignores pre-pause Nov 24 entry
+  assert.equal(G.answerTo('lesson', 'What is a claim?', { minDate: '2026-12-28' }), null);
+  assert.equal(G.replyOwed({
+    lesson: { date: '2026-12-28', form: 'Cold answer', question: 'What is a claim?' },
+    answer: G.answerTo('lesson', 'What is a claim?', { minDate: '2026-12-28' }),
+    note: null,
+    state: null,
+    nowMs: Date.parse('2026-12-28T18:00:00Z')
+  }).owed, false);
+  // coldPieceTeach does not fall back to another unit's or untagged cold answer when current unit is set
+  const cpt = G.coldPieceTeach({
+    course: {
+      current: 'ethics-1',
+      subjects: [{ id: 'ethics', name: 'Ethics', units: [{ n: 1, title: 'Character', state: 'current' }] }]
+    }
+  });
+  assert.equal(cpt.cold, null);
+  // courseState accepts 'study' as canonical alias of 'reading'
+  assert.equal(G.courseState({ course: { state: { stage: 'study' } } }).stage, 'reading');
 });
