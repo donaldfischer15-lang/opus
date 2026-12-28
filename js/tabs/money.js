@@ -662,7 +662,7 @@
       const bills = h('<div class="card"></div>');
       (m.bills || []).forEach((bl, i) => bills.appendChild(h('<div class="row"><span class="tx"><b>' + U.esc(bl.name) + '</b><small>per ' + (bl.every || 'month') + '</small></span><input class="input m-in-110" id="mn-bill-' + i + '" inputmode="decimal" value="' + (bl.amount == null ? '' : bl.amount) + '" placeholder="blank"></div>')));
       b.appendChild(h('<div class="sh"><span class="t">Bills</span></div>')); b.appendChild(bills);
-      { const eb = h('<button class="btn ghost block" type="button">Add, rename or remove bills</button>'); eb.onclick = () => { api.close(true); Opus.v3 && Opus.v3.billsSheet(onChange); }; b.appendChild(eb); b.appendChild(h('<p class="small">Blank means unknown; nothing is guessed.</p>')); }
+      { const eb = h('<button class="btn ghost block" type="button">Add, rename or remove bills</button>'); eb.onclick = () => { api.close(true); billsSheet(onChange); }; b.appendChild(eb); b.appendChild(h('<p class="small">Blank means unknown; nothing is guessed.</p>')); }
       const sv = h('<button class="btn block" type="button">Save</button>');
       sv.onclick = () => {
         const g = id => { const v = b.querySelector(id).value.trim(); return v === '' ? null : amt(v); };
@@ -671,6 +671,57 @@
         Store.save(); api.close(); ui.toast('Saved'); onChange && onChange();
       };
       b.appendChild(sv);
+    } });
+  }
+  const noteEdit = (where, before, after) => { Opus.sync && Opus.sync.noteEdit && Opus.sync.noteEdit(where, before, after); };
+  function billsSheet(after) {
+    ui.sheet({ title: 'Bills', kicker: 'Money', onClose: () => { after && after(); Opus.refresh(); }, render(api) {
+      const b = api.body, m = Plan.p.money = Plan.p.money || {}, bills = m.bills = m.bills || [];
+      b.appendChild(h('<p class="muted v3-help">Tap a bill to change its name, amount or the day it comes out. Blank means unknown; nothing is guessed.</p>'));
+      const card = h('<div class="card"></div>');
+      bills.slice().map((x, i) => ({ x, i })).sort((a, c) => (a.x.dueDay || 99) - (c.x.dueDay || 99)).forEach(({ x, i }) => {
+        const row = h('<div class="row tap"><span class="tx"><b></b><small></small></span><span class="tm num"></span>' + ui.icon('chev', 'chev ico') + '</div>');
+        row.querySelector('b').textContent = x.name; row.querySelector('small').textContent = (x.dueDay ? 'Day ' + x.dueDay : 'No day set') + (x.account ? ' · ' + x.account : '');
+        row.querySelector('.tm').textContent = x.amount == null ? '—' : U.money(x.amount, { cents: true });
+        row.onclick = () => editBill(i, () => api.rerender());
+        card.appendChild(row);
+      });
+      b.appendChild(card);
+      const add = h('<button class="btn block ghost" type="button">Add a bill</button>');
+      add.onclick = () => editBill(null, () => api.rerender());
+      b.appendChild(add);
+    } });
+  }
+  function editBill(idx, after) {
+    const m = Plan.p.money, bills = m.bills, isNew = idx == null, before = isNew ? null : U.clone(bills[idx]);
+    const it = isNew ? { name: '', amount: null, every: 'month' } : U.clone(bills[idx]);
+    ui.sheet({ title: isNew ? 'New bill' : 'Change bill', kicker: 'Bills', render(api) {
+      const b = api.body;
+      b.appendChild(h('<div class="field"><label for="v3-bn">Name</label><input class="input" id="v3-bn" placeholder="e.g. Phone"></div>'));
+      b.appendChild(h('<div class="grid2"><div class="field"><label for="v3-ba">Amount</label><input class="input num" id="v3-ba" inputmode="decimal" placeholder="blank"></div><div class="field"><label for="v3-bd">Day of the month</label><input class="input num" id="v3-bd" inputmode="numeric" placeholder="1 to 31"></div></div>'));
+      b.appendChild(h('<div class="field"><label for="v3-bacc">Paid from</label><input class="input" id="v3-bacc" placeholder="optional, e.g. PNC Spend"></div>'));
+      b.querySelector('#v3-bn').value = it.name || ''; b.querySelector('#v3-ba').value = it.amount == null ? '' : it.amount;
+      b.querySelector('#v3-bd').value = it.dueDay || ''; b.querySelector('#v3-bacc').value = it.account || '';
+      const btns = h('<div class="btns">' + (isNew ? '' : '<button class="btn danger" type="button">Remove</button>') + '<button class="btn" type="button">Save</button></div>');
+      const [del, sv] = isNew ? [null, btns.children[0]] : btns.children;
+      sv.onclick = () => {
+        const name = b.querySelector('#v3-bn').value.trim(); if (!name) { ui.toast('Give it a name'); return; }
+        if (bills.some((x, j) => j !== idx && String(x.name).toLowerCase() === name.toLowerCase())) { ui.toast('There’s already a bill called that'); return; }
+        const a = b.querySelector('#v3-ba').value.trim().replace(/[$,\s]/g, ''), dd = b.querySelector('#v3-bd').value.trim();
+        if (a !== '' && !(Number(a) >= 0)) { ui.toast('Enter the amount as a number'); return; }
+        if (dd !== '' && !(Number(dd) >= 1 && Number(dd) <= 31 && Number.isInteger(Number(dd)))) { ui.toast('Pick a day from 1 to 31'); return; }
+        const out = Object.assign({}, it, { name, amount: a === '' ? null : Math.round(Number(a) * 100) / 100 });
+        if (dd === '') delete out.dueDay; else out.dueDay = Number(dd);
+        const acc = b.querySelector('#v3-bacc').value.trim(); if (acc) out.account = acc; else delete out.account;
+        if (isNew) bills.push(out); else bills[idx] = out;
+        if (!Plan.validate(Plan.p).ok) { if (isNew) bills.pop(); else bills[idx] = before; ui.toast('That change didn’t fit the plan, so nothing was saved'); return; }
+        noteEdit('bills', before, out); Store.save(); api.close(); ui.toast('Saved'); after && after();
+      };
+      if (del) del.onclick = () => ui.ask({ title: 'Remove ' + it.name + '?', text: 'It comes off your bills and your free cash. You can add it back any time.', yes: 'Remove', danger: true }).then(ok => {
+        if (!ok) return; bills.splice(idx, 1); noteEdit('bills', before, null); Store.save(); api.close(); after && after();
+        ui.toast('Removed ' + it.name, { label: 'Undo', run: () => { bills.splice(idx, 0, before); noteEdit('bills', null, before); Store.save(); Opus.refresh(); } });
+      });
+      b.appendChild(btns);
     } });
   }
 
