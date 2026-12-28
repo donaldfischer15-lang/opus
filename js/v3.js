@@ -381,7 +381,8 @@
       // Restart guard: never flash the pre-restart sitting (e.g. Nov 30 Debate) before Cassius posts a fresh page
       const m = (Plan.p && Plan.p.mind) || {}, rs = typeof m.restart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.restart) ? m.restart : null;
       const ld = (Store.data.growth && Store.data.growth.lesson && Store.data.growth.lesson.date) || '';
-      if (rs && (!ld || ld < rs) && !peek) {
+      const waitRestart = Opus.growth && Opus.growth.restartPending ? Opus.growth.restartPending(m, ld) : (rs && (!ld || ld < rs));
+      if (waitRestart && !peek) {
         try {
           v.appendChild(ui.tabHeader({ eyebrow: 'Restarting', title: 'Growth' }));
           const card = h('<div class="card pad v3-pause"><div class="tag">Starting from the beginning · ' + esc(day3(U.parseKey(rs))) + '</div><div class="v3-h">Cassius is preparing your first sitting.</div><p class="v3-p">Your earlier writing stays saved in history. Nothing from before the pause is owed.</p><button class="link v3-peek" type="button">Look at earlier work</button></div>');
