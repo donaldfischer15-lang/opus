@@ -29,6 +29,66 @@
       blocks: U.clone(w.blocks || []), logged: [], draft: {}, extra: {}, warm: [], cool: [], cond: false, open: null, note: ''
     };
   }
+  /* ---------- Bad-day / floor mode (20-min minimum version, counts as a real session) ---------- */
+  const FLOOR_META = {
+    'floor-split-squat': { name: 'Split squat', type: 'accessory', load: 'bodyweight', repsNote: 'per leg', cue: 'Rear foot elevated or floor lunge. Smooth tempo.' },
+    'floor-push-up': { name: 'Push-up', type: 'accessory', load: 'bodyweight', cue: 'Straight line head to heels. Elevate hands if tired.' },
+    'floor-towel-row': { name: 'Backpack or towel row', type: 'accessory', load: 'bodyweight', cue: 'Anchor towel to a door or row a loaded backpack.' },
+    'floor-glute-bridge': { name: 'Glute bridge', type: 'isolation', load: 'bodyweight', cue: 'Pause 1 second at the top, squeeze glutes.' },
+    'floor-dead-bug': { name: 'Dead bug', type: 'isolation', load: 'bodyweight', repsNote: 'per side', cue: 'Keep lower back flat against the pad.' }
+  };
+  const DEFAULT_FLOOR_BLOCKS = [
+    { ex: 'floor-split-squat', sets: 2, reps: [10, 10], perSide: 'per leg' },
+    { ex: 'floor-push-up', sets: 2, reps: [8, 15] },
+    { ex: 'floor-towel-row', sets: 2, reps: [10, 12] },
+    { ex: 'floor-glute-bridge', sets: 2, reps: [15, 15] },
+    { ex: 'floor-dead-bug', sets: 2, reps: [10, 10], perSide: 'per side' }
+  ];
+  const floorMeta = id => FLOOR_META[id] || null;
+  function normalizeFloorSpec(spec, fallbackName) {
+    if (!spec) return null;
+    if (Array.isArray(spec) && spec.length) return { name: fallbackName, minutes: 20, blocks: U.clone(spec), conditioning: null, source: 'plan' };
+    if (typeof spec === 'object' && Array.isArray(spec.blocks) && spec.blocks.length) {
+      return { name: spec.name || fallbackName, focus: spec.focus || '20-min minimum version', minutes: spec.minutes || 20, blocks: U.clone(spec.blocks), conditioning: spec.conditioning || null, source: 'plan' };
+    }
+    return null;
+  }
+  function floorFor(wid) {
+    const t = Plan.p.training || {}, w = wid ? Plan.workout(wid) : null;
+    const baseName = (w && w.name ? w.name + ' · ' : '') + 'Floor session';
+    if (w && w.floor) {
+      if (typeof w.floor === 'string') { const ref = normalizeFloorSpec(Plan.workout(w.floor), baseName); if (ref) return ref; }
+      else { const direct = normalizeFloorSpec(w.floor, baseName); if (direct) return direct; }
+    }
+    if (wid && (t.workouts || {})['floor-' + wid]) {
+      const fwo = normalizeFloorSpec(t.workouts['floor-' + wid], baseName);
+      if (fwo) return fwo;
+    }
+    if (t.floor && typeof t.floor === 'object') {
+      const tag = wid + ' ' + ((w && w.name) || '');
+      const key = /lower|leg/i.test(tag) ? 'lower' : /upper|chest|back|push|pull/i.test(tag) ? 'upper' : 'home';
+      const picked = normalizeFloorSpec(t.floor[key] || t.floor.default || t.floor.home || t.floor, baseName);
+      if (picked) return picked;
+    }
+    return { name: baseName, focus: '20-min minimum (10-ft home pad)', minutes: 20, blocks: U.clone(DEFAULT_FLOOR_BLOCKS), conditioning: null, source: 'default' };
+  }
+  function newFloorSession(wid, dateKey) {
+    const spec = floorFor(wid);
+    return {
+      id: U.uid(), workout: wid || 'floor', name: spec.name, date: dateKey || U.key(), started: new Date().toISOString(),
+      blocks: U.clone(spec.blocks), logged: [], draft: {}, extra: {}, warm: [], cool: [], cond: false, open: null, note: '', floor: true
+    };
+  }
+  function startFloor(wid, dateKey, opts) {
+    const cur = A();
+    if (cur && cur.logged && cur.logged.length) {
+      return ui.ask({ title: 'Session in progress', text: cur.name + ' already has logged sets. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && openLive());
+    }
+    Store.data.active = newFloorSession(wid, dateKey);
+    Store.save(true);
+    ui.toast('Swapped to 20-min floor mode');
+    if (opts && opts.classic) openLogger(); else openLive();
+  }
   /* a custom workout: one he makes up on the spot, outside the plan (its id stays "free", as the guide has it) */
   const isCustom = x => T.isCustom(x);
   const catchUp = s => s.date !== U.key(); // logging a past day: no rest timer
@@ -866,6 +926,7 @@
     if (!s.logged.length) return ui.ask({ title: 'No sets logged', text: 'Close this session without saving it?', yes: 'Close it' }).then(ok => { if (ok) { Store.data.active = null; Store.save(); Opus.rest.stop(); api.close(); } });
     const rec = { id: s.id, workout: s.workout, name: (s.name || '').trim() || 'Custom workout', date: s.date, started: s.started, finished: new Date().toISOString(),
       sets: s.logged.map(x => ({ ex: x.ex, weight: x.weight, reps: x.reps, at: x.at, pr: !!x.pr })), conditioning: !!s.cond };
+    if (s.floor) rec.floor = true;
     if ((s.note || '').trim()) rec.note = s.note.trim();
     const wo = Plan.workout(s.workout) || {};
     if ((wo.warmup || []).length) rec.warmup = s.warm.slice().sort((a, b) => a - b).map(i => wo.warmup[i]).filter(Boolean);
@@ -935,19 +996,23 @@
 
     if (A()) {
       const s = A();
-      const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">In progress</div><div class="h">' + U.esc(s.name) + '</div><div class="s">' + s.logged.length + ' sets logged · started ' + new Date(s.started).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div></div><div class="btns"><button class="btn" type="button" data-live>Live view</button><button class="btn quiet" type="button" data-all>All sets</button></div></div>');
+      const canFloor = !s.logged.length && !s.floor && !isCustom(s);
+      const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">' + (s.floor ? 'Floor mode · in progress' : 'In progress') + '</div><div class="h">' + U.esc(s.name) + '</div><div class="s">' + s.logged.length + ' sets logged · started ' + new Date(s.started).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div></div><div class="btns"><button class="btn" type="button" data-live>Live view</button><button class="btn quiet" type="button" data-all>All sets</button></div>' + (canFloor ? '<div class="cw-links"><button class="link" type="button" data-floor>Swap to 20-min floor mode</button></div>' : '') + '</div>');
       c.querySelector('[data-live]').onclick = () => openLive();
       c.querySelector('[data-all]').onclick = () => openLogger();
+      if (canFloor) c.querySelector('[data-floor]').onclick = () => startFloor(s.workout, s.date);
       v.appendChild(c);
     } else {
       const w = Plan.workoutFor(d), doneToday = Store.data.workouts.some(x => x.date === U.key(d) && !(w && isCustom(x)));
       const ownToday = Store.data.workouts.filter(x => x.date === U.key(d) && isCustom(x));
       if (w && !doneToday) {
         const est = (w.blocks || []).reduce((m, b) => m + b.sets * (Plan.restFor(b.ex) + 45), 0) / 60 + ((w.conditioning || {}).minutes || 0) + 8;
-        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><div class="cw-links"><button class="link" type="button">Live view</button><span aria-hidden="true">·</span><button class="link" type="button">Custom workout</button><span aria-hidden="true">·</span><button class="link" type="button">A different session</button></div></div>');
+        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><div class="cw-links"><button class="link" type="button">Live view</button><span aria-hidden="true">·</span><button class="link" type="button">Bad day · 20 min</button><span aria-hidden="true">·</span><button class="link" type="button">More</button></div></div>');
         c.querySelector('.btn').onclick = () => start(w.id);
         const lk = c.querySelectorAll('.cw-links .link');
-        lk[0].onclick = () => { start(w.id, undefined, { live: true }); }; lk[1].onclick = () => customSheet(); lk[2].onclick = () => chooseWorkout();
+        lk[0].onclick = () => { start(w.id, undefined, { live: true }); };
+        lk[1].onclick = () => startFloor(w.id);
+        lk[2].onclick = () => chooseWorkout();
         if (ownToday.length) c.querySelector('.body').appendChild(h('<div class="s cw-done">' + ui.icon('check', 'ico') + ' ' + U.esc(ownToday.map(x => x.name).join(', ')) + ' logged today, kept apart from the plan</div>'));
         v.appendChild(c);
       } else {
@@ -1030,7 +1095,7 @@
     if (!hist.length) hs.querySelector('.card').appendChild(h('<p class="empty">Your sessions show up here once you finish one.</p>'));
     hist.forEach(w => {
       const mins = Math.round((new Date(w.finished) - new Date(w.started)) / 60000), prs = w.sets.filter(x => x.pr).length;
-      const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(w.name) + (isCustom(w) ? ' <span class="tag cw-tag">Custom</span>' : '') + '</b><small class="num">' + U.DAY_NAMES[U.parseKey(w.date).getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.date) + ' · ' + (mins ? mins + ' min · ' : '') + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') + '</small></span>' + (prs ? '<span class="best">' + ui.icon('laurel', '') + prs + '</span>' : '') + ui.icon('chev', 'chev ico') + '</div>');
+      const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(w.name) + (isCustom(w) ? ' <span class="tag cw-tag">Custom</span>' : w.floor ? ' <span class="tag cw-tag">Floor</span>' : '') + '</b><small class="num">' + U.DAY_NAMES[U.parseKey(w.date).getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.date) + ' · ' + (mins ? mins + ' min · ' : '') + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') + '</small></span>' + (prs ? '<span class="best">' + ui.icon('laurel', '') + prs + '</span>' : '') + ui.icon('chev', 'chev ico') + '</div>');
       r.onclick = () => historySheet(w);
       hs.querySelector('.card').appendChild(r);
     });
@@ -1111,9 +1176,9 @@
   }
 
   Opus.train = {
-    start, openLogger, openLive, plateView, logText, savedLine, custom: customSheet, chooseWorkout, adjustFor, adjustLine,
+    start, startFloor, floorMeta, openLogger, openLive, plateView, logText, savedLine, custom: customSheet, chooseWorkout, adjustFor, adjustLine,
     // exposed for tests
-    _: { newSession, liveState, recordSet, parseSwapCue, swapOptions, applySwap }
+    _: { newSession, newFloorSession, floorFor, liveState, recordSet, parseSwapCue, swapOptions, applySwap }
   };
   Opus.onBoot(() => { if (A()) ui.toast(A().name + ' is still open', { label: 'Resume', run: () => openLogger() }); });
   Opus.tab({ id: 'train', title: 'Body', icon: 'train', render });

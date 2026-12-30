@@ -12,7 +12,7 @@
       const out = [];
       const when = w => String(w.finished || w.started || w.date || '');
       const all = Store.data.workouts.slice().sort((a, b) => when(b).localeCompare(when(a)));
-      for (const w of all) { if (planOnly && this.isCustom(w)) continue; const sets = w.sets.filter(s => s.ex === exId && !s.warmup); if (sets.length) out.push({ date: w.date, workout: w.workout, sets }); }
+      for (const w of all) { if (planOnly && (this.isCustom(w) || w.floor)) continue; const sets = w.sets.filter(s => s.ex === exId && !s.warmup); if (sets.length) out.push({ date: w.date, workout: w.workout, sets }); }
       return out;
     },
     lastFor(exId) { return this.sessionsFor(exId)[0] || null; },

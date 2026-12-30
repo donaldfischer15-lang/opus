@@ -334,6 +334,7 @@
     workout(id) { const w = ((this.p.training || {}).workouts || {})[id]; return w ? Object.assign({ id }, w) : null; },
     exercise(id) {
       const e = ((this.p.training || {}).exercises || {})[id]; if (e) return Object.assign({ id }, e);
+      const f = Opus.train && Opus.train.floorMeta && Opus.train.floorMeta(id); if (f) return Object.assign({ id }, f);
       const x = Opus.lib && Opus.lib.get(id); // a library lift a bot dropped from the plan still has its name and setup
       return x ? Object.assign({ id }, Opus.lib.planEntry(x)) : { id, name: id, type: 'accessory', load: 'machine' };
     },
