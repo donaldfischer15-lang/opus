@@ -1885,6 +1885,15 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .rs-priv { color: var(--faint); }
 @keyframes rs-breathe { 0%, 100% { transform: scale(.86); opacity: .55; } 50% { transform: scale(1.22); opacity: 1; } }
 
+/* Get-to-Know card (Growth) */
+.g-gtk { display: flex; flex-direction: column; gap: 10px; border-color: var(--line-strong); }
+.g-gtk-q { font-family: var(--serif); font-size: 21px; line-height: 1.3; color: var(--ink); text-wrap: pretty; }
+.g-gtk-ta { min-height: 76px; }
+.g-gtk-row { display: flex; align-items: center; gap: 8px; }
+.g-gtk-row .g-gtk-mic { margin-right: auto; }
+.g-gtk-row .g-gtk-mic.on { border-color: var(--gold); color: var(--gold-2); }
+
+
 
 
 

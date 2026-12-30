@@ -500,7 +500,8 @@
   }
 
   /* From Cassius: notes that aren't about one thing on the page. A letter shows as folded paper; a piece of his story is marked */
-  const elsewhere = n => /^(writing|lesson|recall|teachback|workshop|walk|seal|glimpse|book|made|unit|piece|reply|changelog):/.test(n.on || '') || n.on === 'writing';
+  const isGtkNote = n => !!(n && (n.kind === 'get-to-know' || n.kind === 'gtk' || /^get[-_]to[-_]know/i.test(n.on || '')));
+  const elsewhere = n => isGtkNote(n) || /^(writing|lesson|recall|teachback|workshop|walk|seal|glimpse|book|made|unit|piece|reply|changelog):/.test(n.on || '') || n.on === 'writing';
   function fromCassius(g, num) {
     const all = notes().filter(n => !elsewhere(n)).sort((a, b) => b.date.localeCompare(a.date));
     const list = all.filter(n => U.daysBetween(U.parseKey(n.date), new Date()) <= 14 || unread.has(noteKey(n)));
@@ -527,6 +528,86 @@
   }
   function allNotes(list) {
     ui.sheet({ title: 'From Cassius', kicker: list.length + ' notes and letters', render(api) { list.forEach(n => { const c = noteCard(n); c.style.marginBottom = '10px'; api.body.appendChild(c); }); } });
+  }
+
+  /* ---------- Get-to-Know: one pending skippable question from course.state.getToKnow or notes ---------- */
+  const gtkSlug = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'q';
+  function pendingGetToKnow(g) {
+    if (!g || typeof g !== 'object') return null;
+    const skipped = new Set(arr(Store.data.settings && Store.data.settings.gtkSkipped));
+    const answered = ref => writing().some(w => w.kind === 'reply' && w.on === ref);
+    const done = q => !q || skipped.has(q.ref) || answered(q.ref);
+
+    // 1. course.state.getToKnow (object or plain string)
+    const raw = g.course && g.course.state && g.course.state.getToKnow;
+    if (typeof raw === 'string' && raw.trim()) {
+      const text = raw.trim();
+      const cand = { ref: 'gtk:' + gtkSlug(text), question: text, date: g.course.state.askedAt ? String(g.course.state.askedAt).slice(0, 10) : today(), source: 'course.state' };
+      if (!done(cand)) return cand;
+    } else if (raw && typeof raw === 'object' && !Array.isArray(raw) && raw.skipped !== true) {
+      const text = String(raw.question || raw.text || '').trim();
+      if (text) {
+        const ref = 'gtk:' + (raw.id ? String(raw.id).trim() : gtkSlug(text));
+        const cand = { ref, question: text, date: isDate(raw.date) ? raw.date : today(), source: 'course.state' };
+        if (!done(cand)) return cand;
+      }
+    }
+
+    // 2. notes with kind "get-to-know"/"gtk", on "get-to-know", or an inline getToKnow field (newest first)
+    const list = arr(g.notes).filter(n => n && isDate(n.date) && (isGtkNote(n) || (typeof n.getToKnow === 'string' && n.getToKnow.trim()))).sort((a, b) => b.date.localeCompare(a.date));
+    for (const n of list) {
+      const text = String(n.getToKnow || n.question || n.text || '').trim();
+      if (!text) continue;
+      const cand = { ref: noteRef(n), question: text, date: n.date, source: 'notes' };
+      if (!done(cand)) return cand;
+    }
+    return null;
+  }
+
+  function getToKnowCard(g, num) {
+    const q = pendingGetToKnow(g);
+    if (!q) return null;
+    const s = sec(num(), 'Get to know');
+    const c = h('<div class="card pad g-gtk"><div class="tag">Optional · skip anytime</div><div class="g-gtk-q"></div><textarea class="input g-gtk-ta" rows="2" placeholder="A quick line in your own words."></textarea><div class="g-gtk-row"><button class="btn quiet sm g-gtk-mic" type="button" hidden>Dictate</button><button class="link" type="button" data-skip>Skip</button><button class="btn sm" type="button" data-save>Save</button></div></div>');
+    set(c, '.g-gtk-q', q.question);
+    const ta = c.querySelector('textarea');
+    const mic = c.querySelector('.g-gtk-mic');
+    const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+    if (SR && mic) {
+      mic.hidden = false;
+      let rec = null, listening = false;
+      mic.onclick = () => {
+        if (listening && rec) { try { rec.stop(); } catch (e) {} return; }
+        try {
+          rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+          listening = true; mic.classList.add('on'); mic.textContent = 'Listening…';
+          rec.onresult = ev => {
+            const said = ev && ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript;
+            if (said) { ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + said.trim(); }
+          };
+          rec.onerror = () => { ui.toast('Could not hear that. Type a quick line instead.'); };
+          rec.onend = () => { listening = false; mic.classList.remove('on'); mic.textContent = 'Dictate'; };
+          rec.start();
+        } catch (e) { listening = false; mic.classList.remove('on'); mic.textContent = 'Dictate'; }
+      };
+    }
+    const skipBtn = c.querySelector('[data-skip]');
+    if (skipBtn) skipBtn.onclick = () => {
+      const st = Store.data.settings = Store.data.settings || {};
+      const list = st.gtkSkipped = arr(st.gtkSkipped);
+      if (!list.includes(q.ref)) list.push(q.ref);
+      Store.save(); ui.buzz(6);
+      ui.toast('Skipped', { label: 'Undo', run: () => { st.gtkSkipped = arr(st.gtkSkipped).filter(x => x !== q.ref); Store.save(); Opus.refresh(); } });
+      Opus.refresh();
+    };
+    const saveBtn = c.querySelector('[data-save]');
+    if (saveBtn) saveBtn.onclick = () => {
+      const t = ta.value.trim(); if (!t) { ta.focus(); return; }
+      saveWriting({ date: today(), kind: 'reply', on: q.ref, prompt: q.question.slice(0, 160), text: t, words: words(t), sentences: sentences(t) });
+      ui.buzz(10); ui.toast('Saved for Cassius.'); Opus.refresh();
+    };
+    s.appendChild(c);
+    return s;
   }
 
   /* ---------- the Course: five subjects, each a row of tiles laid like a mosaic. Gold is solid, cracked is thin, the lit one is now ---------- */
@@ -932,7 +1013,7 @@
     v.appendChild(lamp(g));
     v.appendChild(sitting(g, num()));
     // the parts in use, in order. The Season, Seal (but while it's live), Map, Glimpses, Portrait, creed and Made are kept in the file, not shown
-    [fromCassius(g, num), courseCard(g, num), talkCard(g, num, v), scrollCard(g, num), changedCard(g, num), libraryCard(g, num)].forEach(x => { if (x) v.appendChild(x); });
+    [fromCassius(g, num), getToKnowCard(g, num), courseCard(g, num), talkCard(g, num, v), scrollCard(g, num), changedCard(g, num), libraryCard(g, num)].forEach(x => { if (x) v.appendChild(x); });
 
     const foot = h('<div class="g-foot"><div class="rule"></div><p class="small"></p></div>');
     const up = g && g.updated ? new Date(g.updated) : null;
@@ -958,7 +1039,7 @@
   Opus.growth = {
     prompts, todayPrompt, promptUnit, currentUnit, resolvePrompts, restartPending, prose, growthPaused, restartGrowth,
     // exposed for tests
-    _: { answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach, validateTalkUrl, talkUrl, talkLink, talkCard }
+    _: { answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach, validateTalkUrl, talkUrl, talkLink, talkCard, pendingGetToKnow, getToKnowCard }
   };
   Opus.tab({ id: 'growth', title: 'Growth', icon: 'laurel', render,
     badge: () => !!(Store.data.growth && Store.data.growth.updated && Store.data.settings.growthSeen !== Store.data.growth.updated) });
