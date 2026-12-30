@@ -362,6 +362,41 @@
     } });
   }
 
+
+  /* ---------- 1.55.0 navigation: remembered folds and scroll position (this phone only, settings.growthNav) ---------- */
+  const FOLD_KEYS = ['library', 'ledger', 'scroll', 'course'];
+  const navState = () => { const st = Store.data.settings; const n = st.growthNav && typeof st.growthNav === 'object' ? st.growthNav : (st.growthNav = {}); if (!n.folds || typeof n.folds !== 'object') n.folds = {}; return n; };
+  /* a fold is open only if he opened it before; every Growth fold starts closed */
+  function foldIsOpen(key, saved) {
+    const f = saved && typeof saved === 'object' ? saved : {};
+    return FOLD_KEYS.includes(key) && f[key] === true;
+  }
+  function setFold(key, open) { if (!FOLD_KEYS.includes(key)) return; navState().folds[key] = !!open; Store.save(); }
+  function foldDetails(key, summaryHtml, cls) {
+    const d = h('<details class="fold ' + (cls || '') + '"><summary class="small">' + summaryHtml + '</summary></details>');
+    d.open = foldIsOpen(key, navState().folds);
+    d.addEventListener('toggle', () => { if (d.isConnected) setFold(key, d.open); });
+    return d;
+  }
+  /* scroll position: kept while he moves between tabs, and across redraws */
+  function scrollToKeep(tab, y) { return tab === 'growth' && Number.isFinite(y) && y > 0 ? Math.round(y) : 0; }
+  let scrollWatch = null;
+  function watchScroll() {
+    if (scrollWatch) return;
+    let t = null;
+    scrollWatch = () => {
+      if (Opus.current && Opus.current() !== 'growth') return;
+      clearTimeout(t);
+      t = setTimeout(() => { if (Opus.current && Opus.current() === 'growth' && !(Opus.ui.topSheet && Opus.ui.topSheet())) { navState().scrollY = scrollToKeep('growth', window.scrollY); Store.save(); } }, 200);
+    };
+    window.addEventListener('scroll', scrollWatch, { passive: true });
+  }
+  function restoreScroll() {
+    const y = scrollToKeep('growth', navState().scrollY);
+    window.scrollTo(0, y);
+    if (y) requestAnimationFrame(() => { if (Opus.current && Opus.current() === 'growth' && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
+  }
+
   /* ---------- sections ---------- */
   function sec(num, title, right) {
     const s = h('<div class="sec"><div class="sh"><span class="r">' + num + '</span><span class="t"></span>' + (right || '') + '</div></div>');
@@ -417,6 +452,15 @@
       wb.onclick = ev => { ev.stopPropagation(); wt.hidden = !wt.hidden; wb.textContent = wt.hidden ? 'Why this, today?' : 'Hide the why'; };
     }
     if (Opus.voice && l.body) c.querySelector('.g-cbtns').prepend(Opus.voice.button(l, 'link g-listen', 'Listen'));
+    // 1.55.0: the answer button sits on the card itself, so today's action is one tap from the page
+    if (ask && !(ans && owe.owed)) {
+      const ab = h('<button class="btn sm g-answer" type="button">' + (ans ? 'Read or edit your answer' : 'Answer in writing') + '</button>');
+      ab.onclick = ev => { ev.stopPropagation(); writeAnswer(() => Opus.refresh(), { prompt: l.question, kind, lessonId: l.id || undefined, title: KIND_NAME[kind], kicker: l.title || 'The sitting', tag: 'Cassius asks' }); };
+      // sits right under the title so it is on the first screen, above the task and the letter
+      const row = h('<div class="g-answerrow"></div>');
+      row.appendChild(ab);
+      c.insertBefore(row, c.querySelector('.g-task') || foot);
+    }
     if (ans && n) c.insertBefore(h('<div class="g-mine g-prose"><div class="g-lh">Your answer</div>' + prose(ans.text) + '</div>'), foot);
     if (n) c.appendChild(noteBox(n, (ans ? 'Cassius on your answer' : 'Cassius on this') + ' · ' + ago(n.date)));
     c.onclick = () => lessonSheet(l, () => Opus.refresh());
@@ -706,7 +750,9 @@
       m.appendChild(row);
     });
     m.appendChild(h('<div class="g-legend" aria-hidden="true"><span><i class="g-tile solid"></i>Solid</span><span><i class="g-tile thin"></i>Thin</span><span><i class="g-tile current"></i>Now</span><span><i class="g-tile ahead"></i>Ahead</span></div>'));
-    s.appendChild(m);
+    const fold = foldDetails('course', c.empty ? 'Units to come' : U.esc(c.all.length + ' units'), 'g-lib-fold g-course-fold');
+    fold.appendChild(m);
+    s.appendChild(fold);
     return s;
   }
   function subjectSheet(sb) {
@@ -803,7 +849,9 @@
     if (!list.length) { const e = sec(num(), 'The Ledger'); e.appendChild(h('<div class="card pad g-wait"><p class="small">Cassius’s teaching log and his monthly letters land here: what he tried with you, what happened, and what he’s changing. Nothing written yet.</p></div>')); return e; }
     const s = sec(num(), 'The Ledger', list.length > 3 ? '<button class="c" type="button">All</button>' : '');
     const more = s.querySelector('button.c'); if (more) more.onclick = () => ui.sheet({ title: 'The Ledger', kicker: 'Cassius’s teaching log · ' + list.length, render(api) { list.forEach(x => { const c = changeCard(x); c.style.marginBottom = '10px'; api.body.appendChild(c); }); } });
-    list.slice(0, 3).forEach(x => s.appendChild(changeCard(x)));
+    const fold = foldDetails('ledger', U.esc((list[0].title || (list[0].kind === 'letter' ? 'His letter' : 'Teaching log')) + ' · ' + ago(list[0].date)), 'g-lib-fold g-ledger-fold');
+    list.slice(0, 3).forEach(x => fold.appendChild(changeCard(x)));
+    s.appendChild(fold);
     return s;
   }
 
@@ -861,7 +909,9 @@
     const wb = h('<button class="btn quiet" type="button">Write</button>'); wb.onclick = () => Opus.today.writeSheet(() => Opus.refresh()); bt.appendChild(wb);
     const sc = c.querySelector('.g-scroll');
     requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; });
-    s.appendChild(c);
+    const fold = foldDetails('scroll', ws.length ? ws.length + (ws.length === 1 ? ' piece' : ' pieces') + ' · ' + U.sum(ws.map(w => w.words || 0)).toLocaleString() + ' words' : 'Your writing', 'g-lib-fold g-scroll-fold');
+    fold.appendChild(c);
+    s.appendChild(fold);
     return s;
   }
   function daySheet(d, g) {
@@ -918,7 +968,8 @@
     const active = now.length ? now : books.filter(b => b.status === 'next').slice(0, 2);
     const kpCount = kept().length;
     const sumTxt = active.length + ' reading' + (kpCount ? ' · Commonplace (' + kpCount + ')' : ' · Commonplace');
-    const fold = h('<details class="fold g-lib-fold"><summary class="small">' + U.esc(sumTxt) + '</summary><div class="card"></div></details>');
+    const fold = foldDetails('library', U.esc(sumTxt), 'g-lib-fold');
+    fold.appendChild(h('<div class="card"></div>'));
     const c = fold.querySelector('.card');
     (now.length ? now : books.filter(b => b.status === 'next').slice(0, 2)).forEach(b => {
       const sbk = g.season && g.season.book === b.id;
@@ -948,6 +999,52 @@
         api.body.appendChild(c);
       });
     } });
+  }
+
+
+  /* ---------- 1.55.0: sticky jump row. Lists only the sections on the page, by their existing names ---------- */
+  function jumpRow(v, g) {
+    const items = [];
+    [...v.children].forEach(el => {
+      if (el.classList.contains('g-lamp')) items.push({ el, name: 'The Lamp', fresh: false });
+      else if (el.classList.contains('sec')) {
+        const t = el.querySelector(':scope > .sh .t');
+        if (!t) return;
+        const name = t.textContent;
+        let fresh = false;
+        if (name === 'The sitting') {
+          const l = g && g.lesson;
+          fresh = !!(l && l.title && asks(l) && !answerForLesson(l));
+        } else if (name === 'From Cassius') fresh = !!el.querySelector('.g-unread');
+        items.push({ el, name, fresh });
+      }
+    });
+    if (items.length < 2) return null;
+    const nav = h('<nav class="g-jump" data-noswipe aria-label="Growth sections"><div class="g-jump-in"></div></nav>');
+    const box = nav.firstElementChild;
+    items.forEach(it => {
+      const b = h('<button class="g-jumpb" type="button"><span></span>' + (it.fresh ? '<i class="g-jumpdot" aria-label="New"></i>' : '') + '</button>');
+      b.querySelector('span').textContent = it.name;
+      b.onclick = () => {
+        const top = it.el.getBoundingClientRect().top + window.scrollY - nav.offsetHeight - 6;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      };
+      it.btn = b;
+      box.appendChild(b);
+    });
+    const mark = () => {
+      if (!nav.isConnected) { window.removeEventListener('scroll', mark); return; }
+      const line = nav.getBoundingClientRect().bottom + 12;
+      let cur = items[0];
+      items.forEach(it => { if (it.el.getBoundingClientRect().top <= line) cur = it; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = items[items.length - 1];
+      items.forEach(it => { const on = it === cur; it.btn.classList.toggle('on', on); if (on) it.btn.setAttribute('aria-current', 'true'); else it.btn.removeAttribute('aria-current'); });
+      const bb = cur.btn, bl = bb.offsetLeft, br = bl + bb.offsetWidth;
+      if (bl < box.scrollLeft) box.scrollLeft = bl - 8; else if (br > box.scrollLeft + box.clientWidth) box.scrollLeft = br - box.clientWidth + 8;
+    };
+    window.addEventListener('scroll', mark, { passive: true });
+    setTimeout(mark, 0);
+    return nav;
   }
 
   /* ---------- Cassius himself: his portrait in the corner, and the pieces of his story he's told you ---------- */
@@ -1010,10 +1107,14 @@
     medal.onclick = cassiusSheet;
     const top = ui.tabHeader({ eyebrow: U.DAY_NAMES[d.getDay()] + ' · ' + where, title: 'Growth', actions: [medal] });
     v.appendChild(top);
-    v.appendChild(lamp(g));
+    // 1.55.0: The sitting comes first, above The Lamp
     v.appendChild(sitting(g, num()));
+    v.appendChild(lamp(g));
     // the parts in use, in order. The Season, Seal (but while it's live), Map, Glimpses, Portrait, creed and Made are kept in the file, not shown
     [fromCassius(g, num), getToKnowCard(g, num), courseCard(g, num), talkCard(g, num, v), scrollCard(g, num), changedCard(g, num), libraryCard(g, num)].forEach(x => { if (x) v.appendChild(x); });
+    const jump = jumpRow(v, g);
+    if (jump) v.insertBefore(jump, v.querySelector(':scope > .sec') || null);
+    watchScroll();
 
     const foot = h('<div class="g-foot"><div class="rule"></div><p class="small"></p></div>');
     const up = g && g.updated ? new Date(g.updated) : null;
@@ -1039,7 +1140,7 @@
   Opus.growth = {
     prompts, todayPrompt, promptUnit, currentUnit, resolvePrompts, restartPending, prose, growthPaused, restartGrowth,
     // exposed for tests
-    _: { answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach, validateTalkUrl, talkUrl, talkLink, talkCard, pendingGetToKnow, getToKnowCard }
+    _: { foldIsOpen, scrollToKeep, FOLD_KEYS, answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach, validateTalkUrl, talkUrl, talkLink, talkCard, pendingGetToKnow, getToKnowCard }
   };
   Opus.tab({ id: 'growth', title: 'Growth', icon: 'laurel', render,
     badge: () => !!(Store.data.growth && Store.data.growth.updated && Store.data.settings.growthSeen !== Store.data.growth.updated) });

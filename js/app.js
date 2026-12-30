@@ -9,6 +9,7 @@
   Opus.tabsAll = () => registry;
 
   let current = null;
+  let growthY = 0;
   const view = () => document.getElementById('view');
 
   function enabledTabs() {
@@ -23,12 +24,14 @@
     bar.innerHTML = '<div class="in" role="tablist">' + enabledTabs().map(id =>
       '<button class="tab' + (id === current ? ' on' : '') + (id !== current && ((registry[id].badge && registry[id].badge()) || (Opus.changes && Opus.changes.unseen(id))) ? ' new' : '') + '" role="tab" aria-selected="' + (id === current) + '" data-tab="' + id + '" type="button">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true">' + (U.I[registry[id].icon] || '') + '</svg>' + registry[id].title + '</button>').join('') + '</div>';
-    bar.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === current) { window.scrollTo({ top: 0, behavior: 'smooth' }); } else go(b.dataset.tab); });
+    bar.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === current) { if (current === 'growth') growthY = 0; window.scrollTo({ top: 0, behavior: 'smooth' }); } else go(b.dataset.tab); });
   }
   function go(id, opts) {
     opts = opts || {};
     if (!registry[id] || !enabledTabs().includes(id)) id = 'today';
     const changed = id !== current;
+    // 1.55.0: Growth remembers where he was, so coming back from another tab lands in the same place
+    if (changed && current === 'growth') growthY = window.scrollY;
     current = id;
     if (Opus.ui && Opus.ui.light) Opus.ui.light();
     try { if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch (e) {}
@@ -37,7 +40,12 @@
     v.className = 'view';
     registry[id].render(v, { refresh: !!opts.refresh && !changed });
     if (Opus.changes) Opus.changes.place(id, v);
-    if (!(opts.refresh && !changed)) { Opus.ui.stagger(v); window.scrollTo(0, 0); }
+    if (!(opts.refresh && !changed)) {
+      Opus.ui.stagger(v);
+      const back = id === 'growth' && changed && growthY > 0 ? growthY : 0;
+      window.scrollTo(0, back);
+      if (back) requestAnimationFrame(() => { if (current === 'growth' && Math.abs(window.scrollY - back) > 2) window.scrollTo(0, back); });
+    }
     renderBar();
   }
   function refresh() { if (current && !Opus.ui.topSheet()) { const y = window.scrollY; go(current, { refresh: true }); window.scrollTo(0, y); } }
