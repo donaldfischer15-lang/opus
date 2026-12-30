@@ -53,12 +53,45 @@
     if (old) old.replaceWith(el); else return el;
   }
 
+  function fuelGaugeData(d) {
+    d = d || new Date();
+    const pl = Plan.dayMacros(d), ea = Plan.dayMacros(d, true);
+    const tg = (Plan.p && Plan.p.food && Plan.p.food.targets) || {};
+    const kcalGoal = Number(tg.kcal) > 0 ? Number(tg.kcal) : (pl.kcal > 0 ? pl.kcal : 0);
+    const protGoal = Number(tg.protein) > 0 ? Number(tg.protein) : (pl.protein > 0 ? pl.protein : 0);
+    const hasAny = kcalGoal > 0 || protGoal > 0 || ea.kcal > 0 || ea.protein > 0;
+    if (!hasAny) return null;
+    const kcal = Math.round(ea.kcal || 0), protein = Math.round(ea.protein || 0);
+    const pGoal = Math.round(protGoal || 0), kGoal = Math.round(kcalGoal || 0);
+    const pLeft = pGoal > 0 ? Math.max(0, pGoal - protein) : 0;
+    const pct = pGoal > 0 ? U.clamp(protein / pGoal, 0, 1) : (kGoal > 0 ? U.clamp(kcal / kGoal, 0, 1) : 0);
+    return { kcal, protein, kcalGoal: kGoal, proteinGoal: pGoal, proteinLeft: pLeft, pct, estimate: !!(pl.estimate || ea.estimate) };
+  }
+
+  function fuelGaugeCard(d) {
+    const f = fuelGaugeData(d);
+    if (!f) return null;
+    const el = h('<div class="fuel-g"><div class="fg-tx"><div class="fg-top"><b class="num">' + f.protein + (f.proteinGoal ? ' / ' + f.proteinGoal : '') + ' g protein</b>' +
+      '<span class="small num">' + f.kcal.toLocaleString('en-US') + (f.kcalGoal ? ' / ' + f.kcalGoal.toLocaleString('en-US') : '') + ' cal</span></div>' +
+      '<div class="bar"><i style="width:' + Math.round(f.pct * 100) + '%"></i></div>' +
+      (f.proteinGoal > 0 ? '<div class="small fg-sub">' + (f.proteinLeft > 0 ? f.proteinLeft + ' g protein left today' : 'Protein target hit') + '</div>' : '') +
+      '</div><button class="btn ghost sm fg-add" type="button" aria-label="Log food">+ Log</button></div>');
+    const btn = el.querySelector('.fg-add');
+    if (btn && Opus.food && Opus.food.addFood) btn.onclick = () => Opus.food.addFood(d, { after: () => Opus.todayRefresh && Opus.todayRefresh() });
+    else if (btn) btn.hidden = true;
+    return el;
+  }
+
   function refreshInPlace(root) {
     const d = new Date(), items = Plan.itemsFor(d);
     root.querySelectorAll('.row[data-id]').forEach(r => r.classList.toggle('done', Plan.isChecked(d, r.dataset.id)));
     updateArch(root, items, d); nextCard(root, items, d);
     const wg = root.querySelector('.wk-glance');
     if (wg) wg.replaceWith(weekGlanceStrip(d));
+    const fg = root.querySelector('.fuel-g');
+    const nfg = fuelGaugeCard(d);
+    if (fg && nfg) fg.replaceWith(nfg);
+    else if (fg && !nfg) fg.remove();
   }
   Opus.todayRefresh = () => { if (Opus.current() === 'today') { const v = document.getElementById('view'); if (v.querySelector('.hero')) refreshInPlace(v); } };
 
@@ -147,6 +180,7 @@
       v.appendChild(more);
     }
     if (!welcomeOpen() && S().welcomeShownOn !== todayKey()) afterNext(v, d);
+    { const fg = fuelGaugeCard(d); if (fg) v.appendChild(fg); }
     if (Opus.oneoffs) Opus.oneoffs.todayCard(v, d);
 
     const workoutPreview = w => {
@@ -1099,6 +1133,6 @@
     }).observe(view, { childList: true, subtree: true, characterData: true });
   });
 
-  Opus.today = { reviewSheet, writeSheet, trendsSheet, openFlow, routineSheet, annals, augurSheet, liftPage, dayPage, _: { weekGlanceData } };
+  Opus.today = { reviewSheet, writeSheet, trendsSheet, openFlow, routineSheet, annals, augurSheet, liftPage, dayPage, _: { weekGlanceData, fuelGaugeData } };
   Opus.tab({ id: 'today', title: 'Today', icon: 'today', render });
 })();
