@@ -140,8 +140,9 @@
       rerender() { api.body.innerHTML = ''; opts.render(api); numberSheet(api.body); }
     };
     if (deep) {
-      const hb = h('<button class="icon-btn v2-home" type="button" aria-label="Back to Today"><svg viewBox="0 0 24 24" aria-hidden="true">' + I.today + '</svg></button>');
-      hb.onclick = goHome;
+      // 1.55.0: on a sheet opened from another sheet, this goes back one sheet instead of leaving for Today
+      const hb = h('<button class="icon-btn v2-home v2-back" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true">' + I.chev + '</svg></button>');
+      hb.onclick = () => api.close();
       api.head.insertBefore(hb, $('[data-close]', el));
     }
     $('[data-close]', el).onclick = () => (opts.beforeClose ? opts.beforeClose(api) : api.close());

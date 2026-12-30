@@ -1901,3 +1901,26 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 
 
 
+
+/* 1.55.0 Growth navigation: sticky jump row, folds, bigger tap areas, answer on the sitting card */
+.g-jump { position: sticky; top: 0; z-index: 6; margin: 0 -16px 4px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px; background: linear-gradient(180deg, rgba(14, 10, 7, .97), rgba(14, 10, 7, .9)); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.g-jump-in { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 16px; -webkit-overflow-scrolling: touch; }
+.g-jump-in::-webkit-scrollbar { display: none; }
+.g-jumpb { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); color: var(--ink-2); font: 500 13px var(--sans); white-space: nowrap; }
+.g-jumpb.on { color: var(--btn-ink); border-color: transparent; background: linear-gradient(140deg, var(--gold-2), var(--gold)); }
+.g-jumpdot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold-2); box-shadow: 0 0 6px rgba(242, 211, 160, .7); }
+.g-jumpb.on .g-jumpdot { background: var(--btn-ink); box-shadow: none; }
+.g-ledger-fold > .card, .g-ledger-fold > .g-letter, .g-scroll-fold > .card, .g-course-fold > .card { margin-top: 6px; }
+.g-ledger-fold > .card + .card, .g-ledger-fold > * + .g-letter, .g-ledger-fold > .g-letter + .card { margin-top: 8px; }
+.sec .sh button.c { min-height: 44px; min-width: 44px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: flex-end; }
+.g-class .g-listen, .g-class .g-whyb { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; }
+.g-gtk-row .link, .g-gtk [data-skip] { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.g-course .g-tiles .g-tile { width: 44px; height: 44px; }
+.g-class .g-answer { min-height: 44px; }
+.g-class .g-cbtns { align-items: center; }
+.v2-back svg { transform: scaleX(-1); }
+.g-class .g-cfoot { flex-wrap: wrap; row-gap: 4px; }
+.g-class .g-state { white-space: nowrap; }
+.g-class .g-cbtns { margin-left: auto; }
+.g-answerrow { display: flex; justify-content: flex-end; margin-top: 12px; }
+.g-answerrow + .g-task { margin-top: 10px; }
