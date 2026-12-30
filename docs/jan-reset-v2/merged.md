@@ -1,7 +1,7 @@
 # January 2027 Reset: Merged Design (Final round)
 
 *Authors: Jarvis (reviewer and merger), built from Jarvis's draft and Antigravity's draft. Dec 29, 2026 (ET).*
-*Design document only. Nothing here is live. Nothing goes into Opus, opus-data, main, PR #8 or any bot until Donald has read this and said yes.*
+*Approved by Donald on Dec 29, 2026 (10:37pm ET) and made live in Opus 1.54.0 (`plan.json` and `growth.json` in `opus-data`). Updated with Saturday barbell back squat day, confirmed 6:00–6:05 Duncan pickup mornings, and live Opus 1.54.0 features.*
 
 **How to read this.** There are four parts: Cassius, the workout, food, and the Opus improvements. Each section ends with a short **Why** line. Numbers marked **[estimate]** are calculated, not measured. Anything unknown is left blank or marked unverified. Starting weights for every lift are blank until Week 1.
 
@@ -11,7 +11,7 @@
 
 The plan is built around three facts about Donald's days:
 
-1. **Mornings are short.** He wakes at 5:00 and leaves before 6:00, Monday to Thursday. On Nov 17 he moved his writing off 6:00am because of the Duncan pickup. So a weekday morning can't hold a 15–20 minute sit-down session.
+1. **Mornings are short.** He wakes at 5:00 and leaves at 6:00–6:05 on workdays for the Duncan pickup (confirmed Dec 29). Weekday mornings stay strictly short: eggs, supplements, and 5–10 minutes of spoken Cassius — nothing requiring sit-down time.
 2. **Evenings are where the time is.** The evening ritual starts Fri Jan 1: meditation and reading, with red light and hair optional. That's the natural home for the longer study.
 3. **Weeknights after work are tiring.** Tuesday and Thursday workouts come after 10-hour shifts and have 45–60 minutes.
 
@@ -55,7 +55,7 @@ Every session, morning or evening, uses the same three beats, scaled to the time
 
 ### 1.4 A morning session (Mon–Thu: about 5–10 minutes, spoken)
 
-- **When:** In the car on the drive, or while getting ready. Never a sit-down session on a workday morning.
+- **When:** In the car on the 6:00–6:05 Duncan pickup drive, or while getting ready. Never a sit-down session on a workday morning.
 - **How:** Opus Listen reads the day's sitting aloud *(uses Donald's ElevenLabs account — keep sitting scripts near 2,000 characters per `GUIDE.md`)*, or Donald talks with Cassius by voice. Hands stay free.
 - **Shape:** Recall (1–2 min), then one short idea or passage (3–6 min), then one question to think about during the day. No writing in the morning.
 - **Fri–Sun mornings:** He wakes later and has more room, so the morning can run 15–20 minutes if he wants, still spoken or on paper.
@@ -103,7 +103,6 @@ About 13 weeks. Each week has one question, read across two or three texts.
 | 10 | How do you write one clear sentence? | Proverbs 14–16; *Meditations* Book 6; Weston, one short rule: use good examples; rewrite a few of Donald's own sentences |
 | 11 | What makes an argument good? | Proverbs 18 and 25; Weston, one short rule: spot a weak reason; Zinsser, one short rule: read it aloud |
 | 12 | Where do the Stoics and Scripture agree and disagree on suffering? | Selected passages from all three; one comparison; one writing rule from the quarter, applied to the comparison |
-| 12 | Where do the Stoics and Scripture agree and disagree on suffering? | Selected passages from all three; one comparison |
 | 13 | Q1 wrap-up | Donald writes or records a short piece: "What can I control?" Cassius marks the Q1 units from it |
 
 **Load check [estimate]:** Counting Bible verses, with each Stoic book or chapter and each writing rule given a verse-equivalent, the heaviest week (week 3) is about 1.46× the average week across all 13 weeks, and weeks 8–9 sit at about 1.43× and 1.07×. Before this change, week 9 carried Proverbs 11–16 plus two *Meditations* books, and weeks 10–11 held nearly all of Zinsser and Weston. Proverbs 7 was missing between weeks 5 and 8; it now sits in week 8. Each writing rule is a few pages, so a week stays inside 20–25 minute evening sessions.
@@ -185,7 +184,7 @@ Three of the four training days **open with legs**. Legs get **37 direct working
 
 | Day | When | Session | Assault bike |
 |---|---|---|---|
-| Saturday | Morning, YMCA staffed 8am–12pm | **Lower A — Quads #1**, calves, optional core | Optional 10 min easy (hits ~48–52 min) |
+| Saturday | Morning, YMCA staffed 8am–12pm | **Lower A — Squat Day & Quads #1**, calves, optional core | Optional 10 min easy (hits ~54–58 min) |
 | Sunday | Morning, open per Donald; he doesn't have the 24/7 card yet | **Upper A — Chest, back, delts** (no legs so Sat legs recover 24 h) | 15 min easy, conversational pace (or 20 min if paired) |
 | Tuesday | After work, 45–60 min | **Lower B — Hamstrings/glutes #1** (pre-exhausted to spare the spine), quads, calves | 8 rounds of 20 s hard / 40 s easy (~8.5 min) |
 | Thursday | After work, 45–60 min | **Legs-First Top-Up + Upper B** (zero-spine leg curl & calves FIRST, then chest, back, delts) | 10 min steady, try to beat last week's calories |
@@ -198,10 +197,10 @@ Monday, Wednesday and Friday are rest days from lifting.
 
 All starting weights are blank until Week 1. Each lift lists two swaps. **Spine-protection rule:** favor machine/supported leg variations first on tired days; use straps on RDLs if grip drags; stop RDLs at ~2 reps in reserve.
 
-**Saturday: Lower A (Quads #1 + Calves)**
+**Saturday: Lower A — Squat Day (Quads #1 + Calves)**
 | # | Lift | Sets × reps | Swap 1 | Swap 2 |
 |---|---|---|---|---|
-| 1 | Hack squat, belt squat, or leg press *(back squat only if low back feels fresh)* | 4 × 6–8 | Leg press | Bulgarian split squat |
+| 1 | **Barbell back squat** *(first and main lift; back-friendly swaps if low back is tight)* | 4 × 6–8 | Hack squat | Leg press |
 | 2 | Bulgarian split squat or walking lunges | 3 × 8–10 per leg | Reverse lunges | Bodyweight split squat |
 | 3 | Leg extension | 3 × 12–15 | Heels-elevated goblet squat | Slow split squat |
 | 4 | Standing calf raise | 4 × 10–15 | Leg press calf raise | Single-leg step calf raise |
@@ -268,7 +267,7 @@ Assumes 40–45 s per working set (60 s for bilateral lunges/split squats, 65 s 
 
 | Day | Core sets (+ opt) | Lifting time | Bike | Total time |
 |---|---|---:|---:|---:|
-| **Saturday** | 14 (+2 core) | ~38.4 min *(~42.0 min w/ core)* | Optional 10 min easy | **~48–52 min** *(~38–42 min without bike)* |
+| **Saturday** | 14 (+2 core) | ~44.0 min *(~47.5 min w/ core)* | Optional 10 min easy | **~54–58 min** *(~44–48 min without bike)* |
 | **Sunday** *(unpaired)* | 15 (+4 arms) | ~39.8 min *(~45.4 min w/ arms)* | 15 min easy *(12 min if w/ arms)* | **~54.8 min** *(~57–60 min w/ arms)* |
 | *Sunday (if paired)* | *15 (+4 arms)* | *~31.8 min (~37.4 min w/ arms)* | *15–20 min easy* | ***~46.8–57.4 min*** |
 | **Tuesday** | 17 (+2 plank) | ~43.8 min *(~48.0 min w/ plank)* | ~8.5 min (`8×20/40`) | **~52.2 min** *(~56.4 min w/ plank)* |
@@ -516,9 +515,7 @@ Each feature is judged by one question: would Donald feel weird not using it?
 
 ## 6. Open points for Donald
 
-1. Is the Duncan pickup still happening? It decides how short weekday mornings are. The plan assumes mornings are short either way.
-2. Does he want the Talk link (PR #8) merged?
-3. Greek yogurt instead of regular?
-4. Exact title of the Sagan book on his shelf (before Q2 planning)?
-5. Label photos for Vitamin D3 (confirm 1 vs. 2 capsules), Vitamin K, and L-theanine?
-6. What time does South Hanover YMCA open on Sundays during construction?
+1. Exact title of the Sagan book on his shelf (before Q2 planning).
+2. Label photos for Vitamin D3 (confirm 1 vs. 2 capsules), Vitamin K, and L-theanine.
+3. What time does South Hanover YMCA open on Sundays during construction?
+4. *(Confirmed Dec 29: Duncan pickup still happens, leaving 6:00–6:05; Saturday is barbell back squat day; Opus 1.54.0 is live with Swap + full library, Floor mode, Cook mode, Fuel gauge, Get-to-Know, Reset, Week strip, Free cash pill, and Chat checks.)*
