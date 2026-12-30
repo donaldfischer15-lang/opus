@@ -349,7 +349,7 @@ You never need the owner to repeat something they entered in Opus. It is all her
 
 ## 4. Your outbox (`grok.json`, `"format": "opus-grok"`)
 
-The outbox has exactly thirteen sections: **`money.cash`, `money.weeks`, `money.balances`, `money.cleared`, `money.landed`, `receipts`, `weights`, `workouts`, `eaten`, `labs`, `pets`, `supps`, `remember`**. Anything else is refused by name, and every refused entry is listed with the field that was wrong.
+The outbox has exactly fourteen sections: **`money.cash`, `money.weeks`, `money.balances`, `money.cleared`, `money.landed`, `receipts`, `weights`, `workouts`, `eaten`, `labs`, `pets`, `supps`, `remember`, `checks`**. Anything else is refused by name, and every refused entry is listed with the field that was wrong.
 
 Put only new or corrected entries here. You may replace the whole file each time. Opus reads the whole file again each time it changes and keeps every entry in the logs, even after you take it out of this file. An entry the owner removed on the phone stays removed: to bring it back, write it again with an `at` time later than the removal. A workout needs `started` and `finished` (ISO times); one without them is filed at noon on its date as `catchUp: true`.
 
@@ -392,13 +392,18 @@ Put only new or corrected entries here. You may replace the whole file each time
   "supps": [ { "id": "2026-11-27:fish-oil", "date": "2026-11-27", "supp": "fish-oil" } ],
   "remember": [ { "id": "grok-2026-11-24-dentist", "text": "Dentist", "date": "2026-11-24", "time": "15:00", "tag": "Health" },
                 { "id": "grok-sam-birthday", "text": "Sam's birthday", "date": "1990-03-14", "yearly": true, "born": true, "tag": "Birthday" },
-                { "id": "grok-note-gym-shoes", "text": "Gym shoes: size 11 in the wide fit", "tag": "Gym" } ]
+                { "id": "grok-note-gym-shoes", "text": "Gym shoes: size 11 in the wide fit", "tag": "Gym" } ],
+  "checks": [ { "id": "2026-11-27:growth-lesson", "date": "2026-11-27", "item": "growth-lesson", "done": true, "at": "2026-11-27T18:30:00Z" } ]
 }
 ```
 
-Each section's own rules are in its tab's part: `money.*` and `receipts` in 2, `eaten` in 9, `pets` in 11, `labs` and `supps` in 12, `remember` just below. These hold for all of them:
+Each section's own rules are in its tab's part: `money.*` and `receipts` in 2, `eaten` in 9, `pets` in 11, `labs` and `supps` in 12, `remember` just below, and `checks` right here:
 
-- Keys match each entry: a money week by `weekEnding`, a weigh-in, balance or cash reading by `date`, a blood test by `date`, a workout by `id`, a food by `id` (make one up, e.g. `"grok-2026-11-27"`, with `date` and `sets` as in section 3).
+- **Today check-offs (`checks`)** (helper 1.29.0+): marks a Today checklist item done from chat (for example when Cassius finishes a reading or writing check-in). `id` is required and must be exactly `date:item` (e.g. `"2026-11-27:growth-lesson"` or `"2026-11-27:home:trash"`). `date` is `"YYYY-MM-DD"`, `item` is the Today item id (no leading/trailing spaces), `done` defaults to `true`, and `at` is an optional ISO time. It is **idempotent** (sending the same `date:item` again leaves one entry), and **never overwrites** a check or uncheck the owner made on the phone. Supplements and pet care still belong in `supps` and `pets`.
+
+These hold for all of them:
+
+- Keys match each entry: a money week by `weekEnding`, a weigh-in, balance or cash reading by `date`, a blood test by `date`, a workout by `id`, a check-off by `id` (`date:item`), a food by `id` (make one up, e.g. `"grok-2026-11-27"`, with `date` and `sets` as in section 3).
 - Send the same key again to correct an entry you added. To take one back, send `{ "weekEnding": "2026-11-27", "delete": true }`.
 - Except for cash readings: if the owner already logged that day or week on the phone, **theirs is kept** and yours is skipped. Opus tells them.
 - Same rules as everywhere: plain numbers, `null` or leave the line out when unknown, nothing invented.

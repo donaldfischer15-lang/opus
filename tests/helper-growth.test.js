@@ -42,7 +42,7 @@ test('Grok\'s address lists save_growth, and so does Cassius\'s', async () => {
     const r = await rpc(key, 'tools/list', {});
     assert.ok(r.result.tools.some(t => t.name === 'save_growth'), 'save_growth missing for ' + (key === ACCESS ? 'Grok' : 'Cassius'));
   }
-  assert.equal(worker && (await rpc(ACCESS, 'initialize', {})).result.serverInfo.version, '1.28.0');
+  assert.equal(worker && (await rpc(ACCESS, 'initialize', {})).result.serverInfo.version, '1.29.0');
 });
 
 test('Grok\'s address saves Growth, signed Grok, keeping other parts and the seal\'s first answer', async () => {

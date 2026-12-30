@@ -454,6 +454,14 @@
       const i = a.indexOf(id);
       if (on && i < 0) a.push(id);
       if (!on && i >= 0) a.splice(i, 1);
+      // Track phone ownership so chat check-off sync never overwrites an app check or uncheck
+      const gk = Store.data.grokChecks && Store.data.grokChecks[k];
+      if (Array.isArray(gk)) { const gi = gk.indexOf(id); if (gi >= 0) { gk.splice(gi, 1); if (!gk.length) delete Store.data.grokChecks[k]; } }
+      const del = Store.data.deleted = Store.data.deleted || {};
+      const ct = del.checks = del.checks || {};
+      const tk = k + ':' + id;
+      if (on) delete ct[tk];
+      else ct[tk] = new Date().toISOString();
       Store.save();
     },
     effTime(it, d) {
