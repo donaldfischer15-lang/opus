@@ -85,6 +85,7 @@
       return ui.ask({ title: 'Session in progress', text: cur.name + ' already has logged sets. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && openLive());
     }
     Store.data.active = newFloorSession(wid, dateKey);
+    Opus.rest && Opus.rest.stop();
     Store.save(true);
     ui.toast('Swapped to 20-min floor mode');
     if (opts && opts.classic) openLogger(); else openLive();
@@ -150,8 +151,9 @@
 
   /* ---------- the logger ---------- */
   function start(wid, dateKey, o) {
-    if (A() && (A().workout !== wid || (dateKey && A().date !== dateKey) || (o && isCustom(A())))) {
-      return ui.ask({ title: 'Session in progress', text: A().name + ' is still open. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && openLogger());
+    const wantLive = !!(o && o.live);
+    if (A() && (A().workout !== wid || (dateKey && A().date !== dateKey) || (o && !wantLive && isCustom(A())))) {
+      return ui.ask({ title: 'Session in progress', text: A().name + ' is still open. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && (wantLive ? openLive() : openLogger()));
     }
     const had = !!A();
     if (!had) {
@@ -167,7 +169,7 @@
       }
       Store.save(true);
     }
-    openLogger();
+    if (wantLive) openLive(); else openLogger();
   }
   let clockIv = null;
   function openLogger() {

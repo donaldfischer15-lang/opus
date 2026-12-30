@@ -137,7 +137,7 @@
         ft.appendChild(btns);
 
         const paintTick = () => {
-          if (!sh.el.isConnected) { clearInterval(iv); return; }
+          if (!api.el.isConnected) { clearInterval(iv); return; }
           if (logged) return;
           const leftMs = pausedLeft != null ? pausedLeft : Math.max(0, endAt - Date.now());
           const leftSec = leftMs / 1000;
