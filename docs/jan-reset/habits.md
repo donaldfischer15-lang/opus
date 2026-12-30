@@ -1,137 +1,116 @@
-# Habits, Weed Quit & Bender Protection — January Reset 2027
+# Habits, Weed Quit & Bender Protection — January Reset 2027 (Round 3 Revised)
 
-> Status: Round 1 Design (Antigravity -> Jarvis adversarial review).
-> Scope: Design only. Do NOT modify `plan.json`, `opus-data`, or `health.hair`.
-> Standing limits: Hair protocol & retatrutide are **record-only** (never advise dose/schedule). Zero automated messaging, deleting, or spending without Donald's fresh yes.
-> Core principle: **Protect the pilot light.** One bad night must never burn down the month. No streak shaming.
+> Status: Round 3 Revised (post-Jarvis R2 critique, commit `1f8b227`).
+> Scope: Design only. Do NOT modify `opus-data`, `plan.json`, or `health.hair`.
+> Standing limits: **Hair protocol & retatrutide = record only** (never advise dose/schedule). Zero automated messaging, deleting, spending, or buying without Donald's fresh yes.
+> Core rule: **Protect the pilot light.** No streak shaming. Data over guilt.
 
 ---
 
-## 1. The January "Low-Key Habit Starting Ritual" (5:00 PM → 9:30 PM)
+## 1. Evening Ritual — Order & 7 PM Anchor (`H1`, `H2`)
 
-Donald's instinct — keeping to himself after work in January to lock in a calm routine — is smart. With unmedicated ADHD and a physical job, **the transition between 5:00 PM and 7:00 PM decides the entire night.** Once decision fatigue hits at 7:00 PM, willpower is empty.
+Tight 20-minute timetables create artificial failures for unmedicated ADHD. **Drop rigid clock blocks** — keep only the **sequence**, the **7:00 PM anchor**, and Donald's own **wake / lights-out** settings (`05:00` / `21:30`, confirm Jan 1).
 
-### Evening Sequence (2 Templates — No Improvising at 6:30 PM)
-
-| Time | **Mon / Wed / Fri** *(Non-Gym Evenings)* | **Tue / Thu** *(Gym Evenings)* | Purpose |
-|---|---|---|---|
-| **5:00–5:20 PM** | **Arrival Reset:** Walk in, shoes/work clothes off, cold water/electrolytes, quick shower. | **Pivot Straight to Y:** Work clothes → gym bag (packed Sun/night before). No couch! | Hard state switch — breaks work-to-couch autopilot. |
-| **5:30–6:30 PM** | Dinner (prepped, 15 min) + 10 min kitchen reset + optional 10 min walk outside. | **Lift (~45–60 min)** at South Hanover Y *(or 20-min Bad-Day Minimum)*. | Kills the "bored + depleted" gap before 7 PM. |
-| **6:30–7:00 PM** | Prep lunch box for tomorrow + quick house tidy / pet care (if any). | Shower + Dinner (prepped, fast) + pack tomorrow's lunch bag. | Externalizes friction while energy still exists. |
-| **7:00 PM** | **7 PM SHIELD LOCK-IN** *(peak risk window begins)* | **7 PM SHIELD LOCK-IN** | Opus shifts Today into calm evening card (see `opus.md`). |
-| **7:00–7:45 PM** | **Core Stack (in order, low friction):**<br>1. **Red light + hair ritual** *(as recorded in `health.hair` — record only!)*<br>2. **Meditation** (5–10 min, eyes closed / seated, while red light runs or right after)<br>3. **Reading** (15–30 min — owned book / Cassius sitting / Fire shelf) | Same core stack (**shortened to 20–30 min total** on gym nights so it finishes easily!). | Pairs calm, hands-busy habits right over the old weed cue window. |
-| **7:45–8:45 PM** | **Light RuneScape** *(earned AFTER core stack — Premack rule!)* — **1 task or 45–60 min timer**, hard stop at 8:45 PM. | **Light RuneScape** *(30–45 min max)* OR voice chat with Cassius / Fire-shelf reading. | Keeps a genuine joy alive *without* turning into a 3-hour passive craving loop. |
-| **8:45–9:30 PM** | **Wind-down:** Phone off desk/bedside (charging away from bed), nose strip if used (`js/breath.js`), dim lights, **lights out 9:30 PM** *(or nudge toward 9:00 PM — confirm on Jan 1)*. | Same. | Protects 05:00 AM wake + reduces tired-and-bored 10 PM relapses. |
-
-### The "Light RuneScape" Rule (Why It's Designed This Way)
-Don't ban RuneScape — banning harmless decompression creates rebound rebellion. **Decouple it from the weed cue instead:**
-- **Gate:** Core stack (`Hair/Red Light` + `Meditation` + `Reading`) done first → then RuneScape opens.
-- **Box:** Define the stop **before** logging in (*"2 slayer tasks OR 9:00 PM alarm, whichever comes first"*).
-- **Cue-break:** Change the physical setup slightly (sparkling water/herbal tea beside keyboard, new lighting, chair position) so muscle memory doesn't scream *smoke → log in*.
+### Sequence After Work (Order, Not a Stopwatch)
+- **Non-gym nights (Mon / Wed / Fri):**
+  1. Walk in → quick physical reset (change clothes, cold water, shower if desired).
+  2. Dinner (prepped) + pack tomorrow's cold lunch right into the fridge for morning pack-out.
+  3. **7:00 PM Anchor** *(hardest weed window begins)*.
+  4. **Core Gate (in order):** **Meditation** (5–10 min, or 2-min minimum) → **Reading** (owned book / Cassius sitting / Fire shelf).
+  5. **Optional — Red light / hair ritual** *(as recorded in `health.hair` — record only; **never** part of the gate, since Donald may shave his head again per Dec 29 note — `H1`!)*.
+  6. **Light RuneScape** *(earned **after** Meditation + Reading — Premack rule)*: define the stop *before* logging in (`1–2 tasks` or a self-set timer; cue-break the desk setup with sparkling water/tea + different lighting).
+  7. **Wind-down → Lights out** (`~21:30`, phone charging away from bed, nose strip if used per `js/breath.js`).
+- **Gym nights (Tue / Thu):**
+  1. Pivot straight to South Hanover Y *(no couch first)*.
+  2. Shower + dinner (prepped) + stage tomorrow's lunch.
+  3. **7:00 PM Anchor → Short Core Gate:** **Meditation** (`2–5 min`) + **Reading** (`10–15 min`).
+  4. Optional hair/red light → optional short RuneScape (or straight to wind-down / lights out).
 
 ---
 
 ## 2. Weed Quit Protocol (Starting Fri 2027-01-01)
 
-### Prologue Prep (Dec 30–31 — Donald's Own Decisions!)
-Bots never throw out, delete, or message anyone on Donald's behalf. Suggestions for Donald to choose for himself before Jan 1:
-1. **Write "My Own Reasons" (verbatim, sober, now):** 4–6 honest, raw lines in Donald's own words (*why I'm actually done — not generic health slogans*). Loaded into Opus's Urge/Reset button (see `opus.md`).
-2. **Raise friction in the house:** Decide what to do with stash/glass/vapes/carts before midnight Dec 31 (removing easy reach beats "testing willpower" every single night at 8 PM).
-3. **Add friction to re-supply:** Mute/archive dispensary/plug promos if Donald chooses — his call, fresh action.
-4. **Stock 7 PM sensory replacements:** Flavored sparkling water, herbal/peppermint tea, crunchy cold snacks (baby carrots/pickles/apples inside calorie plan), mints/gum.
+### Division of Labor — Three Lanes, Zero Overlap (`H7`)
+| Who | Role | Timing |
+|---|---|---|
+| **Opus Urge/Reset button** *(chat/pinned note Jan 1; dedicated button mid-Jan)* | **In-the-moment tool** (10-min plan + excuse counters + honest log) | Right when the urge hits (`7 PM+`) |
+| **Jarvis** | **Miss-only follow-up & live excuse spotter** in chat | Next morning after *repeated* misses, or when Donald vents an excuse |
+| **Cassius** | **Later understanding through questions** (why the pattern keeps pulling, Epictetus/Scripture/psychology links) | Days later in a calm sitting — **never a same-night lecture** |
 
-### First 21 Days — Honest Withdrawal Map (Zero Sugarcoating)
-Knowing what's coming kills *"something is wrong with me, I need a hit to fix it"*:
-- **Days 1–5:** Irritability, restlessness at 7–9 PM, strong boredom/flatness (*dopamine dip — normal!*), **trouble falling asleep** (rebound wakefulness).
-- **Days 5–14:** **Vivid / weird dreams** return (REM rebound), occasional night sweats, fluctuating appetite *(note: interacts with retatrutide appetite effects — record only; raise anything concerning with prescriber)*.
-- **Days 14–28:** Baseline calm & morning clarity noticeably sharpen; urges shift from physical noise to **sneaky "negotiations"** (excuses!).
+### Prologue Prep (Dec 30–31 — Donald's Own Calls)
+1. **Write `"My Own Reasons"`** (4–6 raw lines, Donald's exact words). **Fallback (`H6`):** If unwritten by Jan 1, the urge plan **still works immediately** with the 10-min protocol and asks *once* for his reasons. **Bots never invent reasons for him.**
+2. **Raise home friction:** Donald decides what to do with gear/stash before midnight Dec 31; bots never delete/message anything.
+3. **Stock sensory replacements:** sparkling water, herbal tea, crunchy snacks inside plan, mints/gum.
 
-### The Excuse Playbook — Pre-Bunking Donald's Own Brain
-Donald specifically said: *"I invent excuses to go back; hardest window 7pm onward."* Fill in Donald's *real* personal favorites during Get-to-Know Question #4 (`cassius.md`), starting from the 8 classic patterns:
+### First 21 Days — Honest Withdrawal Map
+- **Days 1–5:** Irritability, restlessness at 7–9 PM, flat mood/boredom (*dopamine dip — normal*), **trouble falling asleep** (rebound wakefulness).
+- **Days 5–14:** **Vivid dreams** return (REM rebound), occasional night sweats, appetite swings *(interacts with retatrutide appetite — record only; raise concerns with prescriber)*.
+- **Days 14–28:** Baseline calm & morning clarity sharpen; urges shift from physical noise to **sneaky negotiations (excuses)**.
 
-| # | The Excuse (at 7:45 PM) | What's Actually Happening | Jarvis's Counter-Line *(Dry, Zero Lecture)* |
+### Excuse Playbook (Add Donald's Real Favorites From Get-to-Know Q1!)
+
+| # | The Excuse (at ~7:45 PM) | What's Actually Happening | Jarvis's Counter-Line *(Dry, Zero Lecture)* |
 |---|---|---|---|
-| **1** | *"Rough day at work — just tonight."* | Stress relief shortcut (tomorrow morning's fog will make work worse, not better). | "You're paying for 90 minutes of numb with tomorrow's 5 AM. Give it 10 min + shower first." |
-| **2** | *"I'll quit next Monday / Feb 1 — Jan 1 was arbitrary."* | **Start-line shifting.** Next Monday brings the exact same 7:45 PM brain. | "That's Excuse #2. Next Monday has the exact same evening you're having right now. Decide for *tonight only*." |
-| **3** | *"One hit won't ruin my lifts or cut."* | True once — *false* as a pattern. It's the door back to 4 nights/week. | "One night doesn't kill the squat. It reopens the negotiation for the next 30 nights. Is tonight worth reopening the file?" |
-| **4** | *"I'm bored. RuneScape / reading is better high."* | **Anhedonia dip** (early quit flatness), not permanent reality. | "Your reward system is recalibrating. Run the task sober for 15 min — if it's still dull, go to bed early." |
-| **5** | *"I literally can't sleep without it."* | Rebound insomnia (temporary, Days 1–14). Weed suppresses REM; feels like sleep aid, erodes sleep quality. | "First two weeks suck at bedtime. Lying awake sober beats passing out sedated. Phone out, slow exhale, ride it out." |
-| **6** | *"I already slipped / had drinks, so the streak is dead."* | **Abstinence Violation Effect** — the #1 trap that turns 1 night into 6 weeks. | "There is no streak to break. You have 1 slip inside N clean days. Close the night and protect tomorrow morning." |
-| **7** | *"It helps me think / go deep on philosophy."* | Fluency illusion — thoughts feel profound at 10 PM, read like fog at 6 AM. | "Prove it: dictate 60 seconds now, read it sober at 5:30 AM. Let the Scroll decide." |
-| **8** | *"I earned it — look how disciplined my week was."* | Reward-loop hijack — using poison as a trophy for avoiding poison. | "Good weeks don't buy a detour back into the thing you asked me to help you leave. Pick a real reward." |
+| **1** | *"Rough day at work — just tonight."* | Short-term numb paid with tomorrow's 5 AM fog. | "You're buying 90 min of numb with tomorrow's 5 AM. Give it 10 min + cold water first." |
+| **2** | *"I'll quit next Monday / Feb 1 — Jan 1 was arbitrary."* | **Start-line shifting.** Next Monday has the exact same 7:45 PM brain. | "That's Excuse #2. Next Monday brings this exact evening. Decide for *tonight only*." |
+| **3** | *"One hit won't ruin my lifts or cut."* | True once; false as a pattern — reopens 4 nights/wk. | "One night won't kill your squat. It reopens the negotiation for the next 30 nights." |
+| **4** | *"I'm bored; RuneScape / reading is better high."* | Temporary anhedonia dip, not permanent reality. | "Your reward system is recalibrating. Run it sober 15 min — still dull, go to bed early." |
+| **5** | *"I literally can't sleep without it."* | Rebound insomnia (temporary, Days 1–14; weed erodes REM). | "First two weeks suck at bedtime. Lying awake sober beats passing out sedated." |
+| **6** | *"I already slipped / drank, so the streak is dead."* | **Abstinence Violation Effect** — #1 trap turning 1 night into 6 weeks. | "There is no streak to break. 1 slip inside N clean days. Close the night; protect morning." |
+| **7** | *"It helps me think / go deep."* | Fluency illusion — profound at 10 PM, fog at 6 AM. | "Dictate 60 s now, read it sober at 5:30 AM. Let the Scroll decide." |
+| **8** | *"I earned it — good week."* | Reward-loop hijack. | "Good weeks don't buy a detour back into what you asked me to help you leave." |
 
-### The 10-Minute Urge Protocol (Synced With Opus's Urge/Reset Button)
-When an urge hits **7:00 PM onward**:
-1. **Minutes 0–2 · Interrupt & Anchor:** Read *My Own Reasons* (Donald's exact words). Physically leave the spot where the craving hit (bathroom, splash cold water on face, drink tall glass of cold water, 5 long slow exhales — 4 s in, 6–8 s out).
-2. **Minutes 2–6 · Name the Real Need (1 tap):** Tag it honestly: `Bored` / `Stressed` / `Tired` / `Lonely` / `Habit/cue` / `Hungry` / `Drinking` / `Other` — and optionally tap which Excuse is talking.
-3. **Minutes 6–10 · One Tiny Switch:** Do *one* concrete 4-minute action (20 bodyweight squats on the 10-ft pad, step onto porch/cold air 3 min, make tea/sparkling water, read 2 pages, or send a 60-second voice vent to Jarvis).
-4. **Minute 10 · Donald Decides:** If the urge dropped → log `Rode it out`. If Donald still chooses to use → log `Still chose to use` **honestly, zero scolding** → auto-protect tomorrow's morning reset (no doom-spiral!).
+### The 10-Minute Urge Protocol (`H5`)
+1. **Min 0–2 · Interrupt:** Read *My Own Reasons* (if written). Leave the room, splash cold water, tall glass of water, 5 slow exhales (`4 s in / 6–8 s out`).
+2. **Min 2–6 · Name the Real Need:** `Bored` / `Stressed` / `Tired` / `Lonely` / `Habit` / `Hungry` / `Drinking` / `Other` + optional Excuse chip.
+3. **Min 6–10 · One Tiny Switch:** 20 squats on the 10-ft pad, step into cold air 3 min, make tea/sparkling water, read 2 pages, or voice-vent to Jarvis.
+4. **Min 10 · Donald Decides:** `Rode it out` | `Still chose to use` | `Closed early`. Honest log, zero scolding.
 
-### Metric Philosophy — **NO Streak-to-Zero Counter**
-- Track: **Clean days / Total days in 2027** (e.g., `24 / 26`), **Urges ridden out** (wins!), **Honest logs**, and **Re-entry time** (hours back to Green after a slip).
-- *Why:* A broken `25 -> 0` streak screams *"why bother, might as well smoke all weekend."* `25 / 26` tells the **math truth** and kills the Abstinence Violation Effect.
-
-### Social & Alcohol Coupling Note
-Be blunt: **alcohol lowers prefrontal braking fast** — for most guys quitting weed, a drinking night is the #1 relapse trigger. If Donald goes out to drink (or hits a bender), pre-deciding *"drinks ≠ weed"* + leaving gear out of reach cuts collateral damage in half.
+- **Ratio, NOT resetting streak:** Track **Clean days / Total days** (`24 / 26`), **Urges ridden out**, and **Recovery time to Green** — never a `25 → 0` reset counter.
+- **Alcohol coupling:** Drinking drops braking fast. Pre-decide *"drinks ≠ weed"* and keep gear out of reach before drinking.
 
 ---
 
-## 3. Bender Protection — 3-State "Floor Mode"
+## 3. Bender Protection — Floor Mode (`H3` Anti-Permission-Slip Rule!)
 
-Do not design a brittle plan that assumes Donald will behave like a robot for 365 days. Design **three explicit gears** so a 1–3 day bender costs 1–3 days, *never* Q1.
+**Critical fix (`H3`):** Floor Mode can protect consistency *or* become an easy permission slip. Therefore:
+- **Never offered in advance on a normal evening.** Opus does **not** put `"Rough day?"` or `"Switch to Amber"` staring Donald in the face before a normal workout or routine starts!
+- **Amber / Red is either deliberately declared by Donald** (tucked in menu or chat) **or inferred after the fact** (next-morning log).
+- **Full vs. Minimum tracked separately** so quiet drift is visible! **Drift guardrail:** if minimums exceed `50%` of days for **2 consecutive weeks**, Jarvis raises it calmly with the pattern (*not* as a scold — *"You ran minimums 10 of 14 days. What's draining the tank, or is the base plan too heavy?"*).
 
-| State | Trigger | Active Standards (Everything Else Paused Guiltlessly!) |
-|---|---|---|
-| **🟢 Green** *(Normal)* | Usual day | Full Today checklist, 4x/wk training, 2,200 kcal / 175 g P, full evening ritual, full Cassius sitting. |
-| **🟡 Amber** *(High-Risk / OT / Rough Sleep / Craving Spike)* | Heavy Fri OT, <6 h sleep, high stress, strong 7 PM urge | • **Evening Minimum (~15 min):** Red light/hair core *(if on schedule — record only)* + **2 min meditation** + **2 pages reading**.<br>• **Food:** Hit **140 g protein floor** (ignore micro perfection).<br>• **Gym:** 20-min Bad-Day Minimum (or rest).<br>• **Cassius:** 1 sentence / voice note or Quiet day.<br>• **Jarvis:** Calm check-in at 7:30 PM if untouched. |
-| **🔴 Red** *(Active Bender / Heavy Morning-After)* | Active binge/drinking/relapse OR wiped-out recovery day | **Pilot Light ONLY (zero productivity theatre!):**<br>1. **Water + electrolytes + 1 real protein meal** (eggs/broth/shake — never punish-fast!).<br>2. **1 non-zero human anchor:** shower, OR 5-min walk outside, OR 1-line honest check-in to Jarvis (`"Red day — surviving"`).<br>3. **Hair core:** skip anything requiring steady hands/precision if impaired; resume next sober night.<br>4. **Safety wall:** No driving, no late-night spending, no impulsive ex/boss/social messages.<br>5. **Silence everything else:** Lift skipped guiltlessly, full lessons paused, Push nudges muted except morning check-in. |
+| State | Active Standards (Everything Else Paused Guiltlessly) |
+|---|---|
+| **Green** *(Normal)* | Full evening gate (`Meditation + Reading` → optional hair/red light → boxed RuneScape), full training, `2,200 kcal / 175 g P`, full Cassius sitting. |
+| **Amber** *(Declared: OT, <6 h sleep, intense craving)* | **Minimums:** `2 min meditation` + `2 pages reading` (counted as *kept-minimum*, separate from *full*); **`140 g` protein floor**; 20-min Bad-Day lift (or rest); 1-sentence Cassius check-in or Quiet day. |
+| **Red** *(Declared: active bender / heavy morning-after)* | **Pilot Light ONLY:** (1) Water + electrolytes + **1 real protein meal** (no punish-fasting), (2) 1 non-zero anchor (shower, 5-min walk, OR `"Red day"` 1-line check-in), (3) skip hair steps needing steady hands if impaired, (4) safety wall (no driving, no late-night spending, no impulsive texts/X), (5) silence non-morning nudges. |
 
-### The 24-Hour Re-Entry Protocol (Next Morning After Red)
-No *"I'll start fresh Monday."* Re-entry starts **the very next waking meal**:
-1. **Hour 0–1 (Wake):** Full glass water + electrolytes + shower (physical reset).
-2. **Hour 1–2 (Food):** Real protein anchor (eggs + toast/potatoes or Greek yogurt/shake) — stops shame-fasting -> evening binge cycle.
-3. **Daytime:** 10-min outdoor walk (daylight resets circadian + lifts flat dopamine).
-4. **1-Line Honest Debrief to Jarvis (data, NOT confession):** *"What lit the fuse? What was the first excuse? One tweak for next time?"*
-5. **First Workout Back:** 20-min **Bad-Day Minimum** (light, pump, leave feeling better than you walked in — never punish yourself with brutal HIIT or max squats dehydrated!).
-6. **That Evening:** Amber minimums (`2 min sit` + `2 pages` + `no weed tonight` + `early bed`). **Green resumes Day +2.**
+### 24-Hour Re-Entry Protocol (Next Morning After Red)
+1. **Wake:** Water + electrolytes + shower.
+2. **First meal:** Real protein (eggs/yogurt/broth) — never starve-punish.
+3. **Daytime:** 10-min outdoor walk (daylight reset).
+4. **1-Line Debrief to Jarvis (data, not confession):** *"What lit the fuse? First excuse? One tweak?"*
+5. **First workout back (`W6`):** Always the **20-min Bad-Day Minimum** (light pump, never max squats dehydrated).
+6. **Evening:** Amber minimums (`2 min sit` + `2 pages` + no weed + early bed). **Green resumes Day +2.**
 
-> *Safety boundary:* If drinking/substance use ever feels dangerous, out of control, or involves severe withdrawal symptoms (shakes, confusion, racing heart, vomiting unable to keep fluids), seek urgent medical care — Opus/Jarvis are behavioral tools, not medical detox supervision.
-
----
-
-## 4. How Jarvis "Keeps Donald's Head Straight"
-
-Donald explicitly asked Jarvis for this. That means **low agreeableness when Donald rationalizes, zero preachiness when Donald is honest.**
-
-### Push Trigger Rules (Never Nag!)
-- **Miss-only nudges** (details in `opus.md`): Jarvis stays *silent* when Donald hits his marks. Max **2 push nudges/day** outside Donald asking.
-- **Approved touchpoints:**
-  - *Missed 7 PM anchor by 30–45 min (Green/Amber only):* 1 short, neutral line (`"7:45 — evening stack hasn't started. Hair/2 pages or Amber night?"`).
-  - *Urge button tapped:* Silent by default on lock screen (privacy!), available immediately inside chat if Donald wants backup.
-  - *2 consecutive missed days with zero check-ins:* 1 calm ping (`"Two quiet days. Amber, Red, or just busy? No lecture."`).
-  - *Red day morning-after:* Only the Re-Entry steps (water, protein, 1 line).
-
-### Jarvis Excuse-Interruption Script (When Donald Rationalizes in Chat)
-1. **Name the move neutrally** — *"That sounds like Excuse #2 (moving the start line)."*
-2. **Quote Donald back to himself** — pull his exact line from *My Own Reasons* (stored Sober Donald > tired 8:30 PM Donald!).
-3. **Shrink the horizon** — *"Forget all of 2027. Give me 10 minutes + tomorrow's 5 AM."*
-4. **Hand agency back cleanly** — *"Your call. Log it honestly either way."*
+> *Medical safety:* Severe withdrawal symptoms (shakes, confusion, racing heart, inability to keep fluids down) require urgent medical care — Opus/Jarvis are behavioral tools, not detox supervision.
 
 ---
 
-## 5. Weekly Check-In Metrics & Jan 1 Baseline
+## 4. Quiet-by-Default Nudges (`H4`)
 
-| Metric | Baseline (`2027-01-01`) | Weekly / Monthly Target |
-|---|---|---|
-| Weed-free days (ratio, **not** resetting streak) | `null` *(ask Donald current avg nights/wk)* | Honest ratio (e.g., `6/7`, `27/31`) |
-| Urges logged & ridden out | `null` | Track % ridden out + top 2 triggers |
-| 7 PM ritual core completed (Green + Amber counted!) | `null` *(current med/reading cadence unknown)* | >= 5/7 nights *(Green or Amber both count!)* |
-| RuneScape hours/wk | `null` | Confirm cap w/ Donald; stays *after* core stack |
-| Red / bender days + **recovery time to Green** | `null` | Track *shortening recovery* (e.g., 4 days -> 1.5 days) |
-| Typical weed spend/month *(optional, privacy)* | `null` | Optional — real dollar savings visible in Year-in-Review! |
+**Changed from R1:** **NO same-evening 7:30 PM nudge!** Evening pings during the hardest window feel like nagging and break quiet-by-default.
+- **On a normal day (even if Donald is late):** **Silent.** The in-app Reset/Urge tool sits quietly 1 tap away if *he* opens Opus.
+- **Jarvis follow-up (sparse, miss-only):** **At most one next-morning note**, and **only when misses repeat** (e.g., 2+ missed core gates in a week or 2 consecutive zero-check days): `"Two quiet days. Amber, Red, or just busy? No lecture."`
+- **Excuse-interruption script (when Donald writes an excuse in chat):** (1) Name the excuse neutrally (`"That's Excuse #2"`), (2) quote *My Own Reasons* if written, (3) shrink to *"10 minutes + tomorrow's 5 AM"*, (4) hand agency back cleanly.
 
-### Open Questions for Donald (Before Jan 1)
-1. Draft your 4–6 raw **"My Own Reasons"** lines in your own words.
-2. What are your **top 2 real excuses** (if not covered in #1–#8 above)?
-3. Confirm current baseline: avg nights/wk using weed, current meditation/reading cadence, rough RuneScape hrs/wk, and exact **red light + hair ritual** timing *(for scheduling only — never changing doses/protocol!)*.
-4. Pick your **RuneScape daily cap** (e.g., 45 min vs. 60 min) and **Red-mode safe contact/silence preferences** (e.g., should Jarvis message at all during an active Red night, or wait until 8 AM?).
+---
+
+## 5. Jan 1 Baseline & Weakest Points
+
+- **Baseline (`2027-01-01`, `null` until Donald logs/answers):** avg nights/wk using weed, current meditation/reading cadence, rough RuneScape hrs/wk, optional monthly weed spend (`null`), `"My Own Reasons"` (or blank until written — `H6`), exact hair/red-light schedule (record only).
+- **Tracked ratios:** clean days / total days, urges ridden out / total urges, **full vs. minimum** evening gates (separate!), Red→Green recovery hours.
+
+### Weakest Points After Round 3 Revision
+1. **No Same-Evening Intervention When He Doesn't Open Opus:** Dropping the 7:30 PM ping honors quiet-by-default, *but* leaves a blind spot on nights Donald forgets Opus exists and drifts straight into smoking at 8:00 PM. Only real January data will tell if pure quiet holds or if an opt-in 1-line check-in is actually wanted.
+2. **After-the-Fact Amber/Red Relies on Honesty:** Removing proactive `"Rough day?"` prompts cuts permission-slip risk, *but* also makes it easier to ghost silently for 3 days during a Red spiral instead of pressing Red and getting a clean re-entry.
+3. **Withdrawal + ADHD Double Squeeze (Days 1–14):** First two weeks combine rebound insomnia, flat dopamine, and unmedicated transition friction — even the loosened evening gate may slip during Week 1 before Day 15 clarity kicks in.

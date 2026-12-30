@@ -1,152 +1,121 @@
-# Food Plan — January Reset 2027
+# Food Plan — January Reset 2027 (Round 3 Revised)
 
-> Status: Round 1 Design (Antigravity -> Jarvis adversarial review).
-> Scope: Design only. Do NOT modify `plan.json` or `opus-data` yet.
-> Standing limit: **Retatrutide = record only. Never advise on dose, timing, titration, or schedule.**
-> Price rule: **Never invent grocery prices.** All Giant prices stay `null` / `TBD` until confirmed via real receipt scan (`js/receipts.js`).
+> Status: Round 3 Revised (post-Jarvis R2 critique, commit `1f8b227`).
+> Scope: Design only. Do NOT modify `opus-data` or `main`.
+> Standing limits: **Retatrutide = record only** (never advise dose/schedule). **Never invent prices** (Instacart ≠ Giant Hanover shelf price; prices stay `TBD` until a real Hanover receipt).
+> Facts updated from Jarvis Dec 29 snapshot (`F1–F4`, `F10`): current weight **`182.4 lb`** (`2026-12-27..29`), recorded budget **`$125/week`** (shared memory `2026-11-20`, confirm once), kitchen gear = **oven, stovetop, slow cooker, air fryer** (no cast iron / Dutch oven assumed), allowed proteins = **eggs, beef, chicken, turkey**.
 
 ---
 
-## 1. Derivation of Targets (Explicit Assumptions!)
+## 1. Macro & Calorie Derivation From `182.4 lb` (`F1`, `D1`)
 
-Because current body weight is **`null` / unknown** (last recorded weigh-in was `191 lb` on `2026-11-15`, 45 days stale as of Dec 30), targets below are **derived transparently** from two weight scenarios using **Mifflin-St Jeor** (`5'7"` = 170.18 cm, age 29, male):
+Using **Mifflin-St Jeor** (`182.4 lb = 82.74 kg`, `5'7" = 170.18 cm`, age 29, male):
+- `BMR = (10 × 82.74) + (6.25 × 170.18) − (5 × 29) + 5` = **`1,751 kcal/day`**
+- Activity factor `[ASSUMPTION — calibrate after 2–3 wks of 7-day avg weigh-ins]`:
+  - Conservative (`1.45`): `TDEE ≈ 2,539 kcal/day`
+  - Physical electrician + 4×/wk lift (`1.55–1.65`): `TDEE ≈ 2,714–2,889 kcal/day`
 
-| Scenario | BMR | Assumed Activity Factor `[ASSUMPTION]` | Est. TDEE | Target Deficit (~1.0–1.4 lb/wk) |
+| Target | Value | Math / Justification |
+|---|---|---|
+| **Calories** | **`2,200 kcal/day`** | Gives **`~340–690 kcal/day` deficit (`~0.7–1.4 lb/wk`)** across `1.45–1.65` TDEE. Still solidly justified at `182.4 lb` — re-derive after **2–3 weeks of real 7-day avg data**. |
+| **Protein target** | **`175 g/day`** | `0.96 g/lb` current (`1.03 g/lb` of `170 lb` goal). High retention priority during lean-out on retatrutide. |
+| **Protein floor** | **`140 g/day`** | `0.77 g/lb` current (`0.82 g/lb` goal). On low-appetite days, hit protein *first* and let carbs/fat float lower. |
+| **Fat floor** | **`60 g/day`** | `0.33 g/lb` current — supports hormones & fat-soluble vitamins. |
+| **Carbs (remainder)** | **`~240 g/day`** | `175×4 + 60×9 + 240×4 = 700 + 540 + 960 = 2,200 kcal`. |
+
+- **Adjustment rule:** 21-day 7-day-avg drops `<0.5 lb/wk` (waist flat, logged honestly) → `-150 kcal`. Drops `>2.0 lb/wk` or gym/work energy crashes → `+150–200 kcal`.
+- **Retatrutide appetite note (record only — `D8`):** Heavy/greasy meals sit badly when appetite is suppressed. Keep easy-down backups on hand (Greek yogurt, cottage cheese, broth-based chicken/beef soup, soft eggs). Flag persistent inability to hit `140 g` protein to Donald's **prescriber** — never suggest changing a dose.
+- **Micronutrient watch** (`js/body.js` `men-19-30` reference): Eggs/beef/chicken/potatoes cover B12, zinc, iron, potassium. Deliberately plug **fiber (38 g), calcium (1,000 mg), vit C (90 mg), vit K (120 µg), folate (400 µg), magnesium (400 mg)** with cabbage/slaw, broccoli, bell peppers, spinach, citrus, apples, potatoes with skin, Greek yogurt, and canned beans (Week 2+ optional).
+- **Budget (`F2`, `D6`):** **`$125/week`** working budget (confirm once with Donald).
+
+---
+
+## 2. Work Lunch Safety Spec (6+ Hour Gap — `D4`, `D5`)
+
+Packing at **`~5:40 AM` → eating at `12:00 PM` = 6 h 20 min** (even longer for afternoon snack!). **USDA Danger Zone = `40°F–140°F` (max 2 hrs; 1 hr if `>90°F`).**
+
+1. **Mandatory 1-Day Verification Test (`D4`):** Don't *assume* the bag holds `≤40°F` for 6+ hours. On one test workday, put a cheap fridge thermometer (or cup of water + instant-read at noon) in the packed bag at 5:40 AM with **2 frozen gel packs** and check temp at noon. *If `>40°F` at noon:* upgrade packs/bag (only with Donald's approval) or switch lunches to lower-risk shelf-stable/insulated options.
+2. **Packing rules:**
+   - Pre-chill food **fully overnight** — never pack warm!
+   - Pack the bag **right before walking out the door** (~5:50–6:00 AM), NOT the night before.
+   - Sandwich perishable container between **2 flat frozen gel packs**; keep out of direct sun/hot cab.
+   - Freeze Thu–Fri portions Sunday night; move to fridge Wed night (keeps cooked meat within the **3–4 day fridge limit** AND adds cold mass).
+3. **Afternoon snack = shelf-stable by default (`D4`):** Whole fruit (apple/banana/orange), unopened tuna/chicken packet, hard-cheese mini pack *only if inside cold bag*, OR meat sticks *only if label says shelf-stable* (keep current `"2 meat sticks, apple, banana"` habit intact!).
+4. **Thermos (`D5`):** **Optional** — only use if Donald already owns a wide-mouth stainless vacuum jar or approves buying one. (Boiling-water preheat 5 min → piping-hot stew/chili >165°F holds >140°F ~5–7 h.)
+
+---
+
+## 3. Simple January Plan — **One Core Week, Repeated** (`D2`, `D3`, `F3`, `F4`, `F10`)
+
+Jarvis nailed it: 3 separate weeks of sauces + pickled onions + slaws + Dutch ovens is **too complex** for Week 1 while quitting weed. January uses **ONE dead-simple, tasty master week** built for Donald's **actual kitchen gear (`oven · stovetop · slow cooker · air fryer`)**, layering **1 new technique per week** to "chef it up" without multiplying groceries!
+
+*(Pushback note on repeating identically: eating the exact same cold plate 20 days straight can trigger ADHD palate fatigue around Day 10 — so each week also permits **1 zero-prep swap** from allowed proteins `chicken/turkey/beef` or bottled sauce without adding a cooking project!)*
+
+### Per-Week Raw Meat Math (`F4` — Sized for 1 Person, Mon–Fri!)
+- **Workday lunches (5×):** ~`6 oz` raw (`~170 g` raw ≈ `4.5 oz` cooked) × 5 = **`1.9 lb` raw** *(default: lean ground beef OR chicken breast/thighs — keeps his existing chicken sandwich option alive as Swap!)*
+- **Weeknight dinners (5×):** ~`6.5 oz` raw × 5 = **`2.0 lb` raw** *(default: chuck roast in slow cooker OR lean ground beef OR sirloin/chicken)*
+- **Total raw meat/week (Mon–Fri):** **`~3.9–4.2 lb` raw** (NOT 5–6 lb!). Add eggs (`2 dozen`), Greek yogurt (`1–2 large tubs`), optional meat sticks, potatoes (`3–4 lb`).
+
+### Master Week 1 (Mon–Fri Planned · All Gear Verified!)
+
+| Slot | Meal | Gear & Real Technique *(Fast, Tastes Great)* | Est. *(USDA approx — swap real labels Wk 1)* |
+|---|---|---|---|
+| **Breakfast** *(hot, 7 min)* | **Soft-Scrambled Eggs, Air-Fryer Crispy Potatoes & Greek Yogurt + Berries** | **Air fryer:** Toss cubed Yukon Golds w/ tiny spray oil + garlic salt + smoked paprika (`400°F, 12–15 min`, shake once — crispier than a skillet!). **Stovetop:** Low-heat glossy 3 eggs + splash egg whites *(or 4 eggs)* + black pepper. Side `1 cup` plain Greek yogurt + frozen berries. | `~510 kcal · ~44 g P` |
+| **Work Lunch** *(cold bag — 2 gel packs)* | **Lean Beef & Warm-Dressed Gold Potato Bowl** *(+ side slaw/crunch)*<br>*Alt (existing habit):* **2 chicken sandwiches on potato rolls** | **Stovetop (no cast iron needed):** Brown **`~2 lb` 93/7 beef** in 2 batches in a wide nonstick/stainless pan — let sit undisturbed 3 min for Maillard crust (**no steaming!**). **Oven/air fryer:** Roast/boil waxy **Yukon Golds**; toss **while hot** with **Dijon + apple cider vinegar + salt + pepper** so cold potatoes stay silky, not chalky! Keep lean fat drained so nothing turns waxy cold. | `~580 kcal · ~48 g P` |
+| **Afternoon Snack** *(shelf-stable)* | **2 Meat Sticks** *(verify shelf-stable)* **+ Apple or Banana** | Zero cold-chain failure risk; matches Donald's current lunch-bag rhythm. | `~270 kcal · ~18–20 g P` |
+| **Dinner** *(10 min weeknight!)* | **Slow-Cooker Seasoned Chuck Roast + Air-Fryer Potatoes/Broccoli** *(or sheet-pan oven)* | **Slow cooker:** Drop **`~2 lb` chuck roast** *(trimmed; quick stovetop brown first if energy allows!)* w/ sliced onion, garlic, splash beef broth, Worcestershire, kosher salt, pepper (`LOW 7–8 h` — makes 5 tender dinners effortlessly!). Reheat w/ steamed/oven-roasted broccoli & Yukon Golds (mash w/ broth + scoop Greek yogurt for creamy potatoes at ~⅓ the butter kcal!). | `~790 kcal · ~60 g P` |
+| **Day Total (est.)** | | *Fiber boosted w/ apple/banana/potato skins/broccoli (add canned beans Wk 2 if low)* | **`~2,150 kcal · ~170–172 g P`** |
+
+### One New Technique Per Week (Same Groceries — Progressive Skill!)
+- **Week 1 (Jan 4–10):** **Hard Sear (Maillard) + Batching** — dry pan, 2 batches, don't stir beef for 3 min. Zero grey steamed meat!
+- **Week 2 (Jan 11–17):** **Acid + Hot Starch** — dress hot Yukon Golds w/ vinegar/mustard/lime immediately off heat + add 1 bottled flavor swap (e.g., salsa, hot sauce, or soy-ginger) so Week 2 tastes fresh with zero extra prep.
+- **Week 3 (Jan 18–24):** **Slow-Cooker Braise Balance + Air-Fryer Char** — brown roast before slow cooking, deglaze stuck bits w/ broth, balance rich beef w/ vinegar/citrus at the end; dry broccoli completely before `400°F` air-fry/oven roast so it chars instead of steaming.
+- **Week 4+ (only after Jan holds!):** Introduce 2nd/3rd protein rotation (`chicken thighs`, `ground turkey`, `black-bean chili`) or quick homemade burger sauce / chimichurri.
+
+---
+
+## 4. Sunday Parallel Prep (~65–75 Min, Donald's Actual Gear)
+
+1. **0:00–0:10:** Start **slow cooker** (`chuck roast` + onion + garlic + broth + Worcestershire — runs passively!). Cube `3–4 lb` Yukon Golds.
+2. **0:10–0:30:** Potatoes into **oven (`425°F`)** or **air fryer batches (`400°F`)**. Meanwhile brown **`~2 lb` 93/7 beef** on **stovetop** in 2 batches (don't crowd!).
+3. **0:30–0:45:** Toss *hot* lunch potatoes in Dijon + vinegar + salt. Cool beef & potatoes spread shallow on plates/trays (**never seal steaming hot food!**). Roast/prep broccoli if batching.
+4. **0:45–1:05:** Portion **Mon–Wed** lunches into fridge, **Thu–Fri** into freezer (move Wed night). Portion Greek yogurt/snack grab-bags; put **2 gel packs** flat in freezer.
+5. **1:05–1:15:** Wipe counter, wash 1 pan. Set alarm reminder to pack lunch bag *right before leaving* (~5:50 AM).
+
+---
+
+## 5. Weekend Anchor (`D7`) & One Free Meal Rule
+
+- **Weekend eating decides the cut!** Keep `food.days: ["mon","tue","wed","thu","fri"]`, **plus one simple non-negotiable anchor on Sat & Sun:** **same high-protein breakfast as weekdays (~40–45 g P, eggs + Greek yogurt)**. No rigid planning needed for Sat/Sun lunch/dinner — just log loosely so the weekly deficit doesn't quietly vanish every weekend.
+- **One Free Meal/week:** 1 meal out or comfort dinner (not an all-day cheat day, not a drunk binge). Hit breakfast protein first.
+- **Post-bender/Red day:** Never crash-fast to "make up for it" — electrolytes + eggs/yogurt/broth first (`habits.md`).
+
+---
+
+## 6. Giant (Hanover, PA) Core Grocery List — Working Budget `$125/week`
+
+Verified Hanover locations: **`455 Eisenhower Dr`** and **`801 Baltimore St`** (`7 AM–11 PM` daily). **Prices = `TBD` until real Giant Hanover receipt scans (`js/receipts.js`). Instacart prices are NOT Hanover shelf prices (`D6`).**
+
+| Opus Section | Item (Master Week — 1 Person, Mon–Fri + Wknd Eggs) | Qty/Week | Giant Price | Swap (Allowed Proteins / Sales) |
 |---|---|---|---|---|
-| **If ~191 lb** (86.6 kg) | `1,790 kcal` | `1.55–1.65` (electrician job + 4x/wk lift) | `~2,775–2,955 kcal` | **`~2,100–2,400 kcal`** |
-| **If ~180 lb** (81.6 kg) | `1,740 kcal` | `1.55–1.65` | `~2,700–2,870 kcal` | **`~2,000–2,300 kcal`** |
+| **Meat** | 93/7 lean ground beef *(lunches)* | `~2 lb` | `TBD` | Chicken breast/thighs (`~2 lb`) or 93/7 turkey |
+| **Meat** | Chuck roast *(slow-cooker dinners)* | `~2 lb` | `TBD` | Top round, pork loin, or bone-in chicken thighs |
+| **Meat** | Meat sticks *(check shelf-stable label)* | 1 pack (10 ct) | `TBD` | Unopened tuna/chicken packets |
+| **Dairy & eggs** | Large eggs *(Mon–Fri + Sat/Sun anchor!)* | 2 dozen *(+ optional egg whites carton)* | `TBD` | 18-ct + store-brand whites |
+| **Dairy & eggs** | Plain Greek yogurt (0% or 2%) | 1–2 tubs (32 oz) | `TBD` | Plain low-fat cottage cheese |
+| **Produce** | Yukon Gold / red waxy potatoes | 3–4 lb bag | `TBD` | Same (keep waxy for cold lunch!) |
+| **Produce** | Broccoli crowns (fresh) *or* frozen | 2 lb | `TBD` | Bagged coleslaw/cabbage (cheap fiber + crunch) |
+| **Produce** | Yellow/red onion + garlic | 1–2 onions, 1 bulb | `TBD` | — |
+| **Produce** | Apples + bananas | 5 each *(or mix w/ oranges)* | `TBD` | Seasonal sale fruit |
+| **Frozen** | Frozen berries *(for yogurt)* | 1 bag | `TBD` | Store brand |
+| **Pantry** | Stock as needed: Dijon, apple cider vinegar, Worcestershire, beef broth, smoked paprika, garlic salt, black pepper, spray oil | As needed | `TBD` | Store brand |
+| **Bakery** | *Optional:* Potato rolls *(only if keeping chicken sandwich swap — `F10`)* | 0–1 pack | `TBD` | Skip when eating potato bowls |
 
-### Provisional Starting Targets *(Confirm/Re-Derive After Jan 1 Weigh-In + 14 Days Trend)*
-- **Calories:** **`2,200 kcal/day`** *(prior setting matches derived midpoint well — tagged `[ASSUMPTION]` until 2–3 weeks of real 7-day avg weigh-ins calibrate true TDEE).*
-  - *Adjustment rule:* Lose `<0.5 lb/wk` avg over 21 days (with waist flat & logged honestly) → `-150 kcal` (mostly carbs/fat). Lose `>2.0 lb/wk` consistently or gym/work energy tanks → `+150–200 kcal`.
-- **Protein target:** **`175 g/day`** (~`1.0 g/lb` of earlier `170 lb` goal weight — strongly justified during fat loss *especially* on a GLP-1/GIP/glucagon agonist like retatrutide, where protecting lean muscle mass is priority #1).
-- **Protein floor (hard minimum):** **`140 g/day`** (~`0.82 g/lb` goal weight). On low-appetite days, hit protein *first* and let carbs/fat float lower.
-- **Fat floor:** **`60 g/day`** (supports hormones & fat-soluble vitamins; eggs + beef hit this naturally).
-- **Carbs (remainder):** **`~240 g/day`** (`175×4 + 60×9 + 240×4 = 700 + 540 + 960 = 2,200 kcal`) — fuels physical workdays + lifting!
-- **Retatrutide appetite note (record only):** On high-suppression days, heavy greasy plates feel awful and protein slips. Keep **easy-down high-protein backups** ready (Greek yogurt, cottage cheese, lean broth-based beef soup, eggs, whey/milk if tolerated). If appetite suppression keeps intake chronically far below the `140 g` protein floor or leaves Donald feeling weak/unwell, **flag it for his prescriber** — never suggest changing a dose.
-- **Micronutrient gaps to plug deliberately** (aligned to Opus's 13-key `micros` / `js/body.js` `men-19-30` DRI reference — confirm exact birthday since age 30 flips magnesium from 400→420 mg):
-  - *Eggs + beef + potatoes crush:* B12, zinc, iron, potassium, phosphorus.
-  - *Typical gaps if you ONLY eat eggs/beef/potatoes:* **fiber (38 g DRI), calcium (1,000 mg), vitamin C (90 mg), vitamin K (120 µg), folate (400 µg), magnesium (400 mg)**.
-  - *Cheap built-in fixes used below:* cabbage/slaw, bell peppers, broccoli, spinach, carrots, citrus/lime, beans/oats, Greek yogurt/cottage cheese, potatoes with skin.
-- **Budget:** Prior **`~$125/week`** — **unconfirmed assumption; verify on Jan 1.** (Note: `plan.json` previously used `budgetPerWeek: { low: 100, high: 150 }` as example.)
+*(Note: Rice removed completely from January master list per `F10`!)*
 
 ---
 
-## 2. Work Lunch Safety Spec (No Fridge, No Microwave!)
-
-Electrician vans, trucks, and unconditioned jobsites swing from freezing winter to **90–110°F summer**.
-
-### USDA Temperature Rule (Non-Negotiable)
-- **Danger Zone:** `40°F–140°F`. Perishable meat/eggs/dairy cannot sit in that zone **>2 hours** (`>1 hour` if ambient >90°F).
-- *Never* pack cooked beef in a plain canvas bag assuming "it'll be fine by noon."
-
-### Two Validated Carry Systems (Pick by Season)
-1. **Cold Box (Year-round default):**
-   - Insulated hard-sided (or thick-foam soft) lunch bag.
-   - **2 frozen gel ice packs** — one flat on the bottom, one on top, sandwiching the protein container (pre-chill food **fully in fridge overnight**, never pack warm!).
-   - *Extreme summer (>85°F truck):* keep lunch bag in shade/cab AC or swap perishable meat for the **Ambient Fallback Pack** below.
-2. **Hot Thermos (PA Winter Game-Changer, Nov–Mar):**
-   - Wide-mouth vacuum stainless food jar (e.g., 16–24 oz — *only buy if Donald doesn't already own one and approves!*).
-   - **Mandatory preheat:** fill with boiling water, lid on for 5 min, dump, add **piping-hot** chili/stew (>165°F), seal immediately. Holds >140°F for ~5–7 hours.
-3. **Ambient / Low-Risk Emergency Backup (Always in truck/bag):**
-   - Shelf-stable beef stick / jerky + packet of tuna/chicken + apple/orange + salted almonds/pretzels (check label sodium/kcal). Zero spoilage risk if a morning rush or jobsite heat wrecks cold holding.
-
-### The Culinary Secret to Great Cold Beef & Potatoes
-Most meal-prep beef & potatoes taste terrible cold because **rendered beef fat turns waxy** and **plain cooled russet potatoes turn chalky**.
-Fixes used in this plan:
-1. Use **90/10 or 93/7 lean ground beef** (or trimmed flank/sirloin/top round) for cold lunches — drain well so fat doesn't solidify white.
-2. **Waxy potatoes** (Yukon Gold or red potatoes, *not* russets) tossed **while hot** with **acid + salt + light oil/mustard/herb dressing** — warm starch absorbs flavor and stays silky straight out of a cold pack!
-3. **Acidity + crunch packed separately** (quick-pickled onions, shredded cabbage slaw, chili crisp, lime wedge, scallions) added *at lunch* so texture pops!
-
----
-
-## 3. Three-Week Rotation — "Chef It Up" (Eggs · Beef · Potatoes Base)
-
-Fits Opus's `food.days: ["mon","tue","wed","thu","fri"]` (5 planned workday sets/wk; weekends = flexible log-what-you-eat, OR extend to 7 days if Donald prefers!). **1 Free Meal per week** (§5).
-
-> *Exact gram weights & macro labels are standard USDA **estimates** (`estimate: true` per `GUIDE.md` §9) — swap in real Giant package labels during Week 1. Macros below illustrate **per-day targeting (~2,150–2,250 kcal / ~170–180 g P)** across 4 slots.*
-
-### Week A — *Steakhouse & Diner Classics*
-| Slot | Meal | Real Technique ("Chef It Up") | Est. Target (approx.) |
-|---|---|---|---|
-| **Breakfast** *(hot, 8 min)* | **Steakhouse Eggs & Crispy Smashed Potato Hash** + side berries/yogurt | Parboil/microwave baby golds Sunday; smash flat & pan-sear in hot cast-iron/skillet w/ cast-iron crust + smoked paprika/garlic salt. Soft-set 3 eggs + 1/2 cup liquid egg whites (or 4 eggs) w/ cracked black pepper + scallions; cup 0–2% plain Greek yogurt w/ berries on the side. | ~520 kcal · ~44 g P |
-| **Work Lunch** *(Cold OR Thermos)* | **Warm-Dressed Mustard-Herb Beef & Gold Potato Salad** *(cold)* — **OR** — **Smoked-Paprika Chuck & Bean Chili** *(Thermos)* | *Cold:* Brown 93/7 beef hard in wide pan (leave undisturbed 3 min for Maillard crust, **don't steam!**), deglaze w/ splash beef broth + Worcestershire. Toss hot diced Yukon Golds w/ Dijon, apple cider vinegar, fresh dill/parsley, celery, salt. Pack crunchy pickles/slaw on side.<br>*Thermos:* Simmer diced chuck/beef, kidney/black beans, crushed tomatoes, bloomed cumin + smoked paprika + cocoa pinch. | ~580 kcal · ~48 g P |
-| **Afternoon Snack** *(pocket)* | **Beef Stick + Apple + String Cheese / Skyr** *(or cottage cheese cup if cold bag)* | Zero prep, crunchy + salty + protein bridge before 5:30 PM gym / drive home. | ~280 kcal · ~24 g P |
-| **Dinner** *(15 min weeknight)* | **Cast-Iron Smashburger Potato Bowls** | Press thin seasoned beef patties onto screaming-hot dry skillet for lacy crisp edges; layer over roasted potato cubes, shredded romaine/pickles/diced tomato, **quick-pickled red onions** (red onion + vinegar + pinch salt made Sunday), and **light burger sauce** (Greek yogurt + ketchup + mustard + pickle brine). | ~780 kcal · ~56 g P |
-| **Day Total (est.)** | | *Fiber ~32–36 g w/ beans/apple/slaw/potato skins* | **~2,160 kcal · ~172 g P** |
-
-### Week B — *Bright Acid, Ginger & Char*
-| Slot | Meal | Real Technique ("Chef It Up") | Est. Target (approx.) |
-|---|---|---|---|
-| **Breakfast** *(hot, 7 min)* | **Chili-Crisp Soft-Scrambled Eggs, Sourdough/Toast & Spinach** + Greek yogurt | Low-and-slow buttered/spray-pan French-style curds (pull off heat slightly glossy!), top w/ spoonful chili crisp + scallions; wilt handful fresh spinach w/ pinch salt/lemon. | ~500 kcal · ~42 g P |
-| **Work Lunch** *(Cold OR Thermos)* | **Cold Soy-Ginger Lean Beef & Crispy Cabbage Slaw Bowl** *(over cold sesame rice or waxy potatoes)* — **OR** — **Beef, Potato & Carrot Stew** *(Thermos)* | *Cold:* Hard-sear 90/10–93/7 beef w/ grated garlic/ginger, soy sauce, rice vinegar, dash honey/gochujang (caramelizes dark!). Cool fast; pack beside crisp shredded cabbage + shredded carrot + cucumber dressed in lime/sesame oil so it stays cold-crisp! | ~590 kcal · ~48 g P |
-| **Afternoon Snack** | **Cottage Cheese Bowl** *(or beef jerky + orange + almonds on truck days)* | Sweet (pineapple/berries + cinnamon) OR savory (black pepper + cherry tomatoes). | ~260 kcal · ~25 g P |
-| **Dinner** *(15 min weeknight)* | **Chimichurri Steak Bites, Crispy Roasted Potatoes & Charred Broccoli** | Dry-brine cheap **sirloin/flat iron/London broil** overnight w/ kosher salt on a rack! Screaming-hot sear, rest 5 min, cube; spoon fresh **parsley-garlic-oregano-red-wine-vinegar chimichurri** over meat + sheet-pan broccoli charred at 450°F (dry florets well so they roast, not steam!). | ~800 kcal · ~58 g P |
-| **Day Total (est.)** | | *Vit C + Vit K + folate boosted by broccoli/parsley/cabbage/orange* | **~2,150 kcal · ~173 g P** |
-
-### Week C — *Sunday Braise & Comfort*
-| Slot | Meal | Real Technique ("Chef It Up") | Est. Target (approx.) |
-|---|---|---|---|
-| **Breakfast** *(reheat 60 s or room temp)* | **Baked Beef, Pepper & Cheddar Egg Frittata** + fruit | Whisk eggs + egg whites + lean browned beef + sautéed bell pepper/onion + cottage cheese (makes it custard-creamy, boosts protein without heaviness!) — bake Sunday in 9×13 pan, slice into 5 squares. | ~510 kcal · ~44 g P |
-| **Work Lunch** *(Cold OR Thermos)* | **Taco-Spiced Lean Beef & Lime-Cilantro Potato Salad** *(cold)* — **OR** — **Beef & Black-Bean Enchilada Bowl** *(Thermos)* | *Cold:* Bloom chili powder, cumin, garlic, smoked paprika in the pan oil 30 s before adding tomatoes/beef; toss roasted gold potatoes w/ lime juice, cilantro, pickled jalapeños, and Greek-yogurt lime crema! Add romaine/corn separately. | ~590 kcal · ~48 g P |
-| **Afternoon Snack** | **2 Jammy Hard-Boiled Eggs** (6.5–7 min boil -> ice bath!) + **Bell pepper strips / banana / beef stick** | Salt + Tajín or Everything seasoning transforms boring boiled eggs. | ~280 kcal · ~22 g P |
-| **Dinner** *(10 min reheat — zero weeknight work!)* | **Balsamic-Herb Slow-Cooked Chuck Roast over Whipped Gold Potatoes + Honey-Mustard Glazed Carrots** | Brown seasoned chuck roast hard in Dutch oven/skillet first (**non-negotiable flavor step**), slow-cook w/ onion, garlic, carrots, beef broth, balsamic/Worcestershire, rosemary. Mash boiled Yukon Golds w/ reserved broth + small splash milk + Greek yogurt (velvety for ~1/3 the butter kcal!). | ~790 kcal · ~58 g P |
-| **Day Total (est.)** | | | **~2,170 kcal · ~172 g P** |
-
----
-
-## 4. Sunday Parallel Prep Protocol (~90 Min Total)
-
-Designed for **one cook** so oven, stovetop, and sink run simultaneously instead of 3 hours serial cooking (feeds Opus's new `food.prepFlow` in `opus.md`):
-
-- **0:00–0:10 · Setup & Preheat:** Preheat oven to **425°F** (450°F if roasting broccoli). Line 2 sheet pans w/ parchment/foil. Set big pot of salted water on to boil for potatoes/eggs. Put on podcast/Cassius audio.
-- **0:10–0:25 · Prep & Stage:** Scrub/cut Yukon Golds (toss w/ measured oil + salt + pepper -> Pan 1). Slice red onions into jar w/ 1:1 vinegar:water + pinch salt + pinch sugar (instant fridge pickles!). Chop veg (peppers/onions/slaw/broccoli).
-- **0:25–0:45 · Active Heat:** Potatoes in oven (~30–35 min, don't crowd!). Drop eggs for hard-boil/parboil if Week C. In wide cast-iron/skillet, brown **5–6 lb lean beef in batches** (never dump all cold meat at once — grey steamed beef kills flavor!). Leave crust untouched 3 min before flipping.
-- **0:45–1:05 · Flavor & Sauce:** Deglaze pan w/ broth/acid, add Week A/B/C spice bloom. Toss *hot* lunch potatoes immediately in acid dressing. Whisk weekly sauce jar (burger sauce / chimichurri / lime crema — 3 min in one jar!). Pull eggs into ice bath (if Week C) or bake frittata pan.
-- **1:05–1:25 · Cool, Portion & Safety Check:** Spread hot meat/potatoes shallow to cool fast (**never seal steaming hot food straight into stacked Tupperware** — traps steam & slows cooling through Danger Zone!). Pack 5 workday lunches + pre-portion snacks. Put gel ice packs in freezer!
-- **1:25–1:30 · Reset:** Wipe counters, run dishwasher/soak 1 skillet. Kitchen clean for Monday 5 AM.
-
-> *Food-safety fridge limit:* Cooked beef stays best **3–4 days** refrigerated! For **Mon–Fri prep**, refrigerate **Mon–Wed** portions and **freeze Thu–Fri** lunch boxes Sunday night (move Thu–Fri from freezer → fridge Wed night so they stay safe AND double as extra cold mass!).
-
----
-
-## 5. One Free Meal Rule + Weekends
-
-- **One Free Meal per week** (prior rule — kept!). Guidelines:
-  - *One meal* (dinner out, burger & fries, mom's Sunday dinner, pizza night) — **not** an all-day graze or a late-night drunk binge.
-  - Still aim for a reasonable breakfast/lunch protein anchor earlier that day so appetite doesn't run feral.
-  - Rough-log or mark `"free meal"` in Opus `eaten` without guilt.
-- **Alcohol / Bender recovery** (cross-ref `habits.md`): if a drinking night happens, **do not punish with a 0-calorie fast the next day**. Hydrate + electrolytes + eggs/broth/protein shake first. Resume regular rotation at the next meal.
-- **Weekends (Sat–Sun):** Keep `food.days: ["mon","tue","wed","thu","fri"]` so weekends feel human (breakfast eggs + flexible dinner + free meal), logging extras loosely in Opus to keep the weekly deficit honest.
-
----
-
-## 6. Giant (Hanover, PA) Core Grocery List & Swaps
-
-Local stores verified: **GIANT — `455 Eisenhower Dr`** and **`801 Baltimore St`**, Hanover, PA 17331 (`7 AM – 11 PM` daily; pickup/delivery `8 AM – 9 PM`).
-
-*Grouped by Opus's exact `food.sections` (`core.js` / `example-plan.js`). Prices = **`null` / `TBD`** until captured from Donald's real Giant receipt scans in Opus (`js/receipts.js`!).*
-
-| Section | Weekly Staple (Mon–Fri base + weekend flex) | Est. Qty/wk *(adjust for weekends)* | Price (Giant) | Cheaper / Sale Swap |
-|---|---|---|---|---|
-| **Meat** | 90/10 or 93/7 lean ground beef (family pack) | 3–4 lb | `TBD` | 85/15 drained well (hot dinners only) or Giant circular chuck/top round |
-| **Meat** | Dinner cut (sirloin / flat iron / chuck roast) | 1.5–2.5 lb | `TBD` | Chicken thighs or pork tenderloin if beef spikes > budget |
-| **Meat** | Beef sticks / jerky (pocket snacks) | 1 multi-pack | `TBD` | Hard-boiled eggs / string cheese (much cheaper/g protein!) |
-| **Dairy & eggs** | Large eggs (store brand) | 2 dozen | `TBD` | 18-ct bulk carton + liquid egg white carton (when cheaper/g P) |
-| **Dairy & eggs** | Plain Greek yogurt (0% or 2%, large tub) | 1–2 large tubs (32 oz) | `TBD` | Plain low-fat cottage cheese (high P/$) |
-| **Dairy & eggs** | Shredded cheddar / mozzarella (small) or string cheese | 1 pack | `TBD` | Block cheese shredded at home (melts better, cheaper) |
-| **Dairy & eggs** | Milk (if used) | 0.5–1 gal | `TBD` | Unsweetened carton milk or skip if not used |
-| **Produce** | Yukon Gold / red waxy potatoes | 3–5 lb bag | `TBD` | Russets for baked/mash (keep waxy for cold salad!) |
-| **Produce** | Bagged shredded cabbage / coleslaw mix | 1–2 bags | `TBD` | Whole head green cabbage (1/3 the price, lasts 2 weeks!) |
-| **Produce** | Broccoli crowns / carrots / bell peppers / spinach | 2–3 lb mixed | `TBD` | Frozen broccoli florets / baby carrots on sale |
-| **Produce** | Red onion, garlic, lemons/limes, fresh parsley/cilantro | 1 bunch/each | `TBD` | Bottled lime juice / dried herbs in pinch |
-| **Produce** | Apples, bananas, or oranges | 5–7 pieces | `TBD` | Seasonal sale fruit |
-| **Frozen** | Frozen mixed berries / broccoli | 1 bag each | `TBD` | Giant store brand bags |
-| **Pantry** | Black/kidney beans (canned), crushed tomatoes, beef broth | 1–2 cans + 1 carton | `TBD` | Dry beans (pennies/lb if using slow cooker) |
-| **Pantry** | One-time stock: Dijon, apple cider & rice vinegar, soy sauce, Worcestershire, smoked paprika, cumin, garlic powder, kosher salt, black pepper, chili crisp/hot sauce | As needed | `TBD` | Giant store brand spices/condiments |
-| **Bakery** | Sourdough / whole-wheat bread (Week B toast, optional) | 0–1 loaf | `TBD` | Corn tortillas or extra potatoes |
-| **Other** | Electrolyte packets / salt (optional, esp. hot workdays / quit wk) | As needed | `TBD` | Table salt + lemon + water (nearly free!) |
-
-### Budget Tracking Rule (`~$125/wk` Unconfirmed)
-- **Before shopping:** Grocery list shows `Est. Cart Total` based on *actual last Giant receipt prices* (`food.prices`, see `opus.md`).
-- **After shopping:** Snap Giant receipt via `js/receipts.js` (note: strip any card/member digits automatically per `GUIDE.md` §2!). Over 4 weeks, compare actual spend vs. `$125/wk` and decide whether to keep Giant-only or split shelf staples/beef bulk packs (e.g., Aldi/Sam's Club — *only* if Donald wants an extra stop).
+## 7. Weakest Points After Round 3 Revision
+1. **Unverified Cold-Holding (`5:40 AM → 12:00 PM`):** Until Donald runs the 1-day thermometer test, cold safety at hour 6+ in an unconditioned truck/jobsite is assumed, not proved.
+2. **Beef Price Volatility vs. `$125/wk`:** Lean beef (`93/7`) + chuck roast prices fluctuate sharply — if real Giant Hanover receipts blow past `$125`, chicken thighs/turkey will need to carry 50%+ of the protein slots immediately.
+3. **Weekend Drift & Palate Fatigue:** A single high-protein breakfast anchor helps, *but* unlogged Sat/Sun evening drinks/takeout can still erase 3,500 kcal of weekday discipline — and repeating 1 core week risks boredom around Day 10 if he doesn't use the Week 2 flavor/protein swap.
