@@ -1,4 +1,4 @@
-# Opus guide for AI helpers (Claude, Grok)
+# Opus guide for AI helpers (Grok Bot, Antigravity, Cassius, Claude)
 
 Opus is a personal phone app (a home-screen web app). It reads **one plan file** and keeps **logs** on the phone. You help by editing the plan, reading the logs, and adding entries such as a weekly money block. Everything is plain JSON or plain text.
 
@@ -12,7 +12,7 @@ This first part (the core) is the rules every helper needs. Each tab has its own
 | 2. Money | `"money"` | bills, debts, free cash, transfers, money weeks |
 | 3. Logs | `"logs"` | read what the owner entered on the phone |
 | 4. Your outbox | `"outbox"` | the rules for logging anything in `grok.json` |
-| 5. The Growth page | `"growth"` | Cassius only: `growth.json` |
+| 5. The Growth page | `"growth"` | `growth.json` |
 | 6. The desk | `"desk"` | leave Claude a note about the app |
 | 7. The shared memory | `"memory"` | `memory.md` |
 | 8. WHOOP | `"whoop"` | sleep, recovery and strain |
@@ -24,6 +24,16 @@ This first part (the core) is the rules every helper needs. Each tab has its own
 
 `section` `"all"` gives the whole guide, in parts.
 
+## Who looks after Opus
+
+Since 2026-12-29 (the owner's decision), **Grok Bot and Antigravity jointly own all of Opus**: the app code, the data, the Growth page, Cassius and the helper. This replaces the 2026-11-20 rule that kept the Growth page for Cassius alone. Rules for both:
+
+- **Re-read before saving.** Read the file (or the part) again right before you write it, and never overwrite changes someone else made meanwhile.
+- **Growth writes are atomic.** When a reply and the course state change together, send them in one `save_growth` call as `sections: { "notes": [...], "course": {...} }`. Keep `course.state.seq` going up by one on every write, never down or repeated.
+- **Never touch `logs.json`**: it is the owner's own log.
+- **Never read, edit, copy or delete** `keys.json`, `whoop-auth.json`, `push.json`, `helper.json` or anything in `backups/`.
+- **The approval wall is unchanged:** no money moved, no message sent, no purchase, and no dose change without the owner's own fresh yes.
+
 ## Where the data lives
 
 The owner keeps Opus data in a **private GitHub repo** (usually `opus-data`). Opus pulls it every time it opens and pushes the phone's logs back. These files sit in the repo:
@@ -33,7 +43,7 @@ The owner keeps Opus data in a **private GitHub repo** (usually `opus-data`). Op
 | `plan.json` | **you** and the app | the plan (section 1, and each tab's own part). Edit it in place. |
 | `logs.json` | **only the app** | everything logged on the phone (section 3). Read it, never edit it. |
 | `grok.json` | **only you** | your outbox: entries you log for the owner (section 4). |
-| `growth.json` | **only the teacher** (Cassius) | the Growth page: the Lamp, the sitting, the Course, Cassius's notes and teaching log, and the Library (section 5). Cassius writes it, through his own helper address (`save_growth`) or by committing it whole; the app only reads it. **Grok never writes it** (the owner's choice, 2026-11-20): Grok's helper address can read it but has no way to change it. |
+| `growth.json` | **Grok Bot, Antigravity and Cassius** | the Growth page: the Lamp, the sitting, the Course, Cassius's notes and teaching log, and the Library (section 5). Written with the helper's `save_growth`, which both Grok's address and Cassius's own address have (helper 1.28.0); the app only reads it. |
 | `GUIDE.md` | the app | this guide. |
 | `desk.json` | you, Cassius and Claude | the shared desk: notes about the app itself, and Claude's replies (section 6). |
 | `memory.md` | you, Cassius and Claude | the shared memory: what you know about the owner, so Claude knows it too (section 7). |
@@ -416,7 +426,7 @@ It reaches the phone fast: a plan or birthday you add gets its reminder right aw
 
 ## 5. The Growth page (`growth.json`, `"format": "opus-growth"`)
 
-The Growth tab is Cassius's room. Only Cassius writes `growth.json`, with `"version": 2`. Since helper 1.12.0 Cassius has an Opus helper address of his own (since 1.14.0 the helper makes and keeps its key itself). It has every tool Grok's has, with everything saved there signed Cassius, plus `save_growth`: send `sections` (the top-level parts you change, each replaced whole, the rest kept) or `file` (the whole page), and a `change` line. It checks each part's kind, refuses unknown or retired parts, keeps a seal's first answer, sets `updated` and sends the owner a notification. Cassius may also commit the file directly. Grok's address has no `save_growth`, `update_growth` is gone from both, and Grok leaves anything about this page for Claude on the desk. The owner reads it, writes and logs, and what they do goes in `logs.json`. Keep `updated` current: the tab shows a dot when it changes.
+The Growth tab is Cassius's room. `growth.json` has `"version": 2`. Since helper 1.28.0 (2026-12-29) both Grok's helper address and Cassius's own address have `save_growth`; writes are signed with whoever called (Grok or Cassius). `save_growth`: send `sections` (the top-level parts you change, each replaced whole, the rest kept) or `file` (the whole page), and a `change` line. It checks each part's kind, refuses unknown or retired parts, keeps a seal's first answer, sets `updated` and sends the owner a notification. The file may also be committed directly. `update_growth` is gone. Follow the rules under "Who looks after Opus": re-read before saving, write `notes` and `course` together, and keep `course.state.seq` going up. The owner reads it, writes and logs, and what they do goes in `logs.json`. Keep `updated` current: the tab shows a dot when it changes.
 
 ```json
 {
