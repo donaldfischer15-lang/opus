@@ -3,7 +3,7 @@
 > Status: Round 3 Revised (post-Jarvis R2 critique, commit `1f8b227`).
 > Scope: Design only. Do NOT modify `opus-data` or `main`.
 > Standing limits: **Retatrutide = record only** (never advise dose/schedule). **Never invent prices** (Instacart ≠ Giant Hanover shelf price; prices stay `TBD` until a real Hanover receipt).
-> Facts updated from Jarvis Dec 29 snapshot (`F1–F4`, `F10`): current weight **`182.4 lb`** (`2026-12-27..29`), recorded budget **`$125/week`** (shared memory `2026-11-20`, confirm once), kitchen gear = **oven, stovetop, slow cooker, air fryer** (no cast iron / Dutch oven assumed), allowed proteins = **eggs, beef, chicken, turkey**.
+> Facts updated from Jarvis Dec 29 snapshot (`F1–F4`, `F10`): current weight **`182.4 lb`** (`2026-12-27..29`), grocery budget **`$125/week` is a ceiling** (Donald, Dec 29: that's what we've been using, but he doesn't always spend it), kitchen gear = **oven, stovetop, slow cooker, air fryer** (no cast iron / Dutch oven assumed), allowed proteins = **eggs, beef, chicken, turkey**.
 
 ---
 
@@ -26,7 +26,7 @@ Using **Mifflin-St Jeor** (`182.4 lb = 82.74 kg`, `5'7" = 170.18 cm`, age 29, ma
 - **Adjustment rule:** 21-day 7-day-avg drops `<0.5 lb/wk` (waist flat, logged honestly) → `-150 kcal`. Drops `>2.0 lb/wk` or gym/work energy crashes → `+150–200 kcal`.
 - **Retatrutide appetite note (record only — `D8`):** Heavy/greasy meals sit badly when appetite is suppressed. Keep easy-down backups on hand (Greek yogurt, cottage cheese, broth-based chicken/beef soup, soft eggs). Flag persistent inability to hit `140 g` protein to Donald's **prescriber** — never suggest changing a dose.
 - **Micronutrient watch** (`js/body.js` `men-19-30` reference): Eggs/beef/chicken/potatoes cover B12, zinc, iron, potassium. Deliberately plug **fiber (38 g), calcium (1,000 mg), vit C (90 mg), vit K (120 µg), folate (400 µg), magnesium (400 mg)** with cabbage/slaw, broccoli, bell peppers, spinach, citrus, apples, potatoes with skin, Greek yogurt, and canned beans (Week 2+ optional).
-- **Budget (`F2`, `D6`):** **`$125/week`** working budget (confirm once with Donald).
+- **Budget (`F2`, `D6`):** **`$125/week` is a ceiling, not a target** (Donald, Dec 29). Spending less is fine; don't pad the list to reach it.
 
 ---
 
@@ -47,7 +47,7 @@ Packing at **`~5:40 AM` → eating at `12:00 PM` = 6 h 20 min** (even longer for
 
 ## 3. Simple January Plan — **One Core Week, Repeated** (`D2`, `D3`, `F3`, `F4`, `F10`)
 
-Jarvis nailed it: 3 separate weeks of sauces + pickled onions + slaws + Dutch ovens is **too complex** for Week 1 while quitting weed. January uses **ONE dead-simple, tasty master week** built for Donald's **actual kitchen gear (`oven · stovetop · slow cooker · air fryer`)**, layering **1 new technique per week** to "chef it up" without multiplying groceries!
+Jarvis nailed it: 3 separate weeks of sauces + pickled onions + slaws + Dutch ovens is **too complex** for Week 1 while he stops daily weed. January uses **ONE dead-simple, tasty master week** built for Donald's **actual kitchen gear (`oven · stovetop · slow cooker · air fryer`)**, layering **1 new technique per week** to "chef it up" without multiplying groceries!
 
 *(Pushback note on repeating identically: eating the exact same cold plate 20 days straight can trigger ADHD palate fatigue around Day 10 — so each week also permits **1 zero-prep swap** from allowed proteins `chicken/turkey/beef` or bottled sauce without adding a cooking project!)*
 
@@ -92,7 +92,7 @@ Jarvis nailed it: 3 separate weeks of sauces + pickled onions + slaws + Dutch ov
 
 ---
 
-## 6. Giant (Hanover, PA) Core Grocery List — Working Budget `$125/week`
+## 6. Giant (Hanover, PA) Core Grocery List — Budget Ceiling `$125/week`
 
 Verified Hanover locations: **`455 Eisenhower Dr`** and **`801 Baltimore St`** (`7 AM–11 PM` daily). **Prices = `TBD` until real Giant Hanover receipt scans (`js/receipts.js`). Instacart prices are NOT Hanover shelf prices (`D6`).**
 

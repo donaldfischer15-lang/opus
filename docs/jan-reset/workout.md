@@ -16,17 +16,16 @@
 | Current logged weight | **`182.4 lb`** *(2026-12-27, 12-28, 12-29)* | Prior points: `184.4` (Nov 27), `181.6` (Nov 30). `191 lb` is `plan.food.goal.start`, **not** a recent weigh-in (`F1`). Jan 1 weigh-in still serves as formal baseline. |
 | Height / Age | `5'7"` / `29` | Per `BRIEF.md`. |
 | Schedule | **Sat & Sun AM; Tue & Thu ~5:30 PM+** | Target **45–60 min**. |
-| South Hanover YMCA | `650 Fairview Dr, Hanover, PA` (`717-632-0294`) | Staffed: Mon–Thu 8a–8p, Fri 8a–5p, Sat **8a–12p**, Sun **no staffed hours**. `24/7 access` requires an activated key card (background check + one-time fee). **Sat before 8 AM also needs 24/7.** Redevelopment construction underway since **Dec 15, 2026** (`F6`, `W8`). |
+| South Hanover YMCA | `650 Fairview Dr, Hanover, PA` (`717-632-0294`) | Posted staffed hours: Mon–Thu 8a–8p, Fri 8a–5p, Sat **8a–12p**. **Donald (Dec 29, 9:28 PM ET): he has no 24/7 key card yet but will be getting it, and Sundays are open, so Sunday mornings work at South Hanover.** **Sat before 8 AM needs 24/7**, so Saturday starts 8 AM+ until he has the card. Redevelopment construction underway since **Dec 15, 2026** (`F6`, `W8`). |
 | Cardio | **Assault Bike** (`verified` — logs Nov 18, Nov 21) | He loves it. Always give a **crowding swap** (logs show bike crowded Nov 18, gym crowded Dec 26 — `W7`). |
-| Constraints | **~50% nasal breathing**, physical electrician job, ADHD (no meds), benders, retatrutide *(record only)* | No dose/schedule advice. Don't escalate training volume during first **10–14 days** of quitting weed (`W9`). |
+| Constraints | **~50% nasal breathing**, physical electrician job, ADHD (no meds), benders, retatrutide *(record only)* | No dose/schedule advice. Don't escalate training volume during the first **10–14 days** of stopping daily weed (`W9`). |
 
-### Decided Sunday (and Pre-8 AM Saturday) Branches (`W2`)
-*(Only pending Donald's single yes/no: **"Do you have an activated 24/7 key card?"**)*
-- **Branch A — 24/7 Key Card = YES:** Run **Sun Upper A** at South Hanover Y at his preferred morning hour (and Sat Lower A whenever).
-- **Branch B — 24/7 Key Card = NO:**
-  - **Sat Lower A:** Start at **8:00 AM+** when staffed doors open.
-  - **Sun Upper A (default):** **North Hanover YMCA** (`500 George St`, staffed **Sun 10:00 AM–2:00 PM**, same membership; *equipment unchecked — use instant swaps if any machine differs*).
-  - **Sun Upper A (if he prefers staying home over driving):** Home 10-ft pad Upper A version (§7 — swap in `homeFallback`).
+### Sunday and Saturday Access — Resolved (`W2`, Donald Dec 29)
+*(Answered by Donald Dec 29: no 24/7 card yet, will get one; Sundays are open.)*
+- **Sunday (decided):** **Sun Upper A at South Hanover Y** in the morning. No North Hanover trip needed.
+- **Until the 24/7 card is active:**
+  - **Sat Lower A:** Start at **8:00 AM+**. Once the card is active, earlier Saturday starts are fine.
+  - **If a Sunday ever turns out closed** (for example a holiday): home 10-ft pad Upper A version (§7 — swap in `homeFallback`).
 
 ---
 
@@ -47,8 +46,8 @@ Keeps Donald's **proven 4-day Upper/Lower split** AND **keeps his logged lifts a
 
 | Day | Window | Session | Purpose |
 |---|---|---|---|
-| **Sat** | Morning *(8 AM+ unless Branch A)* | **Lower A — Squat & Glute** | Squat strength + hip thrust machine + quad/core. Fresh weekend session. |
-| **Sun** | Morning *(Branch A or B)* | **Upper A — Horizontal Push/Pull** | DB bench, cable row, lat pulldown, arms/delts + *optional* steady bike. |
+| **Sat** | Morning *(8 AM+ until 24/7 card is active)* | **Lower A — Squat & Glute** | Squat strength + hip thrust machine + quad/core. Fresh weekend session. |
+| **Sun** | Morning *(South Hanover, open Sundays)* | **Upper A — Horizontal Push/Pull** | DB bench, cable row, lat pulldown, arms/delts + *optional* steady bike. |
 | **Tue** | ~5:30 PM *(crowded window)* | **Lower B — Hinge & Posterior** | RDL (post-work spinal-smart!) + leg curl/ext + carries/core. |
 | **Thu** | ~5:30 PM *(crowded window)* | **Upper B — Overhead & Vertical** | DB shoulder press, pull-up, incline DB, face pull + *optional* bike intervals. |
 
@@ -127,7 +126,7 @@ Keeps Donald's **proven 4-day Upper/Lower split** AND **keeps his logged lifts a
 ## 6. Progression, Deficit Guardrails, Deloads & Quit Window
 
 - **Double progression (`js/training.js` exact):** Hit top of rep range on all sets (with 1–2 RIR in deficit) → bump weight (`barbell-lower +10`, `barbell-upper +5`, `dumbbell` next DB, `machine +10`, `cable +5`, `bodyweight +1 rep`), reset to bottom of range. Two consecutive sessions below bottom → `-10%` reset.
-- **Quit-window guardrail (`W9`):** Do **not** escalate volume during the first **10–14 days** of quitting weed (sleep disruption is real). Keep sets at `3` and hold steady.
+- **Quit-window guardrail (`W9`):** Do **not** escalate volume during the first **10–14 days** of stopping daily weed (sleep can be disrupted while the habit changes). Keep sets at `3` and hold steady.
 - **Deloads:** Every **7th week** (or early if ≥2 lifts stall + sleep <6 h × 3+ nights, heavy OT ache, or coming out of a Red day): cut sets to 2, keep ~85–90% load at 3–4 RIR, skip Mode 2 intervals.
 - **Post-Red rule (`W6`):** **The first workout back after a Red/bender day is ALWAYS the Bad-Day Minimum** (matches `habits.md` §3 — never punish-train dehydrated!).
 - **Catch-up rule:** Don't stack Lower A + Lower B within 48 hours. Skip cleanly to the next scheduled session.
@@ -163,5 +162,5 @@ Counts as **completed** on Today, **tracked separately as `minimum` vs. `full` i
 
 ## 9. Weakest Points After Round 3 Revision
 1. **Heavy DB Ceiling Unverified:** DB bench (`70s`) and DB shoulder press (`55s`) already touch the *confirmed* `70 lb` rack floor — if South Hanover stops at 70–75 lb, progression has to pivot to barbell/tempo/rep-range quickly.
-2. **North Hanover Equipment Unchecked (Branch B):** If Donald lacks a 24/7 key card and trains Sundays at North Hanover, we haven't verified its machines/bike/DB sizes yet.
+2. **Sunday hours rest on Donald's word:** he says Sundays are open, while posted listings show no staffed Sunday hours. If a Sunday morning turns out closed, use the home-pad Upper A. Saturday before 8 AM waits for the 24/7 card.
 3. **Home Pulling Gap:** Bodyweight-only 10-ft pad workouts still have no real heavy pulling substitute without a doorway bar or resistance band (never assumed owned).

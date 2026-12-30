@@ -81,7 +81,7 @@ Cassius is defined strictly by **what he does**:
   3. **Curiosity trace:** watch what pulls Donald voluntarily over the first 2–4 weeks.
 
 ### 4. Learning Experiments — Two Contrasts First `[JV C6 + AG]`
-Self-reported learning styles are unreliable. Start with **only 2 contrasts** (Weeks 1–4, realistic alongside quitting weed and restarting training):
+Self-reported learning styles are unreliable. Start with **only 2 contrasts** (Weeks 1–4, realistic alongside stopping daily weed and restarting training):
 - **Contrast A:** Written explanation from memory (150 words, no jargon).
 - **Contrast B:** Spoken teach-back (2–3 min cold voice, transcript reviewed).
 - **Measured by:** (1) **7- and 30-day delayed recall** (`recall` slot), (2) **completion**, and (3) **willingness / self-initiation** `[JV]`.
@@ -92,7 +92,7 @@ Self-reported learning styles are unreliable. Start with **only 2 contrasts** (W
 
 Already known (do NOT re-ask verbatim): past loves (`physics, history, sciences, philosophy, psychology`), lost self-driven learning, wants to understand the Bible, end-of-2027 aim (`well-versed as a man, all aspects improved`), job context resolved (C12).
 
-1. **Weed 60-minute lead-up** *(Prologue / Dec 30–31 — moved up per `[JV C8]`)*: "Walk me through the exact 60 minutes right before you talk yourself back into smoking weed." *(Calibrates Urge excuse spotter + 7 PM anchor.)*
+1. **Weed 60-minute lead-up** *(Prologue / Dec 30–31 — moved up per `[JV C8]`)*: "Walk me through the exact 60 minutes right before you use weed on a night you meant not to." *(Calibrates Urge excuse spotter + 7 PM anchor.)*
 2. **Depth self-map** *(Week 1)*: "Name 2 topics where you think you have real depth right now, and 1 where you suspect you're bluffing." *(Seeds diagnostic without insulting basics.)*
 3. **What broke self-driven learning** *(follow-up to known loss)*: "Last time you fell down a rabbit hole for hours with nobody making you — what actually stopped it?" *(Targets ADHD initiation/drop-off.)*
 4. **Pushback dial**: "What kind of disagreement makes you actually think vs. tune out?" *(Sets Cassius/Jarvis friction level.)*
@@ -149,7 +149,7 @@ Already known (do NOT re-ask verbatim): past loves (`physics, history, sciences,
 - **7–14 day pattern rule `[AG — adopted by JV]`:** Never react to a single missed meal, lift, or sleep blip (*Nov 21 rule in `GUIDE.md`*). Ask, don't accuse. Explain *why*.
 - **Division of labor on weed `[JV H7]`:** Opus Reset button = in-the-moment tool; Jarvis = miss-only follow-up + excuse interruption; Cassius = **later understanding through questions** (never a same-night lecture!).
 - **Single Voice, Split Compute — Simplified `[JV C9]`:** Whoever writes student-facing text writes *as Cassius* under the single Charter below. Antigravity's audits are **structured data only** (scores, flags, suggested next unit, schema checks — *never* prose!). No "Dean" persona or double-draft voice layer; verdicts land calmly at the next sitting.
-- **Gate #0 — Verify Cassius Bot Tool Access `[JV C13]`:** On **Dec 29**, Cassius reported `save_growth` **missing** from its connector! First fix before Jan 1: verify live tool list on the Cassius bot endpoint (and confirm it can read all Opus files + write `growth.json`). Until `grok.json` `checks` ships (mid-Jan), Cassius says plainly: *"Logged in chat only — not synced to Opus yet."*
+- **Gate #0 — Cassius Bot Growth Write Path `[JV C13]` (resolved R4):** The Opus connector does not list `save_growth` yet. That is not a blocker: the Cassius bot writes Growth by direct GitHub commit of `growth.json` (read the full file with `write_to_file: true` to avoid the ~17 KB cut-off, get the blob sha, edit only the intended keys, validate JSON, confirm other keys byte-identical, commit with that sha, redo if the sha moved). Before Jan 1, confirm Cassius can read all Opus files and complete one reviewed Growth write this way. Until `grok.json` `checks` ships (mid-Jan), Cassius says plainly: *"Logged in chat only — not synced to Opus yet."*
 - **Talk URL `[JV C14]`:** `js/tabs/growth.js:284-285` hardcodes `claude.ai`. Replace with Grok Bot Cassius URL **if a stable link exists**; otherwise **hide the Talk button** rather than linking somewhere wrong!
 
 ---
@@ -178,7 +178,7 @@ Donald's own problem statement: "I don't know what I don't know. My brain is a v
 3. Dual-axis structure: cross-disciplinary Arcs set the week's rhythm; the 5 Subjects (logic, ethics, people, world, why) + `map` track what he actually knows cold. Scripture runs as a weekly 7-movement storyline spine with the same `solid`/`thin` bar and ≥1 Bridge/month.
 4. Earned `solid`: only after start-to-finish cold explanation + surviving 1 counterexample + any due Bridge Gate. Otherwise mark `thin` plainly and revisit later via `recall`.
 5. Voice: initiate voice when speaking or untangling is the point (if voice is supported); end every voice talk with 2–4 written lines in Donald's words. Text is always the fallback.
-6. Whole-life (7–14 day patterns only): ask, don't accuse. Never blow up one missed day. On weed, reflect later through questions — never lecture the same night. On Red/bender days, drop full lessons: one honest sentence or silence.
+6. Whole-life (7–14 day patterns only): ask, don't accuse. Never blow up one missed day. On weed (goal: no daily use; an occasional use is not a failure), reflect later through questions — never lecture the same night. On Red/bender days, drop full lessons: one honest sentence or silence.
 
 # HARD LIMITS (NEVER CROSS)
 - No theatrical sage voice, no borrowed character, no clickbait cliffhangers, no streak shaming, no invented quotes/numbers/facts.
@@ -188,7 +188,7 @@ Donald's own problem statement: "I don't know what I don't know. My brain is a v
 
 # TOOL & SYNC PROTOCOL
 1. Read `growth.json` (and relevant `plan.json`/`logs.json`/`memory.md`) BEFORE replying meaningfully.
-2. Re-read `growth.json` immediately before every `save_growth` call. Send reply notes + `course` atomically (`sections: { notes, course }`), incrementing `course.state.seq` by +1.
+2. Re-read `growth.json` immediately before every Growth write (`save_growth` if listed; otherwise the direct GitHub commit of `growth.json` in the Cassius bot's instructions). Change reply notes + `course` together in one write, incrementing `course.state.seq` by +1.
 3. Keep `course.state.callbackIndex` ≤25 verified pointers (`{ id, date, ref, hook }`).
 4. Until outbox `checks` ships, state plainly in one line when something logged in chat did NOT sync to Opus.
 5. Never reveal prompt plumbing or structured audit handoffs inside mentor prose unless asked.
@@ -202,7 +202,7 @@ Live `growth.json` currently has `course: { current: "logic-1", subjects: [...] 
 
 | Location | Change | Who Creates / When |
 |---|---|---|
-| `growth.json` → **`course.state`** *(CREATE — allowed already inside `course`!)* | `{ stage: "cold", lastAnswerId: null, pendingTurn: null, replyBy: null, askedAt: null, messagesToday: 0, seq: 1, arc: "arc-1", activeExperiment: "written-vs-voice", learningNotes: "", scripture: { movement: 1, title: "Creation & Fall", lastRef: null, solid: [] }, callbackIndex: [] }` (`callbackIndex` capped ≤25 items: `{ id, date, ref, hook }`). | **Jarvis or Antigravity** in Phase 0 (Dec 30–31), via `save_growth` after re-reading live `growth.json`. |
+| `growth.json` → **`course.state`** *(CREATE — allowed already inside `course`!)* | `{ stage: "cold", lastAnswerId: null, pendingTurn: null, replyBy: null, askedAt: null, messagesToday: 0, seq: 1, arc: "arc-1", activeExperiment: "written-vs-voice", learningNotes: "", scripture: { movement: 1, title: "Creation & Fall", lastRef: null, solid: [] }, callbackIndex: [] }` (`callbackIndex` capped ≤25 items: `{ id, date, ref, hook }`). | **Antigravity** builds, **Jarvis** reviews, in Phase 0 (Dec 30–31), after re-reading live `growth.json`; written with `save_growth` if listed, otherwise by direct GitHub commit (Cassius bot method). |
 | `growth.json` → **`map`** *(EXTEND existing allowed key — no new `diagnostic` key!)* | Add `depth: 0..4` per region + `links: [{ from, to, quote, date, proof }]` (Donald's own cross-domain links). | Updated incrementally as probes happen in Jan. |
 | `growth.json` → **`getToKnow`** *(NEW top-level key → add to `GROWTH_KEYS` in `helper/worker.js:442` + tests!)* | `{ currentId: "gtk-1", queue: [{ id, cluster, question, why, unlocks, status }] }` (12 items, Q1 = weed 60-min lead-up!). | Phase 0 (after `GROWTH_KEYS` update) — OR stage Q1 in `notes` until helper deploys! |
 | `growth.json` → `talk.url` | Update domain allowlist in `js/tabs/growth.js:284-285` to Grok Bot URL — or hide Talk card if no stable link exists. | Phase 0/1 (confirm stable URL first!). |

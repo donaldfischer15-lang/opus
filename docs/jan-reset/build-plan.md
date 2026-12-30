@@ -13,10 +13,10 @@
 
 | # | Question | Unlocks | Fallback If Unanswered by Jan 1 |
 |---|---|---|---|
-| **Q1** | Activated **24/7 key card** at South Hanover Y? | Sunday Upper A (Branch A South Hanover vs. Branch B North Hanover Sun 10a–2p / home pad) & Sat pre-8 AM. | Assume **Branch B** (Sat 8 AM+, Sun North Hanover 10a–2p or home pad). |
-| **Q2** | Confirm **`$125/week`** grocery budget (recorded Nov 20)? | `plan.food.budgetPerWeek` + cart comparison once Giant receipts arrive. | Use `$125/week` as working target, flagged confirmable. |
-| **Q3** | Resend **bookshelf photos** | Full owned-book list for Cassius (`Sagan` title, `Epictetus` edition, Bible translation). | Use only confirmed titles (`Weston`, `Zinsser`, `Nicomachean Ethics`, Bible, `Fire` shelf). |
-| **Q4** | **`"My Own Reasons"`** for quitting weed (verbatim, when ready) | Urge support & Reset button (`habits.md` `H6`). | Ships empty — 10-min plan works Day 1 and asks Donald once. |
+| **Q1** | ~~24/7 key card?~~ **Answered Dec 29:** no card yet, will get one; Sundays are open. | Sunday Upper A at South Hanover in the morning. Sat starts 8 AM+ until the card is active. | — |
+| **Q2** | ~~Grocery budget?~~ **Answered Dec 29:** `$125/week` is a ceiling; he doesn't always spend it. | `plan.food.budgetPerWeek` as a ceiling + cart comparison once Giant receipts arrive. | — |
+| **Q3** | Resend **bookshelf photos** (Donald: later, not important) | Full owned-book list for Cassius (`Sagan` title, `Epictetus` edition, Bible translation). | Use only confirmed titles (`Weston`, `Zinsser`, `Nicomachean Ethics`, Bible, `Fire` shelf). |
+| **Q4** | **`"My Own Reasons"`** for stopping daily weed (verbatim, when ready) | Urge support & Reset button (`habits.md` `H6`). | Ships empty — 10-min plan works Day 1 and asks Donald once. |
 
 ---
 
