@@ -578,7 +578,8 @@
       Store.save();
       redraw();
     };
-    const openPicker = () => pickExercise(doPick, 'Swap ' + ex.name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex, muscle: info.muscle });
+    // The full picker, unfiltered: every lift in the library stays reachable (search and muscle chips included), for going off-plan
+    const openPicker = () => pickExercise(doPick, 'Swap ' + ex.name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex });
     if (!info.swaps.length) { openPicker(); return; }
     ui.sheet({
       title: 'Swap ' + ex.name, kicker: info.swaps.length + ' quick alternative' + (info.swaps.length === 1 ? '' : 's'),
@@ -598,8 +599,7 @@
           box.appendChild(btn);
         });
         b.appendChild(box);
-        const mLabel = info.muscle ? muscleWord(info.muscle).toLowerCase() : '';
-        const more = h('<button class="link sw-more" type="button">' + (mLabel ? 'Browse all ' + U.esc(mLabel) + ' lifts' : 'Browse all lifts') + '</button>');
+        const more = h('<button class="link sw-more" type="button">Browse all exercises</button>');
         more.onclick = () => { api.close(true); setTimeout(openPicker, 120); };
         b.appendChild(more);
       }
