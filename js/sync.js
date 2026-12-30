@@ -72,7 +72,7 @@
     ['ledger', e => e.date],
     ['remember', e => e.id],
     ['receipts', r => r.id],
-    ['strips', e => e.date],
+    ['strips', e => e.date], // retired tracker: preserve old entries during sync
     ['hair.effects', e => e.date],
     ['hair.photos', e => e.date + ':' + e.angle],
     ['hair.compares', e => e.id]

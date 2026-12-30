@@ -145,7 +145,6 @@
     ['labs', 'food', e => 'Blood test from ' + U.fmtDateShort(e.date), e => e.date],
     ['pets', 'home', e => cap(String(e.care || 'care')) + ' for ' + (e.pet || 'a pet') + ' on ' + U.fmtDateShort(e.date), e => e.id],
     ['supps', 'today', e => 'Supplement ' + (e.supp || '') + ' on ' + U.fmtDateShort(e.date), e => e.id],
-    ['strips', 'train', e => 'Nose strips ' + (e.on ? 'on' : 'off') + ' the night before ' + U.fmtDateShort(e.date), e => e.date],
     ['receipts', 'money', e => (e.store || 'Store') + ' receipt from ' + U.fmtDateShort(e.date) + ': ' + arr(e.items).length + ' items, ' + U.money(e.total, { cents: true }), e => e.id]
   ];
   const getp = (o, p) => p.split('.').reduce((x, k) => x && x[k], o);
@@ -281,7 +280,7 @@
     '1.35.0': [['food', 'Supplements on Food has Took one today?: tap any supplement to log it for today, tap again to take it back. A supplement can be set to When I take it, for the ones you don’t take every day; those stay off Today and show how often you took them.']],
     '1.34.1': [['food', 'Add food picks a unit that fits the food (cups for milk, oz for meat, each for eggs, bar for bars) with the other units as taps under it. Tap one and the amount converts, so the calories stay right. Typing oz, g or fl oz works too.']],
     '1.34.0': [['train', 'Hair on Body, when your plan has a hair routine: its evening ticks on Today, an optional “Anything off?” check, a monthly set of five photos lined up with last month’s, and side-by-side checks at your checkpoints with the dates hidden until you pick. Photos stay on your phone and in your private data.'], ['today', 'Lock screen reminders leave out the names of supplements your plan keeps private.']],
-    '1.33.0': [['train', 'Train is now Body. WHOOP’s recovery sits on top, then 14 days of HRV, resting heart rate, strain and sleep against need, and your sessions show WHOOP’s strain and heart rate.'], ['train', 'Breathing on Body: blood oxygen while you sleep, breaths a minute, and a nose strips tick for last night. It starts at your usual, and after 3 nights with strips and 3 without, Opus sets them side by side.'], ['train', 'Weigh-ins moved from Food to Body, with the trend and your goal.'], ['today', 'Opus asks for fresh WHOOP numbers each time you open it, so this morning’s recovery is there sooner.']],
+    '1.33.0': [['train', 'Train is now Body. WHOOP’s recovery sits on top, then 14 days of HRV, resting heart rate, strain and sleep against need, and your sessions show WHOOP’s strain and heart rate.'], ['train', 'Breathing on Body: blood oxygen while you sleep and breaths a minute.'], ['train', 'Weigh-ins moved from Food to Body, with the trend and your goal.'], ['today', 'Opus asks for fresh WHOOP numbers each time you open it, so this morning’s recovery is there sooner.']],
     '1.32.0': [['food', 'Supplements keep their Supplement Facts label: each line is counted in Vitamins & minerals, still kept apart from food. To add a new one, open Edit on a supplement and tap Read the Supplement Facts label, then take a photo of the back of the bottle.'], ['food', 'Last 7 days leaves out today, so when you’ve ticked supplements today it says so, with a tap to see today so far. Small supplement amounts show striped too.']],
     '1.31.0': [['food', 'Vitamins & minerals now count the supplements you tick on Today, kept apart from food: each bar shows food and supplements in two parts, with the amounts under it. A supplement whose amount per dose isn’t known yet is named, not guessed. Vitamin K is tracked too.']],
     '1.30.0': [['food', 'A scanned food is weighed now: pick oz, lb, g or kg to match your scale, type what it reads, and Opus works out the servings. A photo of food takes a weight in the same units. Opus keeps the unit you last picked.'], ['money', 'A receipt that Grok or Claude adds now ticks its items off this week’s grocery list by itself. Untick one and it stays unticked.']],
@@ -327,8 +326,12 @@
     if (news) { Opus.renderBar(); Opus.refresh(); }
   }
 
-  const open = tab => list().filter(c => c.tab === tab && !c.done && Date.now() - new Date(c.at).getTime() < CARD_DAYS * 864e5);
-  const unseen = tab => list().some(c => c.tab === tab && !c.seen && !c.done);
+  // Retired tracker notices stay saved but are no longer displayed.
+  const retired = l => /nose[ -]strips/i.test(String(l));
+  function shownLines(c) { return arr(c.lines).filter(l => !retired(l)); }
+  const shows = c => !arr(c.lines).some(retired) || shownLines(c).length > 0;
+  const open = tab => list().filter(shows).filter(c => c.tab === tab && !c.done && Date.now() - new Date(c.at).getTime() < CARD_DAYS * 864e5);
+  const unseen = tab => list().filter(shows).some(c => c.tab === tab && !c.seen && !c.done);
   function viewed(tab) { let n = 0; list().forEach(c => { if (c.tab === tab && !c.seen) { c.seen = true; n++; } }); if (n) Opus.store.save(); }
   function when(iso) {
     const d = new Date(iso), k = U.key(d), t = U.fmtTimeAP(U.pad(d.getHours()) + ':' + U.pad(d.getMinutes()));
@@ -339,9 +342,9 @@
     const el = h('<div class="chg-set"><div class="chg-by"><span class="who"></span><span class="small"></span></div><ul class="chg-lines"></ul></div>');
     el.querySelector('.who').textContent = c.by;
     el.querySelector('.small').textContent = when(c.at);
-    const ul = el.querySelector('ul'), lines = c.lines.slice(0, max || c.lines.length);
+    const ul = el.querySelector('ul'), visibleLines = shownLines(c), lines = visibleLines.slice(0, max || visibleLines.length);
     lines.forEach(l => { const li = document.createElement('li'); li.textContent = l; ul.appendChild(li); });
-    const rest = c.lines.length - lines.length + (c.more || 0);
+    const rest = visibleLines.length - lines.length + (c.more || 0);
     if (rest > 0) { const li = document.createElement('li'); li.className = 'more'; li.textContent = '+ ' + rest + ' more'; ul.appendChild(li); }
     return el;
   }
@@ -371,7 +374,7 @@
   }
   function historySheet(tab) {
     const reg = Opus.tabsAll(), h = Opus.ui.h;
-    const items = list().filter(c => !tab || c.tab === tab);
+    const items = list().filter(shows).filter(c => !tab || c.tab === tab);
     Opus.ui.sheet({ title: 'What changed', kicker: tab && reg[tab] ? reg[tab].title + ' · last ' + KEEP_DAYS + ' days' : 'Last ' + KEEP_DAYS + ' days', render(api) {
       const b = api.body;
       if (tab) { const allB = h('<button class="link" type="button" style="margin-bottom:6px">Show every tab</button>'); allB.onclick = () => { api.close(true); historySheet(null); }; b.appendChild(allB); }

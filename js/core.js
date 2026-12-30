@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const Opus = (window.Opus = window.Opus || {});
-  Opus.VERSION = '1.55.0';
+  Opus.VERSION = '1.55.1';
 
   /* ---------- utilities ---------- */
   const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -91,7 +91,7 @@
       pets: [],            // pet care done, weigh-ins and vet visits: [{ id, date, pet, care, lb, note, at }]
       supps: [],           // supplements taken: [{ id: 'date:supp', date, supp, at }]
       hair: { effects: [], photos: [], compares: [] }, // hair: side effects noted, monthly photo sets (files in the data repo's hair/), blind comparisons (see js/hair.js)
-      strips: [],          // nose strips, one a night, filed under the morning you woke: [{ date, on, at }] (see js/breath.js)
+      strips: [],          // retired tracker data, kept as saved and no longer shown
       resets: [],          // private timed pauses, timestamp only: [{ at }] (see js/reset.js)
       changes: [],         // what Grok, Cassius or an update changed, per tab (this phone only, never synced)
       ledger: [],          // the Growth ledger, one mark a day: [{ week, virtue, date, mark: 'clean' | 'dot', at }]
