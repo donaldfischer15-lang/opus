@@ -292,12 +292,7 @@
     bAdd.onclick = () => { s.extra[blk.ex] = (s.extra[blk.ex] || 0) + 1; Store.save(); renderLogger(api); };
     bLess.disabled = plannedSets(s, blk) <= 1;
     bLess.onclick = () => { const k = plannedSets(s, blk) - 1; if (s.logged.some(x => x.ex === blk.ex && x.set === k)) { ui.toast('That set is logged. Undo it first.'); return; } s.extra[blk.ex] = (s.extra[blk.ex] || 0) - 1; Store.save(); renderLogger(api); };
-    bSwap.onclick = () => pickExercise(nx => {
-      if (s.blocks.some(x => x.ex === nx)) { ui.toast('That one is already in this session'); return; }
-      s.logged.forEach(x => { if (x.ex === blk.ex) x.ex = nx; });
-      if (s.extra[blk.ex]) { s.extra[nx] = s.extra[blk.ex]; delete s.extra[blk.ex]; }
-      delete s.draft[blk.ex]; blk.ex = nx; blk.start = null; delete blk.cue; Store.save(); renderLogger(api);
-    }, 'Swap ' + ex.name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex });
+    bSwap.onclick = () => openSwap(s, blk, () => renderLogger(api));
     bDel.onclick = () => {
       const go = () => { s.blocks.splice(bi, 1); s.logged = s.logged.filter(x => x.ex !== blk.ex); delete s.draft[blk.ex]; delete s.extra[blk.ex]; Store.save(); renderLogger(api); };
       if (!done) return go();
@@ -407,13 +402,146 @@
     }
   }
 
-  function swapForLive(s, blk, redraw) {
-    pickExercise(nx => {
-      if (s.blocks.some(x => x.ex === nx)) { ui.toast('That one is already in this session'); return; }
-      s.logged.forEach(x => { if (x.ex === blk.ex) x.ex = nx; });
-      if (s.extra[blk.ex]) { s.extra[nx] = s.extra[blk.ex]; delete s.extra[blk.ex]; }
-      delete s.draft[blk.ex]; blk.ex = nx; blk.start = null; delete blk.cue; delete blk.swaps; Store.save(); redraw();
-    }, 'Swap ' + Plan.exercise(blk.ex).name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex });
+  /* Parse up to 2 pre-mapped alternatives from a cue line (e.g. "Swap: A / B", "Swap 1: A; Swap 2: B", "Alt: A or B"). */
+  function parseSwapCue(cue) {
+    if (typeof cue !== 'string' || !cue.trim()) return [];
+    const s = cue.replace(/\s+/g, ' ').trim();
+    const numbered = [];
+    const reN = /\bswap\s*[12]\s*:\s*([^;|.]+)/gi;
+    let m;
+    while ((m = reN.exec(s)) !== null) {
+      const part = m[1].trim();
+      if (part) numbered.push(part);
+    }
+    if (numbered.length) return numbered.slice(0, 2);
+    const hit = s.match(/\b(?:swaps?|alts?|alternatives?|backups?)\s*:\s*([^.]+)/i);
+    if (!hit) return [];
+    const body = hit[1].replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+    let parts = body.split(/\s*(?:\/|\||;)\s*/).map(x => x.trim()).filter(Boolean);
+    if (parts.length < 2) parts = body.split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
+    if (parts.length < 2) parts = body.split(/\s+or\s+/i).map(x => x.trim()).filter(Boolean);
+    return parts.slice(0, 2);
+  }
+
+  function resolveSwapRef(raw, L, tEx) {
+    if (!raw) return null;
+    const isObjRef = raw && typeof raw === 'object';
+    const refId = isObjRef ? (raw.ex || raw.id || '') : (typeof raw === 'string' ? raw.trim() : '');
+    const refName = isObjRef ? (raw.name || '') : refId;
+    if (!refId && !refName) return null;
+    // Match plan exercises by id first, then case-insensitive name
+    if (refId && tEx[refId]) {
+      const e = Plan.exercise(refId), lx = L ? L.of(refId, e) : null;
+      return { id: refId, name: e.name, inPlan: true, lib: lx || null, sub: exLine(e, lx) };
+    }
+    const lower = (refName || refId).toLowerCase();
+    for (const [id, e] of Object.entries(tEx)) {
+      if (e && String(e.name || '').toLowerCase() === lower) {
+        const lx = L ? L.of(id, e) : null;
+        return { id, name: e.name, inPlan: true, lib: lx || null, sub: exLine(e, lx) };
+      }
+    }
+    // Match built-in library by id or exact name
+    if (L) {
+      const byId = refId ? L.get(refId) : null;
+      const byName = byId || L.list.find(x => x.name.toLowerCase() === lower) || L.search(refName || refId).find(x => x.name.toLowerCase() === lower || (x.aka || []).some(a => a.toLowerCase() === lower));
+      if (byName) return { id: byName.id, name: byName.name, inPlan: false, lib: byName, sub: exLine(byName, byName) };
+    }
+    // Fallback custom alternative from cue text (materialized cleanly only if chosen)
+    const slug = (refName || refId).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'swap';
+    return { id: slug, name: refName || refId, inPlan: false, lib: null, custom: true, sub: 'Alternative from plan cue' };
+  }
+
+  function swapOptions(blk) {
+    const L = Lib(), tEx = (Plan.p.training || {}).exercises || {};
+    const ex = Plan.exercise(blk.ex);
+    const lx = L ? L.of(blk.ex, ex) : null;
+    const muscle = (lx && lx.muscle) || ex.muscle || null;
+    const rawList = Array.isArray(blk.swaps) && blk.swaps.length ? blk.swaps : Array.isArray(ex.swaps) && ex.swaps.length ? ex.swaps : null;
+    let source = 'none', raw = [];
+    if (rawList) { source = 'field'; raw = rawList.slice(0, 2); }
+    else {
+      const parsed = parseSwapCue(blk.cue || ex.cue);
+      if (parsed.length) { source = 'cue'; raw = parsed.slice(0, 2); }
+    }
+    const seen = new Set([blk.ex]);
+    const swaps = [];
+    for (const r of raw) {
+      const o = resolveSwapRef(r, L, tEx);
+      if (!o || seen.has(o.id)) continue;
+      seen.add(o.id);
+      swaps.push(o);
+      if (swaps.length >= 2) break;
+    }
+    return { swaps, muscle, source: swaps.length ? source : 'none' };
+  }
+
+  function ensureSwapExercise(opt) {
+    const t = Plan.p.training = Plan.p.training || {};
+    t.exercises = t.exercises || {};
+    if (opt.inPlan && t.exercises[opt.id]) return opt.id;
+    let id = opt.id;
+    if (opt.lib) {
+      if (!t.exercises[id]) { t.exercises[id] = Lib().planEntry(opt.lib); Plan.p.updated = U.key(); }
+      return id;
+    }
+    if (!t.exercises[id]) {
+      const g = guess(opt.name);
+      t.exercises[id] = { name: opt.name, type: g.type, load: g.load };
+      Plan.p.updated = U.key();
+    }
+    return id;
+  }
+
+  function applySwap(s, blk, nx) {
+    if (!s || !blk || !nx) return { ok: false, reason: 'missing' };
+    if (s.blocks.some(x => x !== blk && x.ex === nx)) return { ok: false, reason: 'duplicate' };
+    const prev = blk.ex;
+    s.logged.forEach(x => { if (x.ex === prev) x.ex = nx; });
+    if (s.extra[prev]) { s.extra[nx] = s.extra[prev]; delete s.extra[prev]; }
+    delete s.draft[prev];
+    blk.ex = nx;
+    blk.start = null;
+    delete blk.cue;
+    delete blk.swaps;
+    return { ok: true, prev, next: nx };
+  }
+
+  function openSwap(s, blk, redraw) {
+    const ex = Plan.exercise(blk.ex);
+    const info = swapOptions(blk);
+    const doPick = id => {
+      const res = applySwap(s, blk, id);
+      if (!res.ok) { ui.toast('That one is already in this session'); return; }
+      Store.save();
+      redraw();
+    };
+    const openPicker = () => pickExercise(doPick, 'Swap ' + ex.name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex, muscle: info.muscle });
+    if (!info.swaps.length) { openPicker(); return; }
+    ui.sheet({
+      title: 'Swap ' + ex.name, kicker: info.swaps.length + ' quick alternative' + (info.swaps.length === 1 ? '' : 's'),
+      render(api) {
+        const b = api.body;
+        const box = h('<div class="sw-opts"></div>');
+        info.swaps.forEach(opt => {
+          const last = opt.inPlan ? T.lastFor(opt.id) : null;
+          const lastTxt = last ? ' · Last: ' + groupSets(last.sets) : '';
+          const btn = h('<button class="sw-opt" type="button"><span class="tx"><b>' + U.esc(opt.name) + '</b><small>' + U.esc((opt.sub || '') + lastTxt) + '</small></span>' + ui.icon('chev', 'chev ico') + '</button>');
+          btn.onclick = () => {
+            const id = ensureSwapExercise(opt);
+            api.close(true);
+            doPick(id);
+            ui.toast('Swapped to ' + opt.name);
+          };
+          box.appendChild(btn);
+        });
+        b.appendChild(box);
+        const mLabel = info.muscle ? muscleWord(info.muscle).toLowerCase() : '';
+        const more = h('<button class="link sw-more" type="button">' + (mLabel ? 'Browse all ' + U.esc(mLabel) + ' lifts' : 'Browse all lifts') + '</button>');
+        more.onclick = () => { api.close(true); setTimeout(openPicker, 120); };
+        b.appendChild(more);
+      }
+    });
   }
 
   /* Full-screen one-hand gym view: reuses Store.data.active, recordSet, Opus.rest, ui.wake, finish */
@@ -492,7 +620,7 @@
         '<div class="lv-meta"><div class="lv-m"><span>Target</span><b class="num">' + U.esc(st.target) + '</b></div>' +
         '<div class="lv-m last"><span>Last time</span><b class="num">' + U.esc(st.lastText) + '</b></div></div>' +
         '<div class="lv-plate"></div></div>');
-      card.querySelector('[data-swap]').onclick = () => swapForLive(curS, blk, () => drawLive(api));
+      card.querySelector('[data-swap]').onclick = () => openSwap(curS, blk, () => drawLive(api));
       wrap.appendChild(card);
 
       if (!catchUp(curS)) {
@@ -633,7 +761,7 @@
       const mus = h('<div class="chips lib-mus" role="group" aria-label="Muscle"></div>');
       const list = h('<div class="lib-list"></div>');
       api.body.appendChild(q); if (L) api.body.appendChild(mus); api.body.appendChild(list);
-      let shown = [], picked = false, muscle = null;
+      let shown = [], picked = false, muscle = opts.muscle || null;
       const pick = id => { if (picked) return; picked = true; try { q.blur(); } catch (e) {} api.close(); cb(id); };
       const mineOf = {}; // library id -> his exercise id
       const mine = () => Object.keys(t.exercises).map(id => Plan.exercise(id)).filter(e => e && e.name).map(e => {
@@ -729,7 +857,7 @@
         const exact = shown.find(e => e.name.toLowerCase() === term.toLowerCase());
         if (exact) take(exact); else if (shown.length === 1) take(shown[0]); else if (!shown.length) newExercise(term); else { try { q.blur(); } catch (e) {} }
       };
-      setTimeout(() => { try { q.focus(); } catch (e) {} }, 350);
+      if (!opts.muscle) setTimeout(() => { try { q.focus(); } catch (e) {} }, 350);
     } });
   }
 
@@ -985,7 +1113,7 @@
   Opus.train = {
     start, openLogger, openLive, plateView, logText, savedLine, custom: customSheet, chooseWorkout, adjustFor, adjustLine,
     // exposed for tests
-    _: { newSession, liveState, recordSet }
+    _: { newSession, liveState, recordSet, parseSwapCue, swapOptions, applySwap }
   };
   Opus.onBoot(() => { if (A()) ui.toast(A().name + ' is still open', { label: 'Resume', run: () => openLogger() }); });
   Opus.tab({ id: 'train', title: 'Body', icon: 'train', render });

@@ -1844,3 +1844,13 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .lv-done-card { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 24px 16px; }
 .lv-done-card .serif-h { font-size: 28px; color: var(--gold-2); }
 
+/* Swap sheet (2 pre-mapped alternatives) */
+.sw-opts { display: flex; flex-direction: column; gap: 10px; }
+.sw-opt { width: 100%; text-align: left; border-radius: var(--r); border: 1px solid var(--line-strong); background: linear-gradient(165deg, rgba(242, 211, 160, .09), rgba(242, 211, 160, .02) 70%); padding: 16px; display: flex; align-items: center; gap: 12px; min-height: 68px; }
+.sw-opt:active { background: var(--panel-2); }
+.sw-opt .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sw-opt b { font-family: var(--serif); font-size: 22px; font-weight: 500; line-height: 1.15; color: var(--ink); }
+.sw-opt small { font-size: 13px; color: var(--ink-2); }
+.sw-more { margin-top: 6px; align-self: center; }
+
+
