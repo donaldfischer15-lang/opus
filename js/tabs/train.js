@@ -1,4 +1,4 @@
-/* Body tab (its id stays 'train'): breathing (nose strips), weigh-ins, hair routine, and training: today's session, the set logger with auto rest timer, progressive overload, plate math, history. */
+/* Body tab (its id stays 'train'): weigh-ins, hair routine, and training: today's session, the set logger with auto rest timer, progressive overload, plate math, history. */
 (function () {
   'use strict';
   const Opus = window.Opus, U = Opus.util, Plan = Opus.plan, Store = Opus.store, ui = Opus.ui, T = Opus.training, h = ui.h;
@@ -1036,9 +1036,6 @@
 
     // dated session adjustment (if any) before the first section
     { const adj = Plan.workoutFor(d) ? adjustLine(d) : null; if (adj) v.appendChild(adj); }
-
-    // breathing: manual nose strips tick
-    if (Opus.breath) Opus.breath.section(v, R(), d);
 
     // weigh-ins (moved here from Food)
     {
