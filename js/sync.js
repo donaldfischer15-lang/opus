@@ -438,7 +438,12 @@
     applying = true;
     const d = Store.data;
     if (plan) d.plan = plan;
-    if (logs) { for (const k of SETS) d[k] = logs[k]; for (const [p] of KEYED) setp(d, p, getp(logs, p)); d.deleted = logs.deleted; }
+    if (logs) {
+      // check-off tombstones (items the owner unchecked) stay on this phone and aren't part of logs.json, so a sync must not drop them
+      const checkTombs = d.deleted && d.deleted.checks;
+      for (const k of SETS) d[k] = logs[k]; for (const [p] of KEYED) setp(d, p, getp(logs, p)); d.deleted = logs.deleted || {};
+      if (checkTombs) d.deleted.checks = checkTombs;
+    }
     Store.save(true);
     applying = false;
     try { Opus.renderBar(); Opus.refresh(); } catch (e) {}
@@ -593,7 +598,9 @@
     if (cfg.backupMonth !== month) {
       try {
         const name = 'backups/opus-backup-' + month + '.json', cur = await getFile(name);
-        if (cur.missing) await putFile(name, Store.exportJSON() + '\n', null, 'Opus: monthly backup ' + month);
+        // Reset pauses are private to this phone, so they are left out of the copy kept in GitHub
+        const backup = JSON.parse(Store.exportJSON()); delete backup.resets;
+        if (cur.missing) await putFile(name, JSON.stringify(backup, null, 2) + '\n', null, 'Opus: monthly backup ' + month);
         cfg.backupMonth = month;
       } catch (e) { if (e.kind === 'offline') throw e; }
     }
