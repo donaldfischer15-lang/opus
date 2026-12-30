@@ -68,6 +68,7 @@
       title: 'Today',
       actions: [
         Opus.daysOff && Opus.daysOff.button ? Opus.daysOff.button(d) : null,
+        Opus.reset && Opus.reset.button ? Opus.reset.button() : null,
         Opus.memory && Opus.memory.button ? Opus.memory.button() : null
       ]
     });

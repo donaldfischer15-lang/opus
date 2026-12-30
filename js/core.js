@@ -92,6 +92,7 @@
       supps: [],           // supplements taken: [{ id: 'date:supp', date, supp, at }]
       hair: { effects: [], photos: [], compares: [] }, // hair: side effects noted, monthly photo sets (files in the data repo's hair/), blind comparisons (see js/hair.js)
       strips: [],          // nose strips, one a night, filed under the morning you woke: [{ date, on, at }] (see js/breath.js)
+      resets: [],          // private timed pauses, timestamp only: [{ at }] (see js/reset.js)
       changes: [],         // what Grok, Cassius or an update changed, per tab (this phone only, never synced)
       ledger: [],          // the Growth ledger, one mark a day: [{ week, virtue, date, mark: 'clean' | 'dot', at }]
       glimpses: [],        // Growth's night sky, one line when a moment comes together: [{ id, date, line, who: [names], at }]
