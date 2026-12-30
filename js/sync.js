@@ -18,7 +18,7 @@
   const CKEY = 'opus.sync', BKEY = 'opus.syncbase';
   const API = 'https://api.github.com';
   const F = { plan: 'plan.json', logs: 'logs.json', grok: 'grok.json', guide: 'GUIDE.md', growth: 'growth.json', helper: 'helper.json' };
-  const HELPER = '1.27.6'; // the Grok helper version this Opus expects (grok-helper/worker.src.js VERSION)
+  const HELPER = '1.29.0'; // the Grok helper version this Opus expects (helper/worker.js VERSION)
   const vnum = v => String(v || '0').split('.').map(n => parseInt(n, 10) || 0).reduce((a, n) => a * 1000 + n, 0);
 
   const ls = {
@@ -194,7 +194,8 @@
     ['supps', e => e.id, e => typeof e.id === 'string' && isDate(e.date) && typeof e.supp === 'string' && !!e.supp && e.id === e.date + ':' + e.supp],
     ['remember', e => e.id, e => typeof e.id === 'string' && !!e.id && typeof e.text === 'string' && !!e.text.trim() && e.text.length <= 500 && (e.date == null || isDate(e.date)) && (e.time == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)) && (e.yearly == null || typeof e.yearly === 'boolean') && (e.born == null || typeof e.born === 'boolean') && (e.pinned == null || typeof e.pinned === 'boolean') && (e.tag == null || typeof e.tag === 'string') && !(e.yearly && !e.date) && !(e.time && !e.date)]
 ,
-    ['receipts', r => r.id, r => typeof r.id === 'string' && !!r.id && isDate(r.date) && (r.time == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) && typeof r.store === 'string' && !!r.store.trim() && num(r.total) && Array.isArray(r.items) && r.items.length > 0 && r.items.every(x => isObj(x) && typeof x.name === 'string' && !!x.name.trim() && num(x.amount)) && (r.paid == null || (Array.isArray(r.paid) && r.paid.every(x => isObj(x) && num(x.amount)))) && !/\d(?:[\s-]?\d){5,}/.test(JSON.stringify(r).replace(/"(id|date|time|at)":"[^"]*"/g, ''))]
+    ['receipts', r => r.id, r => typeof r.id === 'string' && !!r.id && isDate(r.date) && (r.time == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) && typeof r.store === 'string' && !!r.store.trim() && num(r.total) && Array.isArray(r.items) && r.items.length > 0 && r.items.every(x => isObj(x) && typeof x.name === 'string' && !!x.name.trim() && num(x.amount)) && (r.paid == null || (Array.isArray(r.paid) && r.paid.every(x => isObj(x) && num(x.amount)))) && !/\d(?:[\s-]?\d){5,}/.test(JSON.stringify(r).replace(/"(id|date|time|at)":"[^"]*"/g, ''))],
+    ['checks', c => c.id, c => isDate(c.date) && typeof c.item === 'string' && !!c.item.trim() && c.item === c.item.trim() && c.id === c.date + ':' + c.item && (c.done == null || typeof c.done === 'boolean') && (c.at == null || (typeof c.at === 'string' && !isNaN(Date.parse(c.at))))]
   ];
   /* a money week from Grok does what a pasted one does: fills in debt balances and keeps a balance snapshot */
   function moneyWeekSideEffects(d, w) {
@@ -208,10 +209,50 @@
     const debts = {}; for (const x of ds) if (x.balance != null) debts[x.name] = x.balance;
     d.money.balances = (d.money.balances || []).filter(s => s.date !== w.weekEnding).concat([{ date: w.weekEnding, debts, by: 'grok' }]);
   }
+  function applyGrokChecks(d, entries, r, ok) {
+    d.checks = isObj(d.checks) ? d.checks : {};
+    d.grokChecks = isObj(d.grokChecks) ? d.grokChecks : {};
+    const seen = new Set();
+    for (const x of entries || []) {
+      const k = isObj(x) ? x.id : null;
+      if (!isObj(x) || !k) { r.bad.push('checks: an entry has no id'); continue; }
+      if (x.delete !== true && !ok(x)) { r.bad.push('checks ' + k + ': missing or wrong fields'); continue; }
+      const date = x.date, item = x.item;
+      if (!isDate(date) || typeof item !== 'string' || !item.trim() || k !== date + ':' + item) { r.bad.push('checks ' + k + ': id must be date:item'); continue; }
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const day = Array.isArray(d.checks[date]) ? d.checks[date] : [];
+      const gDay = Array.isArray(d.grokChecks[date]) ? d.grokChecks[date] : [];
+      const has = day.includes(item), botOwned = gDay.includes(item);
+      const tomb = ((d.deleted || {}).checks || {})[k];
+      const wantDone = x.delete === true ? false : x.done !== false;
+      // Never overwrite a check Donald made on the phone
+      if (has && !botOwned) {
+        if (!wantDone) r.kept.push('check ' + k);
+        continue;
+      }
+      // Never re-check an item Donald unchecked on the phone unless the bot sent a newer timestamp
+      if (!has && tomb && !(x.at && String(x.at) > String(tomb))) continue;
+      if (wantDone) {
+        if (!has) {
+          day.push(item); if (!botOwned) gDay.push(item);
+          d.checks[date] = day; d.grokChecks[date] = gDay;
+          r.added++;
+        }
+      } else if (has && botOwned) {
+        const i = day.indexOf(item); if (i >= 0) day.splice(i, 1);
+        const gi = gDay.indexOf(item); if (gi >= 0) gDay.splice(gi, 1);
+        if (day.length) d.checks[date] = day; else delete d.checks[date];
+        if (gDay.length) d.grokChecks[date] = gDay; else delete d.grokChecks[date];
+        if (x.delete === true) r.removed++; else r.changed++;
+      }
+    }
+  }
   function applyGrok(d, g, only) {
     const r = { added: 0, changed: 0, removed: 0, kept: [], bad: [] };
     for (const [p, key, ok] of GROK) {
       if (only && !only.includes(p)) continue;
+      if (p === 'checks') { applyGrokChecks(d, getp(g, p), r, ok); continue; }
       const list = getp(d, p) || []; setp(d, p, list);
       for (const x of getp(g, p) || []) {
         const k = isObj(x) ? key(x) : null;
@@ -397,7 +438,12 @@
     applying = true;
     const d = Store.data;
     if (plan) d.plan = plan;
-    if (logs) { for (const k of SETS) d[k] = logs[k]; for (const [p] of KEYED) setp(d, p, getp(logs, p)); d.deleted = logs.deleted; }
+    if (logs) {
+      // check-off tombstones (items the owner unchecked) stay on this phone and aren't part of logs.json, so a sync must not drop them
+      const checkTombs = d.deleted && d.deleted.checks;
+      for (const k of SETS) d[k] = logs[k]; for (const [p] of KEYED) setp(d, p, getp(logs, p)); d.deleted = logs.deleted || {};
+      if (checkTombs) d.deleted.checks = checkTombs;
+    }
     Store.save(true);
     applying = false;
     try { Opus.renderBar(); Opus.refresh(); } catch (e) {}
@@ -515,6 +561,10 @@
     }
     // anything tapped on the phone while the sync waited on GitHub is kept, not overwritten
     { const now0 = logsOf(Store.data); if (!logsSame(now0, LL0)) { mLogs = mergeLogs(LL0, U.clone(now0), mLogs); logsChanged = !logsSame(mLogs, now0); } }
+    if (work !== local && isObj(work.grokChecks) && !eq(work.grokChecks, local.grokChecks)) {
+      Store.data.grokChecks = U.clone(work.grokChecks);
+      if (!planChanged && !logsChanged) { applying = true; Store.save(true); applying = false; }
+    }
     if (planChanged || logsChanged) apply(planChanged ? U.clone(mPlan) : null, logsChanged ? mLogs : null);
 
     // push
@@ -548,7 +598,9 @@
     if (cfg.backupMonth !== month) {
       try {
         const name = 'backups/opus-backup-' + month + '.json', cur = await getFile(name);
-        if (cur.missing) await putFile(name, Store.exportJSON() + '\n', null, 'Opus: monthly backup ' + month);
+        // Reset pauses are private to this phone, so they are left out of the copy kept in GitHub
+        const backup = JSON.parse(Store.exportJSON()); delete backup.resets;
+        if (cur.missing) await putFile(name, JSON.stringify(backup, null, 2) + '\n', null, 'Opus: monthly backup ' + month);
         cfg.backupMonth = month;
       } catch (e) { if (e.kind === 'offline') throw e; }
     }

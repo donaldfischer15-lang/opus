@@ -41,9 +41,13 @@
           m.ingredients.forEach(g => c.querySelector('.card').appendChild(h('<div class="row gi"><span class="tx"><b>' + U.esc(g.item) + '</b></span><span class="q">' + U.esc(g.qty || '') + '</span></div>')));
           b.appendChild(c);
         }
-        if ((m.prep || []).length) {
-          const c = h('<div class="sec"><div class="sh"><span class="r">' + U.roman(++n) + '</span><span class="t">Prep</span></div><div class="card"></div></div>');
-          m.prep.forEach((t, i) => c.querySelector('.card').appendChild(h('<div class="row"><span class="tag" style="min-width:22px">' + U.roman(i + 1) + '</span><span class="tx"><b style="font-weight:400">' + U.esc(t) + '</b></span></div>')));
+        if (Opus.cook && Opus.cook.hasMealSteps(mm)) {
+          const c = h('<div class="sec"><div class="sh"><span class="r">' + U.roman(++n) + '</span><span class="t">Prep</span><button class="c" type="button">Cook mode</button></div><div class="card"></div></div>');
+          c.querySelector('button.c').onclick = () => Opus.cook.openMeal(mm);
+          (mm.steps || mm.prep || []).forEach((t, i) => {
+            const tx = typeof t === 'string' ? t : (t && t.text) || '';
+            if (tx) c.querySelector('.card').appendChild(h('<div class="row"><span class="tag" style="min-width:22px">' + U.roman(i + 1) + '</span><span class="tx"><b style="font-weight:400">' + U.esc(tx) + '</b></span></div>'));
+          });
           b.appendChild(c);
         }
       };
@@ -598,7 +602,13 @@
       api.body.appendChild(h('<div class="sh"><span class="r">I</span><span class="t">Grocery list</span></div>'));
       api.body.appendChild(groceryCard(d));
       const pc = prepCard(d);
-      api.body.appendChild(h('<div class="sh"><span class="r">II</span><span class="t">Prep steps</span></div>'));
+      const psh = h('<div class="sh"><span class="r">II</span><span class="t">Prep steps</span></div>');
+      if (Opus.cook && Opus.cook.hasPrepSteps(d)) {
+        const cb = h('<button class="c" type="button">Cook mode</button>');
+        cb.onclick = () => Opus.cook.openPrep(d, () => api.rerender());
+        psh.appendChild(cb);
+      }
+      api.body.appendChild(psh);
       api.body.appendChild(pc.card);
     } });
   }
@@ -820,7 +830,13 @@
     let n = 0; const R = () => U.roman(++n);
     const pc = prepCard(d);
     const pSec = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">' + (f.prepDay ? U.DAY_NAMES[U.DAYS.indexOf(f.prepDay)] + ' prep' : 'Prep') + '</span><span class="c num">' + pc.count() + '</span></div></div>');
-    pSec.appendChild(pc.card); v.appendChild(pSec);
+    pSec.appendChild(pc.card);
+    if (Opus.cook && Opus.cook.hasPrepSteps(d)) {
+      const ck = h('<button class="btn ghost block ck-btn-row" type="button">Open Cook mode</button>');
+      ck.onclick = () => Opus.cook.openPrep(d, () => Opus.refresh());
+      pSec.appendChild(ck);
+    }
+    v.appendChild(pSec);
     { const sp = suppliesSection(); if (sp) v.appendChild(sp); }
 
     // groceries, with a week switch

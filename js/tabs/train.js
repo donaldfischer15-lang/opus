@@ -29,6 +29,67 @@
       blocks: U.clone(w.blocks || []), logged: [], draft: {}, extra: {}, warm: [], cool: [], cond: false, open: null, note: ''
     };
   }
+  /* ---------- Bad-day / floor mode (20-min minimum version, counts as a real session) ---------- */
+  const FLOOR_META = {
+    'floor-split-squat': { name: 'Split squat', type: 'accessory', load: 'bodyweight', repsNote: 'per leg', cue: 'Rear foot elevated or floor lunge. Smooth tempo.' },
+    'floor-push-up': { name: 'Push-up', type: 'accessory', load: 'bodyweight', cue: 'Straight line head to heels. Elevate hands if tired.' },
+    'floor-towel-row': { name: 'Backpack or towel row', type: 'accessory', load: 'bodyweight', cue: 'Anchor towel to a door or row a loaded backpack.' },
+    'floor-glute-bridge': { name: 'Glute bridge', type: 'isolation', load: 'bodyweight', cue: 'Pause 1 second at the top, squeeze glutes.' },
+    'floor-dead-bug': { name: 'Dead bug', type: 'isolation', load: 'bodyweight', repsNote: 'per side', cue: 'Keep lower back flat against the pad.' }
+  };
+  const DEFAULT_FLOOR_BLOCKS = [
+    { ex: 'floor-split-squat', sets: 2, reps: [10, 10], perSide: 'per leg' },
+    { ex: 'floor-push-up', sets: 2, reps: [8, 15] },
+    { ex: 'floor-towel-row', sets: 2, reps: [10, 12] },
+    { ex: 'floor-glute-bridge', sets: 2, reps: [15, 15] },
+    { ex: 'floor-dead-bug', sets: 2, reps: [10, 10], perSide: 'per side' }
+  ];
+  const floorMeta = id => FLOOR_META[id] || null;
+  function normalizeFloorSpec(spec, fallbackName) {
+    if (!spec) return null;
+    if (Array.isArray(spec) && spec.length) return { name: fallbackName, minutes: 20, blocks: U.clone(spec), conditioning: null, source: 'plan' };
+    if (typeof spec === 'object' && Array.isArray(spec.blocks) && spec.blocks.length) {
+      return { name: spec.name || fallbackName, focus: spec.focus || '20-min minimum version', minutes: spec.minutes || 20, blocks: U.clone(spec.blocks), conditioning: spec.conditioning || null, source: 'plan' };
+    }
+    return null;
+  }
+  function floorFor(wid) {
+    const t = Plan.p.training || {}, w = wid ? Plan.workout(wid) : null;
+    const baseName = (w && w.name ? w.name + ' · ' : '') + 'Floor session';
+    if (w && w.floor) {
+      if (typeof w.floor === 'string') { const ref = normalizeFloorSpec(Plan.workout(w.floor), baseName); if (ref) return ref; }
+      else { const direct = normalizeFloorSpec(w.floor, baseName); if (direct) return direct; }
+    }
+    if (wid && (t.workouts || {})['floor-' + wid]) {
+      const fwo = normalizeFloorSpec(t.workouts['floor-' + wid], baseName);
+      if (fwo) return fwo;
+    }
+    if (t.floor && typeof t.floor === 'object') {
+      const tag = wid + ' ' + ((w && w.name) || '');
+      const key = /lower|leg/i.test(tag) ? 'lower' : /upper|chest|back|push|pull/i.test(tag) ? 'upper' : 'home';
+      const picked = normalizeFloorSpec(t.floor[key] || t.floor.default || t.floor.home || t.floor, baseName);
+      if (picked) return picked;
+    }
+    return { name: baseName, focus: '20-min minimum (10-ft home pad)', minutes: 20, blocks: U.clone(DEFAULT_FLOOR_BLOCKS), conditioning: null, source: 'default' };
+  }
+  function newFloorSession(wid, dateKey) {
+    const spec = floorFor(wid);
+    return {
+      id: U.uid(), workout: wid || 'floor', name: spec.name, date: dateKey || U.key(), started: new Date().toISOString(),
+      blocks: U.clone(spec.blocks), logged: [], draft: {}, extra: {}, warm: [], cool: [], cond: false, open: null, note: '', floor: true
+    };
+  }
+  function startFloor(wid, dateKey, opts) {
+    const cur = A();
+    if (cur && cur.logged && cur.logged.length) {
+      return ui.ask({ title: 'Session in progress', text: cur.name + ' already has logged sets. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && openLive());
+    }
+    Store.data.active = newFloorSession(wid, dateKey);
+    Opus.rest && Opus.rest.stop();
+    Store.save(true);
+    ui.toast('Swapped to 20-min floor mode');
+    if (opts && opts.classic) openLogger(); else openLive();
+  }
   /* a custom workout: one he makes up on the spot, outside the plan (its id stays "free", as the guide has it) */
   const isCustom = x => T.isCustom(x);
   const catchUp = s => s.date !== U.key(); // logging a past day: no rest timer
@@ -90,8 +151,9 @@
 
   /* ---------- the logger ---------- */
   function start(wid, dateKey, o) {
-    if (A() && (A().workout !== wid || (dateKey && A().date !== dateKey) || (o && isCustom(A())))) {
-      return ui.ask({ title: 'Session in progress', text: A().name + ' is still open. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && openLogger());
+    const wantLive = !!(o && o.live);
+    if (A() && (A().workout !== wid || (dateKey && A().date !== dateKey) || (o && !wantLive && isCustom(A())))) {
+      return ui.ask({ title: 'Session in progress', text: A().name + ' is still open. Finish or discard it first.', yes: 'Open it', no: 'Cancel' }).then(ok => ok && (wantLive ? openLive() : openLogger()));
     }
     const had = !!A();
     if (!had) {
@@ -107,7 +169,7 @@
       }
       Store.save(true);
     }
-    openLogger();
+    if (wantLive) openLive(); else openLogger();
   }
   let clockIv = null;
   function openLogger() {
@@ -116,9 +178,12 @@
     let apiRef = null;
     const sh = ui.sheet({
       title: s.name, kicker: catchUp(s) ? 'Logging ' + U.DAY_NAMES[U.parseKey(s.date).getDay()] : 'In progress', full: true, foot: true,
+      headExtra: '<button class="btn quiet sm lv-headbtn" type="button" data-live>Live</button>',
       onClose() { clearInterval(clockIv); ui.wake(false); Opus.rest.onTick = null; Opus.rest.setSuppress(false); Opus.refresh(); },
       render(api) { apiRef = api; renderLogger(api); }
     });
+    const lb = sh.el.querySelector('[data-live]');
+    if (lb) lb.onclick = () => { clearInterval(clockIv); Opus.rest.onTick = null; sh.close(true); openLive(); };
     // the logger shows the rest timer in its own header, so the floating dock steps aside
     Opus.rest.setSuppress(true);
     Opus.rest.onTick = st => paintTimer(sh.el, st);
@@ -289,12 +354,7 @@
     bAdd.onclick = () => { s.extra[blk.ex] = (s.extra[blk.ex] || 0) + 1; Store.save(); renderLogger(api); };
     bLess.disabled = plannedSets(s, blk) <= 1;
     bLess.onclick = () => { const k = plannedSets(s, blk) - 1; if (s.logged.some(x => x.ex === blk.ex && x.set === k)) { ui.toast('That set is logged. Undo it first.'); return; } s.extra[blk.ex] = (s.extra[blk.ex] || 0) - 1; Store.save(); renderLogger(api); };
-    bSwap.onclick = () => pickExercise(nx => {
-      if (s.blocks.some(x => x.ex === nx)) { ui.toast('That one is already in this session'); return; }
-      s.logged.forEach(x => { if (x.ex === blk.ex) x.ex = nx; });
-      if (s.extra[blk.ex]) { s.extra[nx] = s.extra[blk.ex]; delete s.extra[blk.ex]; }
-      delete s.draft[blk.ex]; blk.ex = nx; blk.start = null; delete blk.cue; Store.save(); renderLogger(api);
-    }, 'Swap ' + ex.name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex });
+    bSwap.onclick = () => openSwap(s, blk, () => renderLogger(api));
     bDel.onclick = () => {
       const go = () => { s.blocks.splice(bi, 1); s.logged = s.logged.filter(x => x.ex !== blk.ex); delete s.draft[blk.ex]; delete s.extra[blk.ex]; Store.save(); renderLogger(api); };
       if (!done) return go();
@@ -310,34 +370,366 @@
     return out.map(g => (g.w ? g.w + ' × ' : '') + g.r.join(', ')).join('; ');
   }
 
-  function logSet(api, s, blk, i, w, r) {
+  /* Shared single-source set recorder used by both classic logger and Live workout mode.
+     Prevents duplicate entries for the same (ex, set) index. */
+  function recordSet(s, blk, i, w, r) {
+    if (!s || !blk) return { logged: null, duplicate: false, pr: false, nextBlock: null, nextLabel: '' };
+    if (s.logged.some(x => x.ex === blk.ex && x.set === i)) {
+      return { logged: null, duplicate: true, pr: false, nextBlock: currentBlock(s), nextLabel: '' };
+    }
     const ex = Plan.exercise(blk.ex);
     const best = T.best(blk.ex, s.id);
     const thisSession = s.logged.filter(x => x.ex === blk.ex).reduce((m, x) => Math.max(m, U.e1rm(x.weight, x.reps)), 0);
     const e = U.e1rm(w, r);
     const pr = T.hasHistory(blk.ex) && w > 0 && e > best + 0.01 && e > thisSession + 0.01;
     if (pr) s.logged.forEach(x => { if (x.ex === blk.ex) x.pr = false; });
-    s.logged.push({ ex: blk.ex, set: i, weight: w, reps: r, at: new Date().toISOString(), pr });
-    // the sets still to come follow this one, unless you already changed them by hand
+    const entry = { ex: blk.ex, set: i, weight: w, reps: r, at: new Date().toISOString(), pr };
+    s.logged.push(entry);
     for (let j = i + 1; j < plannedSets(s, blk); j++) {
       if (s.logged.some(x => x.ex === blk.ex && x.set === j)) continue;
       const dj = draft(s, blk.ex, j, blk); if (!dj.touched) { dj.w = w; dj.r = r; }
     }
-    Store.save(); ui.buzz(14);
-    // what's next, for the rest timer label
     const nb = currentBlock(s);
-    let nextLbl = '', moveTo = null;
+    let nextLabel = '';
     if (nb) {
       const k = setsFor(s, nb.ex).length; const d = draft(s, nb.ex, k, nb);
-      nextLbl = (nb.ex === blk.ex ? 'Set ' + (k + 1) : Plan.exercise(nb.ex).name) + (d.w != null ? ' · ' + U.wt(d.w) + ' × ' + d.r : '');
-      if (nb.ex !== blk.ex) moveTo = nb.ex;
-      if (!catchUp(s)) Opus.rest.start(Plan.restFor(blk.ex), 'Rest · ' + ex.name, nextLbl);
+      nextLabel = (nb.ex === blk.ex ? 'Set ' + (k + 1) : Plan.exercise(nb.ex).name) + (d.w != null ? ' · ' + U.wt(d.w) + ' × ' + d.r : '');
+    }
+    void ex;
+    return { logged: entry, duplicate: false, pr, nextBlock: nb, nextLabel };
+  }
+
+  function logSet(api, s, blk, i, w, r) {
+    const res = recordSet(s, blk, i, w, r);
+    if (res.duplicate) return;
+    const ex = Plan.exercise(blk.ex);
+    Store.save(); ui.buzz(14);
+    let moveTo = null;
+    if (res.nextBlock) {
+      if (res.nextBlock.ex !== blk.ex) moveTo = res.nextBlock.ex;
+      if (!catchUp(s)) Opus.rest.start(Plan.restFor(blk.ex), 'Rest · ' + ex.name, res.nextLabel);
     } else {
       Opus.rest.stop();
       ui.toast(Plan.workout(s.workout) && Plan.workout(s.workout).conditioning ? 'All sets logged. Conditioning next.' : 'All sets logged. Finish when you’re ready.');
     }
-    if (pr) ui.toast('New best on ' + ex.name);
+    if (res.pr) ui.toast('New best on ' + ex.name);
     Store.save(); renderLogger(api, moveTo);
+  }
+
+  /* Pure snapshot for Live workout mode */
+  function liveState(s, focusIdx) {
+    if (!s) return null;
+    const t = totals(s), blocks = s.blocks || [];
+    if (!blocks.length) return { done: t.done, total: t.all, blockIndex: -1, blockCount: 0, block: null, setIndex: 0, plannedSets: 0, target: '', lastText: '', suggestion: null, draft: { w: null, r: null }, complete: false };
+    let bi = -1;
+    if (focusIdx != null && focusIdx >= 0 && focusIdx < blocks.length) bi = focusIdx;
+    else { const cur = currentBlock(s); bi = cur ? blocks.indexOf(cur) : -1; }
+    const complete = bi < 0;
+    if (complete) return { done: t.done, total: t.all, blockIndex: blocks.length - 1, blockCount: blocks.length, block: null, setIndex: 0, plannedSets: 0, target: '', lastText: '', suggestion: null, draft: { w: null, r: null }, complete: true };
+    const blk = blocks[bi], ex = Plan.exercise(blk.ex), ps = plannedSets(s, blk);
+    let si = 0;
+    while (si < ps && s.logged.some(x => x.ex === blk.ex && x.set === si)) si++;
+    if (si >= ps) si = Math.max(0, ps - 1);
+    const sg = T.suggest(blk), last = T.lastFor(blk.ex), per = blk.perSide || ex.repsNote || '';
+    const own = isCustom(s);
+    const target = own ? ps + (per ? ' ' + per : '') : (sg.weight != null ? U.wt(sg.weight) + ' · ' : '') + ps + '×' + repStr(blk.reps) + (per ? ' ' + per : '');
+    const lastText = last ? U.fmtDateShort(last.date) + ': ' + groupSets(last.sets) : 'Nothing logged yet';
+    const d = draft(s, blk.ex, si, blk);
+    return { done: t.done, total: t.all, blockIndex: bi, blockCount: blocks.length, block: blk, ex, setIndex: si, plannedSets: ps, target, lastText, suggestion: sg, draft: d, complete: false, setDone: setsFor(s, blk.ex).length >= ps };
+  }
+
+  function paintLiveTimer(root, st) {
+    const box = root && root.querySelector('.lv-timer'); if (!box) return;
+    const running = !!(st && st.left > 0), over = !!(st && st.left <= 0);
+    const mode = running ? 'run' : over ? 'over' : 'idle';
+    box.classList.toggle('on', running); box.classList.toggle('over', over);
+    const val = box.querySelector('.lv-tval'), bar = box.querySelector('.bar i'), btns = box.querySelector('.lv-tbtns');
+    val.textContent = running ? U.fmtDuration(Math.ceil(st.left)) : over ? 'Go!' : 'Rest';
+    if (bar) bar.style.width = running && st.r && st.r.total ? (100 * U.clamp(1 - st.left / st.r.total, 0, 1)).toFixed(1) + '%' : over ? '100%' : '0%';
+    if (box.dataset.mode !== mode) {
+      box.dataset.mode = mode; btns.innerHTML = '';
+      if (mode === 'idle') {
+        const tr = (Plan.p.training || {}).rest || {}, o = Store.data.settings.rest || {};
+        ['isolation', 'accessory', 'compound'].forEach(k => {
+          const sec = Number(o[k] || tr[k] || { compound: 180, accessory: 120, isolation: 75 }[k]);
+          const b = h('<button type="button">' + U.fmtDuration(sec) + '</button>');
+          b.onclick = () => Opus.rest.start(sec, 'Rest', '');
+          btns.appendChild(b);
+        });
+      } else {
+        [['−15', () => Opus.rest.adjust(-15)], ['+15', () => Opus.rest.adjust(15)], ['Skip', () => Opus.rest.stop()]].forEach(([l, fn]) => {
+          const b = h('<button type="button">' + l + '</button>'); b.onclick = fn; btns.appendChild(b);
+        });
+      }
+    }
+  }
+
+  /* Parse up to 2 pre-mapped alternatives from a cue line (e.g. "Swap: A / B", "Swap 1: A; Swap 2: B", "Alt: A or B"). */
+  function parseSwapCue(cue) {
+    if (typeof cue !== 'string' || !cue.trim()) return [];
+    const s = cue.replace(/\s+/g, ' ').trim();
+    const numbered = [];
+    const reN = /\bswap\s*[12]\s*:\s*([^;|.]+)/gi;
+    let m;
+    while ((m = reN.exec(s)) !== null) {
+      const part = m[1].trim();
+      if (part) numbered.push(part);
+    }
+    if (numbered.length) return numbered.slice(0, 2);
+    const hit = s.match(/\b(?:swaps?|alts?|alternatives?|backups?)\s*:\s*([^.]+)/i);
+    if (!hit) return [];
+    const body = hit[1].replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+    let parts = body.split(/\s*(?:\/|\||;)\s*/).map(x => x.trim()).filter(Boolean);
+    if (parts.length < 2) parts = body.split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
+    if (parts.length < 2) parts = body.split(/\s+or\s+/i).map(x => x.trim()).filter(Boolean);
+    return parts.slice(0, 2);
+  }
+
+  function resolveSwapRef(raw, L, tEx) {
+    if (!raw) return null;
+    const isObjRef = raw && typeof raw === 'object';
+    const refId = isObjRef ? (raw.ex || raw.id || '') : (typeof raw === 'string' ? raw.trim() : '');
+    const refName = isObjRef ? (raw.name || '') : refId;
+    if (!refId && !refName) return null;
+    // Match plan exercises by id first, then case-insensitive name
+    if (refId && tEx[refId]) {
+      const e = Plan.exercise(refId), lx = L ? L.of(refId, e) : null;
+      return { id: refId, name: e.name, inPlan: true, lib: lx || null, sub: exLine(e, lx) };
+    }
+    const lower = (refName || refId).toLowerCase();
+    for (const [id, e] of Object.entries(tEx)) {
+      if (e && String(e.name || '').toLowerCase() === lower) {
+        const lx = L ? L.of(id, e) : null;
+        return { id, name: e.name, inPlan: true, lib: lx || null, sub: exLine(e, lx) };
+      }
+    }
+    // Match built-in library by id or exact name
+    if (L) {
+      const byId = refId ? L.get(refId) : null;
+      const byName = byId || L.list.find(x => x.name.toLowerCase() === lower) || L.search(refName || refId).find(x => x.name.toLowerCase() === lower || (x.aka || []).some(a => a.toLowerCase() === lower));
+      if (byName) return { id: byName.id, name: byName.name, inPlan: false, lib: byName, sub: exLine(byName, byName) };
+    }
+    // Fallback custom alternative from cue text (materialized cleanly only if chosen)
+    const slug = (refName || refId).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'swap';
+    return { id: slug, name: refName || refId, inPlan: false, lib: null, custom: true, sub: 'Alternative from plan cue' };
+  }
+
+  function swapOptions(blk) {
+    const L = Lib(), tEx = (Plan.p.training || {}).exercises || {};
+    const ex = Plan.exercise(blk.ex);
+    const lx = L ? L.of(blk.ex, ex) : null;
+    const muscle = (lx && lx.muscle) || ex.muscle || null;
+    const rawList = Array.isArray(blk.swaps) && blk.swaps.length ? blk.swaps : Array.isArray(ex.swaps) && ex.swaps.length ? ex.swaps : null;
+    let source = 'none', raw = [];
+    if (rawList) { source = 'field'; raw = rawList.slice(0, 2); }
+    else {
+      const parsed = parseSwapCue(blk.cue || ex.cue);
+      if (parsed.length) { source = 'cue'; raw = parsed.slice(0, 2); }
+    }
+    const seen = new Set([blk.ex]);
+    const swaps = [];
+    for (const r of raw) {
+      const o = resolveSwapRef(r, L, tEx);
+      if (!o || seen.has(o.id)) continue;
+      seen.add(o.id);
+      swaps.push(o);
+      if (swaps.length >= 2) break;
+    }
+    return { swaps, muscle, source: swaps.length ? source : 'none' };
+  }
+
+  function ensureSwapExercise(opt) {
+    const t = Plan.p.training = Plan.p.training || {};
+    t.exercises = t.exercises || {};
+    if (opt.inPlan && t.exercises[opt.id]) return opt.id;
+    let id = opt.id;
+    if (opt.lib) {
+      if (!t.exercises[id]) { t.exercises[id] = Lib().planEntry(opt.lib); Plan.p.updated = U.key(); }
+      return id;
+    }
+    if (!t.exercises[id]) {
+      const g = guess(opt.name);
+      t.exercises[id] = { name: opt.name, type: g.type, load: g.load };
+      Plan.p.updated = U.key();
+    }
+    return id;
+  }
+
+  function applySwap(s, blk, nx) {
+    if (!s || !blk || !nx) return { ok: false, reason: 'missing' };
+    if (s.blocks.some(x => x !== blk && x.ex === nx)) return { ok: false, reason: 'duplicate' };
+    const prev = blk.ex;
+    s.logged.forEach(x => { if (x.ex === prev) x.ex = nx; });
+    if (s.extra[prev]) { s.extra[nx] = s.extra[prev]; delete s.extra[prev]; }
+    delete s.draft[prev];
+    blk.ex = nx;
+    blk.start = null;
+    delete blk.cue;
+    delete blk.swaps;
+    return { ok: true, prev, next: nx };
+  }
+
+  function openSwap(s, blk, redraw) {
+    const ex = Plan.exercise(blk.ex);
+    const info = swapOptions(blk);
+    const doPick = id => {
+      const res = applySwap(s, blk, id);
+      if (!res.ok) { ui.toast('That one is already in this session'); return; }
+      Store.save();
+      redraw();
+    };
+    // The full picker, unfiltered: every lift in the library stays reachable (search and muscle chips included), for going off-plan
+    const openPicker = () => pickExercise(doPick, 'Swap ' + ex.name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex });
+    if (!info.swaps.length) { openPicker(); return; }
+    ui.sheet({
+      title: 'Swap ' + ex.name, kicker: info.swaps.length + ' quick alternative' + (info.swaps.length === 1 ? '' : 's'),
+      render(api) {
+        const b = api.body;
+        const box = h('<div class="sw-opts"></div>');
+        info.swaps.forEach(opt => {
+          const last = opt.inPlan ? T.lastFor(opt.id) : null;
+          const lastTxt = last ? ' · Last: ' + groupSets(last.sets) : '';
+          const btn = h('<button class="sw-opt" type="button"><span class="tx"><b>' + U.esc(opt.name) + '</b><small>' + U.esc((opt.sub || '') + lastTxt) + '</small></span>' + ui.icon('chev', 'chev ico') + '</button>');
+          btn.onclick = () => {
+            const id = ensureSwapExercise(opt);
+            api.close(true);
+            doPick(id);
+            ui.toast('Swapped to ' + opt.name);
+          };
+          box.appendChild(btn);
+        });
+        b.appendChild(box);
+        const more = h('<button class="link sw-more" type="button">Browse all exercises</button>');
+        more.onclick = () => { api.close(true); setTimeout(openPicker, 120); };
+        b.appendChild(more);
+      }
+    });
+  }
+
+  /* Full-screen one-hand gym view: reuses Store.data.active, recordSet, Opus.rest, ui.wake, finish */
+  function openLive() {
+    const s = A(); if (!s) return;
+    ui.wake(true);
+    let focusIdx = null, liveIv = null;
+    const sh = ui.sheet({
+      title: s.name, kicker: catchUp(s) ? 'Live · ' + U.fmtDateShort(s.date) : 'Live workout', full: true, foot: true,
+      headExtra: '<button class="btn quiet sm lv-headbtn" type="button" data-all>All sets</button>',
+      onClose() { clearInterval(liveIv); ui.wake(false); Opus.rest.onTick = null; Opus.rest.setSuppress(false); Opus.refresh(); },
+      render(api) { drawLive(api); }
+    });
+    const ab = sh.el.querySelector('[data-all]');
+    if (ab) ab.onclick = () => { clearInterval(liveIv); Opus.rest.onTick = null; sh.close(true); openLogger(); };
+    Opus.rest.setSuppress(true);
+    Opus.rest.onTick = st => paintLiveTimer(sh.el, st);
+    if (Store.data.rest) Opus.rest.resume();
+
+    const tick = () => {
+      const k = sh.el.querySelector('.head .eyebrow');
+      if (k && A() && !catchUp(A())) k.textContent = 'Live · ' + U.fmtDuration((Date.now() - new Date(A().started)) / 1000);
+      if (!Store.data.rest) paintLiveTimer(sh.el, null);
+    };
+    tick(); liveIv = setInterval(tick, 1000);
+
+    function drawLive(api) {
+      const curS = A(); if (!curS) return;
+      const st = liveState(curS, focusIdx);
+      const b = api.body, ft = api.foot;
+      b.innerHTML = ''; ft.innerHTML = '';
+      const pct = st.total ? st.done / st.total * 100 : 0;
+      const wrap = h('<div class="lv-wrap"></div>');
+      const prog = h('<div class="lv-prog"><div class="lv-ptop"><span class="tag">' + st.done + ' / ' + st.total + ' sets</span>' +
+        (st.blockCount > 1 ? '<span class="lv-nav"><button type="button" data-mv="-1" aria-label="Previous exercise">‹</button><span class="small num">' + (st.blockIndex + 1) + ' / ' + st.blockCount + '</span><button type="button" data-mv="1" aria-label="Next exercise">›</button></span>' : '') +
+        '</div><div class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>');
+      if (st.blockCount > 1) {
+        const [pv, nx] = prog.querySelectorAll('[data-mv]');
+        pv.disabled = st.blockIndex <= 0;
+        nx.disabled = !st.complete && st.blockIndex >= st.blockCount - 1;
+        pv.onclick = () => { focusIdx = Math.max(0, st.blockIndex - 1); drawLive(api); };
+        nx.onclick = () => { focusIdx = Math.min(st.blockCount - 1, st.blockIndex + 1); drawLive(api); };
+      }
+      wrap.appendChild(prog);
+
+      if (!st.blockCount) {
+        wrap.appendChild(h('<div class="card lv-done-card"><div class="serif-h">No exercises yet</div><p class="small">Add one to start logging.</p></div>'));
+        const add = h('<button class="btn block" type="button">+ Add an exercise</button>');
+        add.onclick = () => pickExercise(ex => { curS.blocks.push(startBlock(ex)); Store.save(true); focusIdx = 0; drawLive(api); }, null, { have: [] });
+        ft.appendChild(add);
+        b.appendChild(wrap);
+        return;
+      }
+
+      if (st.complete) {
+        const wo = Plan.workout(curS.workout) || {};
+        wrap.appendChild(h('<div class="card lv-done-card"><span class="tag">Complete</span><div class="serif-h">All sets logged</div><p class="small">' + st.done + ' sets done' + (wo.conditioning ? '. Conditioning below if you want it.' : '. Finish to save your session.') + '</p></div>'));
+        if (wo.conditioning) wrap.appendChild(condCard({ body: b, el: api.el, foot: ft, close: api.close }, curS, wo.conditioning));
+        b.appendChild(wrap);
+        const fbtn = h('<button class="btn block lv-go" type="button">Finish workout</button>');
+        fbtn.onclick = () => finish(api);
+        ft.appendChild(fbtn);
+        return;
+      }
+
+      const blk = st.block, ex = st.ex, sg = st.suggestion;
+      const dots = Array.from({ length: st.plannedSets }, (_, i) => {
+        const isDone = curS.logged.some(x => x.ex === blk.ex && x.set === i);
+        return '<span class="lv-dot' + (isDone ? ' done' : i === st.setIndex ? ' now' : '') + '"></span>';
+      }).join('');
+      const card = h('<div class="lv-card"><div class="lv-toprow"><span class="tag">' + (blk.optional ? 'Optional · ' : '') + 'Set ' + (st.setIndex + 1) + ' of ' + st.plannedSets + '</span>' +
+        '<button class="btn quiet sm" type="button" data-swap>Swap</button></div>' +
+        '<div class="lv-exname">' + U.esc(ex.name) + '</div>' +
+        (blk.cue || ex.cue ? '<p class="lv-cue">' + U.esc(blk.cue || ex.cue) + '</p>' : '') +
+        '<div class="lv-setdots" aria-hidden="true">' + dots + '</div>' +
+        '<div class="lv-meta"><div class="lv-m"><span>Target</span><b class="num">' + U.esc(st.target) + '</b></div>' +
+        '<div class="lv-m last"><span>Last time</span><b class="num">' + U.esc(st.lastText) + '</b></div></div>' +
+        '<div class="lv-plate"></div></div>');
+      card.querySelector('[data-swap]').onclick = () => openSwap(curS, blk, () => drawLive(api));
+      wrap.appendChild(card);
+
+      if (!catchUp(curS)) {
+        const tm = h('<div class="lv-timer" data-mode=""><div class="lv-trow"><span class="lv-tval num">Rest</span><span class="lv-tbtns"></span></div><div class="bar"><i style="width:0%"></i></div></div>');
+        wrap.appendChild(tm);
+      }
+      if (sg && sg.reason && !isCustom(curS)) wrap.appendChild(h('<p class="small" style="padding:0 4px">' + U.esc(sg.reason) + '</p>'));
+      b.appendChild(wrap);
+
+      const d = st.draft, pBase = T.plateBase(blk.ex), pWhat = T.isBarbell(blk.ex) && ex.base == null ? 'bar' : 'machine';
+      const pBox = card.querySelector('.lv-plate');
+      const paintPlates = () => { pBox.innerHTML = pBase != null ? plateView(d.w, pBase, pWhat) : ''; };
+      paintPlates();
+
+      const footBox = h('<div class="lv-foot"><div class="lv-inputs">' +
+        '<div class="lv-ctrl"><label for="lv-w">lb</label><div class="lv-step"><button type="button" data-wm aria-label="Less weight">−</button><input id="lv-w" class="num" inputmode="decimal" placeholder="lb"><button type="button" data-wp aria-label="More weight">+</button></div></div>' +
+        '<div class="lv-ctrl"><label for="lv-r">Reps</label><div class="lv-step"><button type="button" data-rm aria-label="One less rep">−</button><input id="lv-r" class="num" inputmode="numeric" placeholder="reps"><button type="button" data-rp aria-label="One more rep">+</button></div></div>' +
+        '</div><button class="btn block lv-go" type="button">' + (st.setDone ? 'Next exercise' : (st.done + 1 >= st.total ? 'Done · Finish' : 'Done · Next')) + '</button></div>');
+      const wI = footBox.querySelector('#lv-w'), rI = footBox.querySelector('#lv-r'), go = footBox.querySelector('.lv-go');
+      wI.value = d.w == null ? '' : U.wt(d.w);
+      rI.value = d.r == null ? '' : d.r;
+      const numVal = el => { const v = parseFloat(String(el.value).replace(',', '.')); return isNaN(v) ? null : v; };
+      wI.oninput = () => { d.w = numVal(wI); d.touched = true; Store.save(); paintPlates(); };
+      rI.oninput = () => { rI.value = rI.value.replace(/[^0-9]/g, ''); d.r = numVal(rI); d.touched = true; Store.save(); };
+      footBox.querySelector('[data-wm]').onclick = () => { d.w = T.step(blk.ex, numVal(wI), -1); d.touched = true; wI.value = U.wt(d.w); Store.save(); ui.buzz(6); paintPlates(); };
+      footBox.querySelector('[data-wp]').onclick = () => { d.w = T.step(blk.ex, numVal(wI), 1); d.touched = true; wI.value = U.wt(d.w); Store.save(); ui.buzz(6); paintPlates(); };
+      footBox.querySelector('[data-rm]').onclick = () => { d.r = Math.max(0, (numVal(rI) || 0) - 1); d.touched = true; rI.value = d.r; Store.save(); ui.buzz(6); };
+      footBox.querySelector('[data-rp]').onclick = () => { d.r = Math.max(0, (numVal(rI) || 0) + 1); d.touched = true; rI.value = d.r; Store.save(); ui.buzz(6); };
+      go.onclick = () => {
+        if (st.setDone) { focusIdx = null; drawLive(api); return; }
+        const rv = numVal(rI);
+        if (!rv) { ui.toast('Enter reps first'); rI.focus(); return; }
+        const res = recordSet(curS, blk, st.setIndex, numVal(wI), rv);
+        if (res.duplicate) { focusIdx = null; drawLive(api); return; }
+        Store.save(); ui.buzz(14);
+        if (res.nextBlock) {
+          if (!catchUp(curS)) Opus.rest.start(Plan.restFor(blk.ex), 'Rest · ' + ex.name, res.nextLabel);
+          focusIdx = null;
+        } else {
+          Opus.rest.stop();
+        }
+        if (res.pr) ui.toast('New best on ' + ex.name);
+        drawLive(api);
+      };
+      ft.appendChild(footBox);
+      paintLiveTimer(api.el, Store.data.rest ? { left: (Store.data.rest.endAt - Date.now()) / 1000, r: Store.data.rest } : null);
+    }
   }
 
   function condCard(api, s, c) {
@@ -431,7 +823,7 @@
       const mus = h('<div class="chips lib-mus" role="group" aria-label="Muscle"></div>');
       const list = h('<div class="lib-list"></div>');
       api.body.appendChild(q); if (L) api.body.appendChild(mus); api.body.appendChild(list);
-      let shown = [], picked = false, muscle = null;
+      let shown = [], picked = false, muscle = opts.muscle || null;
       const pick = id => { if (picked) return; picked = true; try { q.blur(); } catch (e) {} api.close(); cb(id); };
       const mineOf = {}; // library id -> his exercise id
       const mine = () => Object.keys(t.exercises).map(id => Plan.exercise(id)).filter(e => e && e.name).map(e => {
@@ -527,7 +919,7 @@
         const exact = shown.find(e => e.name.toLowerCase() === term.toLowerCase());
         if (exact) take(exact); else if (shown.length === 1) take(shown[0]); else if (!shown.length) newExercise(term); else { try { q.blur(); } catch (e) {} }
       };
-      setTimeout(() => { try { q.focus(); } catch (e) {} }, 350);
+      if (!opts.muscle) setTimeout(() => { try { q.focus(); } catch (e) {} }, 350);
     } });
   }
 
@@ -536,6 +928,7 @@
     if (!s.logged.length) return ui.ask({ title: 'No sets logged', text: 'Close this session without saving it?', yes: 'Close it' }).then(ok => { if (ok) { Store.data.active = null; Store.save(); Opus.rest.stop(); api.close(); } });
     const rec = { id: s.id, workout: s.workout, name: (s.name || '').trim() || 'Custom workout', date: s.date, started: s.started, finished: new Date().toISOString(),
       sets: s.logged.map(x => ({ ex: x.ex, weight: x.weight, reps: x.reps, at: x.at, pr: !!x.pr })), conditioning: !!s.cond };
+    if (s.floor) rec.floor = true;
     if ((s.note || '').trim()) rec.note = s.note.trim();
     const wo = Plan.workout(s.workout) || {};
     if ((wo.warmup || []).length) rec.warmup = s.warm.slice().sort((a, b) => a - b).map(i => wo.warmup[i]).filter(Boolean);
@@ -605,18 +998,23 @@
 
     if (A()) {
       const s = A();
-      const c = h('<div class="next"><div class="body"><div class="k">In progress</div><div class="h">' + U.esc(s.name) + '</div><div class="s">' + s.logged.length + ' sets logged · started ' + new Date(s.started).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div></div><button class="btn" type="button">Resume</button></div>');
-      c.querySelector('.btn').onclick = () => openLogger();
+      const canFloor = !s.logged.length && !s.floor && !isCustom(s);
+      const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">' + (s.floor ? 'Floor mode · in progress' : 'In progress') + '</div><div class="h">' + U.esc(s.name) + '</div><div class="s">' + s.logged.length + ' sets logged · started ' + new Date(s.started).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div></div><div class="btns"><button class="btn" type="button" data-live>Live view</button><button class="btn quiet" type="button" data-all>All sets</button></div>' + (canFloor ? '<div class="cw-links"><button class="link" type="button" data-floor>Swap to 20-min floor mode</button></div>' : '') + '</div>');
+      c.querySelector('[data-live]').onclick = () => openLive();
+      c.querySelector('[data-all]').onclick = () => openLogger();
+      if (canFloor) c.querySelector('[data-floor]').onclick = () => startFloor(s.workout, s.date);
       v.appendChild(c);
     } else {
       const w = Plan.workoutFor(d), doneToday = Store.data.workouts.some(x => x.date === U.key(d) && !(w && isCustom(x)));
       const ownToday = Store.data.workouts.filter(x => x.date === U.key(d) && isCustom(x));
       if (w && !doneToday) {
         const est = (w.blocks || []).reduce((m, b) => m + b.sets * (Plan.restFor(b.ex) + 45), 0) / 60 + ((w.conditioning || {}).minutes || 0) + 8;
-        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><div class="cw-links"><button class="link" type="button">Custom workout</button><span aria-hidden="true">·</span><button class="link" type="button">A different session</button></div></div>');
+        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><div class="cw-links"><button class="link" type="button">Live view</button><span aria-hidden="true">·</span><button class="link" type="button">Bad day · 20 min</button><span aria-hidden="true">·</span><button class="link" type="button">More</button></div></div>');
         c.querySelector('.btn').onclick = () => start(w.id);
         const lk = c.querySelectorAll('.cw-links .link');
-        lk[0].onclick = () => customSheet(); lk[1].onclick = () => chooseWorkout();
+        lk[0].onclick = () => { start(w.id, undefined, { live: true }); };
+        lk[1].onclick = () => startFloor(w.id);
+        lk[2].onclick = () => chooseWorkout();
         if (ownToday.length) c.querySelector('.body').appendChild(h('<div class="s cw-done">' + ui.icon('check', 'ico') + ' ' + U.esc(ownToday.map(x => x.name).join(', ')) + ' logged today, kept apart from the plan</div>'));
         v.appendChild(c);
       } else {
@@ -699,7 +1097,7 @@
     if (!hist.length) hs.querySelector('.card').appendChild(h('<p class="empty">Your sessions show up here once you finish one.</p>'));
     hist.forEach(w => {
       const mins = Math.round((new Date(w.finished) - new Date(w.started)) / 60000), prs = w.sets.filter(x => x.pr).length;
-      const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(w.name) + (isCustom(w) ? ' <span class="tag cw-tag">Custom</span>' : '') + '</b><small class="num">' + U.DAY_NAMES[U.parseKey(w.date).getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.date) + ' · ' + (mins ? mins + ' min · ' : '') + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') + '</small></span>' + (prs ? '<span class="best">' + ui.icon('laurel', '') + prs + '</span>' : '') + ui.icon('chev', 'chev ico') + '</div>');
+      const r = h('<div class="row tap"><span class="tx"><b>' + U.esc(w.name) + (isCustom(w) ? ' <span class="tag cw-tag">Custom</span>' : w.floor ? ' <span class="tag cw-tag">Floor</span>' : '') + '</b><small class="num">' + U.DAY_NAMES[U.parseKey(w.date).getDay()].slice(0, 3) + ' ' + U.fmtDateShort(w.date) + ' · ' + (mins ? mins + ' min · ' : '') + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') + '</small></span>' + (prs ? '<span class="best">' + ui.icon('laurel', '') + prs + '</span>' : '') + ui.icon('chev', 'chev ico') + '</div>');
       r.onclick = () => historySheet(w);
       hs.querySelector('.card').appendChild(r);
     });
@@ -779,7 +1177,11 @@
     } });
   }
 
-  Opus.train = { start, openLogger, plateView, logText, savedLine, custom: customSheet, chooseWorkout, adjustFor, adjustLine };
+  Opus.train = {
+    start, startFloor, floorMeta, openLogger, openLive, plateView, logText, savedLine, custom: customSheet, chooseWorkout, adjustFor, adjustLine,
+    // exposed for tests
+    _: { newSession, newFloorSession, floorFor, liveState, recordSet, parseSwapCue, swapOptions, applySwap }
+  };
   Opus.onBoot(() => { if (A()) ui.toast(A().name + ' is still open', { label: 'Resume', run: () => openLogger() }); });
   Opus.tab({ id: 'train', title: 'Body', icon: 'train', render });
 })();

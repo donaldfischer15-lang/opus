@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const Opus = (window.Opus = window.Opus || {});
-  Opus.VERSION = '1.53.0';
+  Opus.VERSION = '1.54.0';
 
   /* ---------- utilities ---------- */
   const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -92,6 +92,7 @@
       supps: [],           // supplements taken: [{ id: 'date:supp', date, supp, at }]
       hair: { effects: [], photos: [], compares: [] }, // hair: side effects noted, monthly photo sets (files in the data repo's hair/), blind comparisons (see js/hair.js)
       strips: [],          // nose strips, one a night, filed under the morning you woke: [{ date, on, at }] (see js/breath.js)
+      resets: [],          // private timed pauses, timestamp only: [{ at }] (see js/reset.js)
       changes: [],         // what Grok, Cassius or an update changed, per tab (this phone only, never synced)
       ledger: [],          // the Growth ledger, one mark a day: [{ week, virtue, date, mark: 'clean' | 'dot', at }]
       glimpses: [],        // Growth's night sky, one line when a moment comes together: [{ id, date, line, who: [names], at }]
@@ -334,6 +335,7 @@
     workout(id) { const w = ((this.p.training || {}).workouts || {})[id]; return w ? Object.assign({ id }, w) : null; },
     exercise(id) {
       const e = ((this.p.training || {}).exercises || {})[id]; if (e) return Object.assign({ id }, e);
+      const f = Opus.train && Opus.train.floorMeta && Opus.train.floorMeta(id); if (f) return Object.assign({ id }, f);
       const x = Opus.lib && Opus.lib.get(id); // a library lift a bot dropped from the plan still has its name and setup
       return x ? Object.assign({ id }, Opus.lib.planEntry(x)) : { id, name: id, type: 'accessory', load: 'machine' };
     },
@@ -452,6 +454,14 @@
       const i = a.indexOf(id);
       if (on && i < 0) a.push(id);
       if (!on && i >= 0) a.splice(i, 1);
+      // Track phone ownership so chat check-off sync never overwrites an app check or uncheck
+      const gk = Store.data.grokChecks && Store.data.grokChecks[k];
+      if (Array.isArray(gk)) { const gi = gk.indexOf(id); if (gi >= 0) { gk.splice(gi, 1); if (!gk.length) delete Store.data.grokChecks[k]; } }
+      const del = Store.data.deleted = Store.data.deleted || {};
+      const ct = del.checks = del.checks || {};
+      const tk = k + ':' + id;
+      if (on) delete ct[tk];
+      else ct[tk] = new Date().toISOString();
       Store.save();
     },
     effTime(it, d) {
