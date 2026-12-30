@@ -116,9 +116,12 @@
     let apiRef = null;
     const sh = ui.sheet({
       title: s.name, kicker: catchUp(s) ? 'Logging ' + U.DAY_NAMES[U.parseKey(s.date).getDay()] : 'In progress', full: true, foot: true,
+      headExtra: '<button class="btn quiet sm lv-headbtn" type="button" data-live>Live</button>',
       onClose() { clearInterval(clockIv); ui.wake(false); Opus.rest.onTick = null; Opus.rest.setSuppress(false); Opus.refresh(); },
       render(api) { apiRef = api; renderLogger(api); }
     });
+    const lb = sh.el.querySelector('[data-live]');
+    if (lb) lb.onclick = () => { clearInterval(clockIv); Opus.rest.onTick = null; sh.close(true); openLive(); };
     // the logger shows the rest timer in its own header, so the floating dock steps aside
     Opus.rest.setSuppress(true);
     Opus.rest.onTick = st => paintTimer(sh.el, st);
@@ -310,34 +313,233 @@
     return out.map(g => (g.w ? g.w + ' × ' : '') + g.r.join(', ')).join('; ');
   }
 
-  function logSet(api, s, blk, i, w, r) {
+  /* Shared single-source set recorder used by both classic logger and Live workout mode.
+     Prevents duplicate entries for the same (ex, set) index. */
+  function recordSet(s, blk, i, w, r) {
+    if (!s || !blk) return { logged: null, duplicate: false, pr: false, nextBlock: null, nextLabel: '' };
+    if (s.logged.some(x => x.ex === blk.ex && x.set === i)) {
+      return { logged: null, duplicate: true, pr: false, nextBlock: currentBlock(s), nextLabel: '' };
+    }
     const ex = Plan.exercise(blk.ex);
     const best = T.best(blk.ex, s.id);
     const thisSession = s.logged.filter(x => x.ex === blk.ex).reduce((m, x) => Math.max(m, U.e1rm(x.weight, x.reps)), 0);
     const e = U.e1rm(w, r);
     const pr = T.hasHistory(blk.ex) && w > 0 && e > best + 0.01 && e > thisSession + 0.01;
     if (pr) s.logged.forEach(x => { if (x.ex === blk.ex) x.pr = false; });
-    s.logged.push({ ex: blk.ex, set: i, weight: w, reps: r, at: new Date().toISOString(), pr });
-    // the sets still to come follow this one, unless you already changed them by hand
+    const entry = { ex: blk.ex, set: i, weight: w, reps: r, at: new Date().toISOString(), pr };
+    s.logged.push(entry);
     for (let j = i + 1; j < plannedSets(s, blk); j++) {
       if (s.logged.some(x => x.ex === blk.ex && x.set === j)) continue;
       const dj = draft(s, blk.ex, j, blk); if (!dj.touched) { dj.w = w; dj.r = r; }
     }
-    Store.save(); ui.buzz(14);
-    // what's next, for the rest timer label
     const nb = currentBlock(s);
-    let nextLbl = '', moveTo = null;
+    let nextLabel = '';
     if (nb) {
       const k = setsFor(s, nb.ex).length; const d = draft(s, nb.ex, k, nb);
-      nextLbl = (nb.ex === blk.ex ? 'Set ' + (k + 1) : Plan.exercise(nb.ex).name) + (d.w != null ? ' · ' + U.wt(d.w) + ' × ' + d.r : '');
-      if (nb.ex !== blk.ex) moveTo = nb.ex;
-      if (!catchUp(s)) Opus.rest.start(Plan.restFor(blk.ex), 'Rest · ' + ex.name, nextLbl);
+      nextLabel = (nb.ex === blk.ex ? 'Set ' + (k + 1) : Plan.exercise(nb.ex).name) + (d.w != null ? ' · ' + U.wt(d.w) + ' × ' + d.r : '');
+    }
+    void ex;
+    return { logged: entry, duplicate: false, pr, nextBlock: nb, nextLabel };
+  }
+
+  function logSet(api, s, blk, i, w, r) {
+    const res = recordSet(s, blk, i, w, r);
+    if (res.duplicate) return;
+    const ex = Plan.exercise(blk.ex);
+    Store.save(); ui.buzz(14);
+    let moveTo = null;
+    if (res.nextBlock) {
+      if (res.nextBlock.ex !== blk.ex) moveTo = res.nextBlock.ex;
+      if (!catchUp(s)) Opus.rest.start(Plan.restFor(blk.ex), 'Rest · ' + ex.name, res.nextLabel);
     } else {
       Opus.rest.stop();
       ui.toast(Plan.workout(s.workout) && Plan.workout(s.workout).conditioning ? 'All sets logged. Conditioning next.' : 'All sets logged. Finish when you’re ready.');
     }
-    if (pr) ui.toast('New best on ' + ex.name);
+    if (res.pr) ui.toast('New best on ' + ex.name);
     Store.save(); renderLogger(api, moveTo);
+  }
+
+  /* Pure snapshot for Live workout mode */
+  function liveState(s, focusIdx) {
+    if (!s) return null;
+    const t = totals(s), blocks = s.blocks || [];
+    if (!blocks.length) return { done: t.done, total: t.all, blockIndex: -1, blockCount: 0, block: null, setIndex: 0, plannedSets: 0, target: '', lastText: '', suggestion: null, draft: { w: null, r: null }, complete: false };
+    let bi = -1;
+    if (focusIdx != null && focusIdx >= 0 && focusIdx < blocks.length) bi = focusIdx;
+    else { const cur = currentBlock(s); bi = cur ? blocks.indexOf(cur) : -1; }
+    const complete = bi < 0;
+    if (complete) return { done: t.done, total: t.all, blockIndex: blocks.length - 1, blockCount: blocks.length, block: null, setIndex: 0, plannedSets: 0, target: '', lastText: '', suggestion: null, draft: { w: null, r: null }, complete: true };
+    const blk = blocks[bi], ex = Plan.exercise(blk.ex), ps = plannedSets(s, blk);
+    let si = 0;
+    while (si < ps && s.logged.some(x => x.ex === blk.ex && x.set === si)) si++;
+    if (si >= ps) si = Math.max(0, ps - 1);
+    const sg = T.suggest(blk), last = T.lastFor(blk.ex), per = blk.perSide || ex.repsNote || '';
+    const own = isCustom(s);
+    const target = own ? ps + (per ? ' ' + per : '') : (sg.weight != null ? U.wt(sg.weight) + ' · ' : '') + ps + '×' + repStr(blk.reps) + (per ? ' ' + per : '');
+    const lastText = last ? U.fmtDateShort(last.date) + ': ' + groupSets(last.sets) : 'Nothing logged yet';
+    const d = draft(s, blk.ex, si, blk);
+    return { done: t.done, total: t.all, blockIndex: bi, blockCount: blocks.length, block: blk, ex, setIndex: si, plannedSets: ps, target, lastText, suggestion: sg, draft: d, complete: false, setDone: setsFor(s, blk.ex).length >= ps };
+  }
+
+  function paintLiveTimer(root, st) {
+    const box = root && root.querySelector('.lv-timer'); if (!box) return;
+    const running = !!(st && st.left > 0), over = !!(st && st.left <= 0);
+    const mode = running ? 'run' : over ? 'over' : 'idle';
+    box.classList.toggle('on', running); box.classList.toggle('over', over);
+    const val = box.querySelector('.lv-tval'), bar = box.querySelector('.bar i'), btns = box.querySelector('.lv-tbtns');
+    val.textContent = running ? U.fmtDuration(Math.ceil(st.left)) : over ? 'Go!' : 'Rest';
+    if (bar) bar.style.width = running && st.r && st.r.total ? (100 * U.clamp(1 - st.left / st.r.total, 0, 1)).toFixed(1) + '%' : over ? '100%' : '0%';
+    if (box.dataset.mode !== mode) {
+      box.dataset.mode = mode; btns.innerHTML = '';
+      if (mode === 'idle') {
+        const tr = (Plan.p.training || {}).rest || {}, o = Store.data.settings.rest || {};
+        ['isolation', 'accessory', 'compound'].forEach(k => {
+          const sec = Number(o[k] || tr[k] || { compound: 180, accessory: 120, isolation: 75 }[k]);
+          const b = h('<button type="button">' + U.fmtDuration(sec) + '</button>');
+          b.onclick = () => Opus.rest.start(sec, 'Rest', '');
+          btns.appendChild(b);
+        });
+      } else {
+        [['−15', () => Opus.rest.adjust(-15)], ['+15', () => Opus.rest.adjust(15)], ['Skip', () => Opus.rest.stop()]].forEach(([l, fn]) => {
+          const b = h('<button type="button">' + l + '</button>'); b.onclick = fn; btns.appendChild(b);
+        });
+      }
+    }
+  }
+
+  function swapForLive(s, blk, redraw) {
+    pickExercise(nx => {
+      if (s.blocks.some(x => x.ex === nx)) { ui.toast('That one is already in this session'); return; }
+      s.logged.forEach(x => { if (x.ex === blk.ex) x.ex = nx; });
+      if (s.extra[blk.ex]) { s.extra[nx] = s.extra[blk.ex]; delete s.extra[blk.ex]; }
+      delete s.draft[blk.ex]; blk.ex = nx; blk.start = null; delete blk.cue; delete blk.swaps; Store.save(); redraw();
+    }, 'Swap ' + Plan.exercise(blk.ex).name + ' for', { have: s.blocks.map(x => x.ex), near: blk.ex });
+  }
+
+  /* Full-screen one-hand gym view: reuses Store.data.active, recordSet, Opus.rest, ui.wake, finish */
+  function openLive() {
+    const s = A(); if (!s) return;
+    ui.wake(true);
+    let focusIdx = null, liveIv = null;
+    const sh = ui.sheet({
+      title: s.name, kicker: catchUp(s) ? 'Live · ' + U.fmtDateShort(s.date) : 'Live workout', full: true, foot: true,
+      headExtra: '<button class="btn quiet sm lv-headbtn" type="button" data-all>All sets</button>',
+      onClose() { clearInterval(liveIv); ui.wake(false); Opus.rest.onTick = null; Opus.rest.setSuppress(false); Opus.refresh(); },
+      render(api) { drawLive(api); }
+    });
+    const ab = sh.el.querySelector('[data-all]');
+    if (ab) ab.onclick = () => { clearInterval(liveIv); Opus.rest.onTick = null; sh.close(true); openLogger(); };
+    Opus.rest.setSuppress(true);
+    Opus.rest.onTick = st => paintLiveTimer(sh.el, st);
+    if (Store.data.rest) Opus.rest.resume();
+
+    const tick = () => {
+      const k = sh.el.querySelector('.head .eyebrow');
+      if (k && A() && !catchUp(A())) k.textContent = 'Live · ' + U.fmtDuration((Date.now() - new Date(A().started)) / 1000);
+      if (!Store.data.rest) paintLiveTimer(sh.el, null);
+    };
+    tick(); liveIv = setInterval(tick, 1000);
+
+    function drawLive(api) {
+      const curS = A(); if (!curS) return;
+      const st = liveState(curS, focusIdx);
+      const b = api.body, ft = api.foot;
+      b.innerHTML = ''; ft.innerHTML = '';
+      const pct = st.total ? st.done / st.total * 100 : 0;
+      const wrap = h('<div class="lv-wrap"></div>');
+      const prog = h('<div class="lv-prog"><div class="lv-ptop"><span class="tag">' + st.done + ' / ' + st.total + ' sets</span>' +
+        (st.blockCount > 1 ? '<span class="lv-nav"><button type="button" data-mv="-1" aria-label="Previous exercise">‹</button><span class="small num">' + (st.blockIndex + 1) + ' / ' + st.blockCount + '</span><button type="button" data-mv="1" aria-label="Next exercise">›</button></span>' : '') +
+        '</div><div class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>');
+      if (st.blockCount > 1) {
+        const [pv, nx] = prog.querySelectorAll('[data-mv]');
+        pv.disabled = st.blockIndex <= 0;
+        nx.disabled = !st.complete && st.blockIndex >= st.blockCount - 1;
+        pv.onclick = () => { focusIdx = Math.max(0, st.blockIndex - 1); drawLive(api); };
+        nx.onclick = () => { focusIdx = Math.min(st.blockCount - 1, st.blockIndex + 1); drawLive(api); };
+      }
+      wrap.appendChild(prog);
+
+      if (!st.blockCount) {
+        wrap.appendChild(h('<div class="card lv-done-card"><div class="serif-h">No exercises yet</div><p class="small">Add one to start logging.</p></div>'));
+        const add = h('<button class="btn block" type="button">+ Add an exercise</button>');
+        add.onclick = () => pickExercise(ex => { curS.blocks.push(startBlock(ex)); Store.save(true); focusIdx = 0; drawLive(api); }, null, { have: [] });
+        ft.appendChild(add);
+        b.appendChild(wrap);
+        return;
+      }
+
+      if (st.complete) {
+        const wo = Plan.workout(curS.workout) || {};
+        wrap.appendChild(h('<div class="card lv-done-card"><span class="tag">Complete</span><div class="serif-h">All sets logged</div><p class="small">' + st.done + ' sets done' + (wo.conditioning ? '. Conditioning below if you want it.' : '. Finish to save your session.') + '</p></div>'));
+        if (wo.conditioning) wrap.appendChild(condCard({ body: b, el: api.el, foot: ft, close: api.close }, curS, wo.conditioning));
+        b.appendChild(wrap);
+        const fbtn = h('<button class="btn block lv-go" type="button">Finish workout</button>');
+        fbtn.onclick = () => finish(api);
+        ft.appendChild(fbtn);
+        return;
+      }
+
+      const blk = st.block, ex = st.ex, sg = st.suggestion;
+      const dots = Array.from({ length: st.plannedSets }, (_, i) => {
+        const isDone = curS.logged.some(x => x.ex === blk.ex && x.set === i);
+        return '<span class="lv-dot' + (isDone ? ' done' : i === st.setIndex ? ' now' : '') + '"></span>';
+      }).join('');
+      const card = h('<div class="lv-card"><div class="lv-toprow"><span class="tag">' + (blk.optional ? 'Optional · ' : '') + 'Set ' + (st.setIndex + 1) + ' of ' + st.plannedSets + '</span>' +
+        '<button class="btn quiet sm" type="button" data-swap>Swap</button></div>' +
+        '<div class="lv-exname">' + U.esc(ex.name) + '</div>' +
+        (blk.cue || ex.cue ? '<p class="lv-cue">' + U.esc(blk.cue || ex.cue) + '</p>' : '') +
+        '<div class="lv-setdots" aria-hidden="true">' + dots + '</div>' +
+        '<div class="lv-meta"><div class="lv-m"><span>Target</span><b class="num">' + U.esc(st.target) + '</b></div>' +
+        '<div class="lv-m last"><span>Last time</span><b class="num">' + U.esc(st.lastText) + '</b></div></div>' +
+        '<div class="lv-plate"></div></div>');
+      card.querySelector('[data-swap]').onclick = () => swapForLive(curS, blk, () => drawLive(api));
+      wrap.appendChild(card);
+
+      if (!catchUp(curS)) {
+        const tm = h('<div class="lv-timer" data-mode=""><div class="lv-trow"><span class="lv-tval num">Rest</span><span class="lv-tbtns"></span></div><div class="bar"><i style="width:0%"></i></div></div>');
+        wrap.appendChild(tm);
+      }
+      if (sg && sg.reason && !isCustom(curS)) wrap.appendChild(h('<p class="small" style="padding:0 4px">' + U.esc(sg.reason) + '</p>'));
+      b.appendChild(wrap);
+
+      const d = st.draft, pBase = T.plateBase(blk.ex), pWhat = T.isBarbell(blk.ex) && ex.base == null ? 'bar' : 'machine';
+      const pBox = card.querySelector('.lv-plate');
+      const paintPlates = () => { pBox.innerHTML = pBase != null ? plateView(d.w, pBase, pWhat) : ''; };
+      paintPlates();
+
+      const footBox = h('<div class="lv-foot"><div class="lv-inputs">' +
+        '<div class="lv-ctrl"><label for="lv-w">lb</label><div class="lv-step"><button type="button" data-wm aria-label="Less weight">−</button><input id="lv-w" class="num" inputmode="decimal" placeholder="lb"><button type="button" data-wp aria-label="More weight">+</button></div></div>' +
+        '<div class="lv-ctrl"><label for="lv-r">Reps</label><div class="lv-step"><button type="button" data-rm aria-label="One less rep">−</button><input id="lv-r" class="num" inputmode="numeric" placeholder="reps"><button type="button" data-rp aria-label="One more rep">+</button></div></div>' +
+        '</div><button class="btn block lv-go" type="button">' + (st.setDone ? 'Next exercise' : (st.done + 1 >= st.total ? 'Done · Finish' : 'Done · Next')) + '</button></div>');
+      const wI = footBox.querySelector('#lv-w'), rI = footBox.querySelector('#lv-r'), go = footBox.querySelector('.lv-go');
+      wI.value = d.w == null ? '' : U.wt(d.w);
+      rI.value = d.r == null ? '' : d.r;
+      const numVal = el => { const v = parseFloat(String(el.value).replace(',', '.')); return isNaN(v) ? null : v; };
+      wI.oninput = () => { d.w = numVal(wI); d.touched = true; Store.save(); paintPlates(); };
+      rI.oninput = () => { rI.value = rI.value.replace(/[^0-9]/g, ''); d.r = numVal(rI); d.touched = true; Store.save(); };
+      footBox.querySelector('[data-wm]').onclick = () => { d.w = T.step(blk.ex, numVal(wI), -1); d.touched = true; wI.value = U.wt(d.w); Store.save(); ui.buzz(6); paintPlates(); };
+      footBox.querySelector('[data-wp]').onclick = () => { d.w = T.step(blk.ex, numVal(wI), 1); d.touched = true; wI.value = U.wt(d.w); Store.save(); ui.buzz(6); paintPlates(); };
+      footBox.querySelector('[data-rm]').onclick = () => { d.r = Math.max(0, (numVal(rI) || 0) - 1); d.touched = true; rI.value = d.r; Store.save(); ui.buzz(6); };
+      footBox.querySelector('[data-rp]').onclick = () => { d.r = Math.max(0, (numVal(rI) || 0) + 1); d.touched = true; rI.value = d.r; Store.save(); ui.buzz(6); };
+      go.onclick = () => {
+        if (st.setDone) { focusIdx = null; drawLive(api); return; }
+        const rv = numVal(rI);
+        if (!rv) { ui.toast('Enter reps first'); rI.focus(); return; }
+        const res = recordSet(curS, blk, st.setIndex, numVal(wI), rv);
+        if (res.duplicate) { focusIdx = null; drawLive(api); return; }
+        Store.save(); ui.buzz(14);
+        if (res.nextBlock) {
+          if (!catchUp(curS)) Opus.rest.start(Plan.restFor(blk.ex), 'Rest · ' + ex.name, res.nextLabel);
+          focusIdx = null;
+        } else {
+          Opus.rest.stop();
+        }
+        if (res.pr) ui.toast('New best on ' + ex.name);
+        drawLive(api);
+      };
+      ft.appendChild(footBox);
+      paintLiveTimer(api.el, Store.data.rest ? { left: (Store.data.rest.endAt - Date.now()) / 1000, r: Store.data.rest } : null);
+    }
   }
 
   function condCard(api, s, c) {
@@ -605,18 +807,19 @@
 
     if (A()) {
       const s = A();
-      const c = h('<div class="next"><div class="body"><div class="k">In progress</div><div class="h">' + U.esc(s.name) + '</div><div class="s">' + s.logged.length + ' sets logged · started ' + new Date(s.started).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div></div><button class="btn" type="button">Resume</button></div>');
-      c.querySelector('.btn').onclick = () => openLogger();
+      const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">In progress</div><div class="h">' + U.esc(s.name) + '</div><div class="s">' + s.logged.length + ' sets logged · started ' + new Date(s.started).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div></div><div class="btns"><button class="btn" type="button" data-live>Live view</button><button class="btn quiet" type="button" data-all>All sets</button></div></div>');
+      c.querySelector('[data-live]').onclick = () => openLive();
+      c.querySelector('[data-all]').onclick = () => openLogger();
       v.appendChild(c);
     } else {
       const w = Plan.workoutFor(d), doneToday = Store.data.workouts.some(x => x.date === U.key(d) && !(w && isCustom(x)));
       const ownToday = Store.data.workouts.filter(x => x.date === U.key(d) && isCustom(x));
       if (w && !doneToday) {
         const est = (w.blocks || []).reduce((m, b) => m + b.sets * (Plan.restFor(b.ex) + 45), 0) / 60 + ((w.conditioning || {}).minutes || 0) + 8;
-        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><div class="cw-links"><button class="link" type="button">Custom workout</button><span aria-hidden="true">·</span><button class="link" type="button">A different session</button></div></div>');
+        const c = h('<div class="next" style="flex-direction:column;align-items:stretch"><div class="body"><div class="k">Today · ' + U.esc(w.name) + '</div><div class="h">' + U.esc(w.focus || w.name) + '</div><div class="s">' + U.esc(Plan.workoutSummary(w)) + ' · about ' + Math.round(est / 5) * 5 + ' min</div></div><button class="btn block" type="button">Start workout</button><div class="cw-links"><button class="link" type="button">Live view</button><span aria-hidden="true">·</span><button class="link" type="button">Custom workout</button><span aria-hidden="true">·</span><button class="link" type="button">A different session</button></div></div>');
         c.querySelector('.btn').onclick = () => start(w.id);
         const lk = c.querySelectorAll('.cw-links .link');
-        lk[0].onclick = () => customSheet(); lk[1].onclick = () => chooseWorkout();
+        lk[0].onclick = () => { start(w.id, undefined, { live: true }); }; lk[1].onclick = () => customSheet(); lk[2].onclick = () => chooseWorkout();
         if (ownToday.length) c.querySelector('.body').appendChild(h('<div class="s cw-done">' + ui.icon('check', 'ico') + ' ' + U.esc(ownToday.map(x => x.name).join(', ')) + ' logged today, kept apart from the plan</div>'));
         v.appendChild(c);
       } else {
@@ -779,7 +982,11 @@
     } });
   }
 
-  Opus.train = { start, openLogger, plateView, logText, savedLine, custom: customSheet, chooseWorkout, adjustFor, adjustLine };
+  Opus.train = {
+    start, openLogger, openLive, plateView, logText, savedLine, custom: customSheet, chooseWorkout, adjustFor, adjustLine,
+    // exposed for tests
+    _: { newSession, liveState, recordSet }
+  };
   Opus.onBoot(() => { if (A()) ui.toast(A().name + ' is still open', { label: 'Resume', run: () => openLogger() }); });
   Opus.tab({ id: 'train', title: 'Body', icon: 'train', render });
 })();
