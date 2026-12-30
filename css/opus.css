@@ -1893,6 +1893,20 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .g-gtk-row .g-gtk-mic { margin-right: auto; }
 .g-gtk-row .g-gtk-mic.on { border-color: var(--gold); color: var(--gold-2); }
 
+/* Week-at-a-glance strip (Today) */
+.wk-glance { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 10px 8px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--panel); }
+.wk-day { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 2px; border-radius: 10px; min-height: 48px; }
+.wk-day.today { background: rgba(242, 211, 160, .08); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.wk-d { font-size: 11px; letter-spacing: .08em; color: var(--dim); font-weight: 500; }
+.wk-day.today .wk-d { color: var(--gold-2); }
+.wk-bar { width: 6px; height: 20px; border-radius: 999px; background: rgba(214, 163, 94, .12); overflow: hidden; display: flex; align-items: flex-end; }
+.wk-bar i { width: 100%; background: linear-gradient(180deg, var(--gold-2), var(--gold)); border-radius: 999px; display: block; transition: height .3s var(--ease); }
+.wk-tr { width: 6px; height: 6px; border-radius: 50%; background: transparent; border: 1px solid transparent; }
+.wk-day.tr-plan .wk-tr { border-color: var(--gold); }
+.wk-day.tr-done .wk-tr { background: var(--gold-2); border-color: var(--gold-2); }
+.wk-day.fut .wk-d { opacity: .6; }
+
+
 
 
 
