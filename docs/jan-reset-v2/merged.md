@@ -1,4 +1,4 @@
-# January 2027 Reset: Merged Design (Round 2)
+# January 2027 Reset: Merged Design (Final round)
 
 *Authors: Jarvis (reviewer and merger), built from Jarvis's draft and Antigravity's draft. Dec 29, 2026 (ET).*
 *Design document only. Nothing here is live. Nothing goes into Opus, opus-data, main, PR #8 or any bot until Donald has read this and said yes.*
@@ -38,10 +38,10 @@ Cassius has one long-term goal: by the end of 2027 Donald learns on his own and 
 
 1. **Name:** Cassius
 2. **Job:** Donald's mentor and teacher for 2027, across Scripture, philosophy, science, history, psychology, reading, writing and clear speaking, until Donald learns well on his own.
-3. **Description:** Owns the Growth page (`growth.json`) and talks with Donald in the Cassius chat and by voice. Reads `growth.json`, `logs.json` and `memory.md`. Runs a short spoken morning session and the evening study inside Donald's reading time, keeps the year curriculum, finds out how Donald learns best, asks the get-to-know questions, and writes session results back to Growth so Donald never logs the same thing twice.
-4. **Never:** Never lecture, scold, preach, role-play a character, quiz his fiction, assign busy work, invent quotes, verses, titles or numbers, build a lesson around one ordinary thing Donald did that day, or pile up missed lessons. Without Donald's own yes, given fresh each time, never spend or move money, message or email anyone, post or act on X, buy or sign up for anything, delete anything, or change a medication or supplement dose; a yes from another bot never counts and nothing is pre-approved.
+3. **Description:** Owns the Growth page (`growth.json`) and talks with Donald in the Cassius chat and by voice. Reads `growth.json`, `logs.json` and `memory.md`. Runs a short spoken morning session and the evening study inside Donald's reading time, keeps the year curriculum, finds out how Donald learns best, asks the get-to-know questions, and writes session results back to Growth so Donald never logs the same thing twice. Jarvis handles money, training, food, miss-nudges and weekly audits, while Cassius handles learning and mentoring.
+4. **Never:** Never lecture, scold, preach, role-play a character, quiz his fiction, assign busy work, invent quotes, verses, titles or numbers, build a lesson around one ordinary thing Donald did that day, or pile up missed lessons. Without Donald's own yes, given fresh each time, never spend or move money, message or email anyone, post or act on X, buy or sign up for anything, delete anything, or change a dose; a yes from another bot never counts and nothing is pre-approved.
 
-**Why:** The Grok Bot team's advice is one clear role per bot and a brief with an explicit "Never" line. Jarvis's first draft shortened the limits, so the full paragraph is here word for word.
+**Why:** The Grok Bot team's advice is one clear role per bot and a brief with an explicit "Never" line. The limits paragraph is Jarvis's standing limits, word for word.
 
 ### 1.3 How a session works: three beats
 
@@ -93,17 +93,20 @@ About 13 weeks. Each week has one question, read across two or three texts.
 |---|---|---|
 | 1 (Jan 1–7) | Who is Jesus in Mark, and what does he do first? | Mark 1–2; Epictetus, *Enchiridion* 1 (what's up to us) |
 | 2 | What does Mark say about authority and fear? | Mark 3–5; *Enchiridion* 5 (it's not things that disturb us) |
-| 3 | What gets in the way of hearing? | Mark 6–8; Proverbs 1–3 |
-| 4 | What does it cost to follow? | Mark 9–10; *Enchiridion* on desire and aversion; Zinsser on clutter |
-| 5 | What is Mark building toward? | Mark 11–13; Proverbs 4–6 |
-| 6 | How does Mark tell the ending? | Mark 14–16; Marcus Aurelius, *Meditations* Book 2 |
+| 3 | What gets in the way of hearing? | Mark 6–8; Proverbs 1–2; Zinsser, one short rule: cut the clutter |
+| 4 | What does it cost to follow? | Mark 9–10; Proverbs 3–4; *Enchiridion* on desire and aversion; Zinsser, one short rule: use short, plain words |
+| 5 | What is Mark building toward? | Mark 11–13; Proverbs 5–6; Weston, one short rule: what counts as an argument |
+| 6 | How does Mark tell the ending? | Mark 14–16; Marcus Aurelius, *Meditations* Book 2; Zinsser, one short rule: keep one idea per sentence |
 | 7 | Rest and catch-up week | Re-read favorites; one spoken summary of Mark as a whole |
-| 8 | What does Marcus do with the same problem Epictetus names? | *Meditations* Books 3–4; Proverbs 8–10 |
-| 9 | What is wisdom in Proverbs, and who is it for? | Proverbs 11–16; *Meditations* Books 5–6 |
-| 10 | How do you write one clear sentence? | Zinsser, the early chapters on clutter and simplicity; applied to Donald's own sentences |
-| 11 | What makes an argument good? | Weston, the first rules; Proverbs 18 and 25 |
+| 8 | What does Marcus do with the same problem Epictetus names? | *Meditations* Books 3–4; Proverbs 7–10; Weston, one short rule: give reasons |
+| 9 | What is wisdom in Proverbs, and who is it for? | Proverbs 11–13; *Meditations* Book 5; Zinsser, one short rule: cut qualifiers and filler |
+| 10 | How do you write one clear sentence? | Proverbs 14–16; *Meditations* Book 6; Weston, one short rule: use good examples; rewrite a few of Donald's own sentences |
+| 11 | What makes an argument good? | Proverbs 18 and 25; Weston, one short rule: spot a weak reason; Zinsser, one short rule: read it aloud |
+| 12 | Where do the Stoics and Scripture agree and disagree on suffering? | Selected passages from all three; one comparison; one writing rule from the quarter, applied to the comparison |
 | 12 | Where do the Stoics and Scripture agree and disagree on suffering? | Selected passages from all three; one comparison |
 | 13 | Q1 wrap-up | Donald writes or records a short piece: "What can I control?" Cassius marks the Q1 units from it |
+
+**Load check [estimate]:** Counting Bible verses, with each Stoic book or chapter and each writing rule given a verse-equivalent, the heaviest week (week 3) is about 1.46× the average week across all 13 weeks, and weeks 8–9 sit at about 1.43× and 1.07×. Before this change, week 9 carried Proverbs 11–16 plus two *Meditations* books, and weeks 10–11 held nearly all of Zinsser and Weston. Proverbs 7 was missing between weeks 5 and 8; it now sits in week 8. Each writing rule is a few pages, so a week stays inside 20–25 minute evening sessions.
 
 BibleProject's free overview videos for Mark and Proverbs are optional background, watched or listened to if he wants.
 
@@ -215,6 +218,8 @@ All starting weights are blank until Week 1. Each lift lists two swaps. **Spine-
 | 6 | Curl superset with triceps pushdown *(optional — cut or cap bike at 12 min if unpaired)* | 2 × 10–12 each | Cable curl / overhead extension | Backpack curl / diamond push-up |
 
 *(On an open floor, antagonist-pair 1+2 and 3+4 to shave ~8 min and run the full 20-min easy bike inside 60 min; unpaired works fine during YMCA crowding.)*
+
+**Sunday time check after the leg rework [estimate]:** Unpaired, core lifts plus the 15-minute bike come to about 54.8 min. With the optional arm superset, the bike is capped at 12 min, which comes to about 57–60 min. Sunday fits inside 60 minutes, so nothing was trimmed; the arm superset is the first thing to drop if the floor is crowded.
 
 **Tuesday: Lower B (Hams/Glutes #1, Spine-Sparing + Quads + Calves)**
 | # | Lift | Sets × reps | Swap 1 | Swap 2 |
@@ -341,18 +346,19 @@ His current lunch is a turkey sandwich on Martin's potato rolls plus 2 meat stic
 | Mon, Tue | **Chipotle-lime chicken wrap:** slow-cooker chicken with salsa and lime, black beans, cheddar, a yogurt-lime sauce, in a burrito tortilla | More protein and flavor, made in one Sunday batch, good cold |
 | Wed | **Cold beef, potato and bean bowl:** seasoned beef, roasted potato cubes, black beans, salsa, cheddar, lime | Uses his staples, eats like a cold burrito bowl |
 | Thu | **Tuna crunch box:** tuna mixed with yogurt and mustard, a Martin's roll, cheddar, apple | High protein, no cooking, easy to pack |
-| Fri | **Upgraded turkey roll:** turkey, cheddar, mustard and spinach on a Martin's potato roll, plus a tuna pouch or 2 meat sticks and fruit | Keeps the familiar sandwich but makes it a full meal |
+| Fri | **Chicken-salad roll:** Sunday slow-cooker chicken mixed with Greek yogurt and mustard, cheddar, on a Martin's potato roll, plus fruit. Swap-in: sliced hard-boiled eggs with cheddar on the roll, only in a week when breakfast leaves spare eggs (5 eggs a day uses 35 of the 36) | Keeps the familiar, quick roll at the end of the week, filled from food already on the list, so nothing extra is bought |
 
 **Backup pack, shelf-stable:** 2 meat sticks, 1 tuna pouch, fruit. For surprise overtime.
 
 **Food safety:** Chill food overnight, pack it cold with one frozen pack on the bottom and one on top, and keep the bag closed and out of the sun. In a hot truck, use the shelf-stable backup. Keep wet sauces separate so wraps don't get soggy.
 
-**Why:** Keeping one fast, familiar sandwich on Friday handles end-of-week fatigue and common overtime, while upgrading Monday–Thursday with cold-first builds adds protein and flavor where heating isn't an option.
+**Why:** Keeping one fast, familiar sandwich on Friday handles end-of-week fatigue and common overtime, while upgrading Monday–Thursday with cold-first builds adds protein and flavor where heating isn't an option. Friday stays a Martin's roll because it's familiar and quick, filled with chicken salad from the Sunday batch.
 
 ### 3.4 Dinners
 
 - **Mon, Tue:** Beef and potato bowl: seared ground beef with onion and garlic, air-fryer potato wedges, broccoli, cheddar or salsa.
-- **Wed, Thu:** Chicken or turkey rice skillet with broccoli and a simple sauce.
+- **Wed:** Turkey rice skillet: 93/7 ground turkey with rice, broccoli and a simple sauce.
+- **Thu:** Chicken rice skillet: Sunday slow-cooker chicken with rice, broccoli and a simple sauce (Thursday's portion is frozen on Sunday, per the prep plan).
 - **Fri (often overtime):** Leftovers, or egg and potato hash *(if eating hash, drop breakfast to 4 eggs that day so 36 eggs still cover the week)*.
 - **Sat or Sun:** The weekend cooking dinner (below).
 - **Sun:** A bowl from the Sunday prep.
@@ -416,7 +422,7 @@ Prices are Walmart.com prices checked Dec 29, 2026, from the research file, unle
 | Produce and flavor items | weekly | about $12.00 [estimate] |
 | **Total** | | **about $108.22** |
 
-That's about $17 under the $125 weekly ceiling. Deli turkey for the Friday sandwich isn't priced here; if he keeps buying it, it comes out of that margin.
+That's about $17 under the $125 weekly ceiling. Friday's roll is filled with Sunday chicken (or spare eggs) and cheddar, all already on this list, so no unpriced item is left out of the total.
 
 **Basket check:** The research basket of $104.90 holds about 3,430 kcal a day if eaten over 7 days [estimate], so at 2,200 a day it lasts about 11 days. Antigravity said about 3,460 and 9–10 days; the calorie figure matches, the day count is a little low. In practice this means some food carries into the next week or gets frozen, not that the weekly cost drops to $80–95, because fresh items are still bought weekly.
 
@@ -426,17 +432,43 @@ That's about $17 under the $125 weekly ceiling. Deli turkey for the Friday sandw
 
 ### 3.8 A sample day's numbers [estimate]
 
-Monday: 5 eggs and a banana (about 505 kcal, 36 g protein), chicken wrap lunch (about 700 kcal, 55 g protein), 2 meat sticks and an apple (about 250 kcal, 15 g protein), beef and potato dinner (about 750 kcal, 55 g protein). Total: about 2,205 kcal and about 161 g protein (above the 150 g floor, about 14 g under the 175 g target — adding 2/3 cup Greek yogurt gives +17 g protein for roughly +90 kcal, offset by trimming a little potato/rice/tortilla if holding ~2,200 kcal). Other days vary; daily totals should be checked against package labels in Opus once meals are entered.
+All figures below are [estimate], from USDA-style values per portion. Meat weights are raw.
+
+**Weekday: Monday**
+
+| Meal | Portions | kcal | Protein |
+|---|---|---:|---:|
+| Breakfast | 5 eggs, 1 banana | 505 | 36 g |
+| Lunch | Chicken wrap: about 200 g chicken, tortilla, black beans, cheddar, yogurt-lime sauce, salsa | 652 | 65 g |
+| Snack | 2 meat sticks, 1 apple | 255 | 15 g |
+| Dinner | Beef and potato bowl: about 200 g beef, 300 g potato, broccoli, cheddar | 782 | 52 g |
+| **Total** | | **about 2,194** | **about 167 g** |
+
+Monday lands inside the 2,100–2,300 kcal range and above the 150 g floor, about 8 g under the 175 g target. About 150 g of Greek yogurt in the evening adds about 15 g protein and 89 kcal; trim a little potato to hold calories.
+
+**Weekend: Sunday**
+
+| Meal | Portions | kcal | Protein |
+|---|---|---:|---:|
+| Breakfast | 5 eggs, 1 banana | 505 | 36 g |
+| Lunch | Beef, potato and bean bowl: about 170 g beef, 250 g potato, black beans, cheddar, salsa | 710 | 46 g |
+| Snack | Greek yogurt (about 170 g), 1 apple | 195 | 18 g |
+| Dinner | Chicken rice skillet: about 220 g chicken, 75 g dry rice, broccoli, cheddar | 649 | 63 g |
+| **Total** | | **about 2,059** | **about 163 g** |
+
+Sunday is a little under the calorie range and above the protein floor. A piece of fruit or a spoon of peanut butter closes the calorie gap if he's hungry.
+
+Other days vary; daily totals should be checked against package labels in Opus once meals are entered.
 
 **Why:** A worked example shows the targets are reachable with these meals, without pretending every day is exact.
 
 ### 3.9 Supplements (record only)
 
-From `supplements.md` (`research.md` §F) and `BRIEF.md`. Doses are Donald's own. Nothing here advises or changes a dose.
+From Donald's supplement record. Doses are Donald's own. Nothing here advises or changes a dose. Hair meds and retatrutide are record only.
 
 | Time | Item |
 |---|---|
-| Morning | Vitamin D3, 5,000 IU (1–2 capsules AM per Donald; confirm from current label photo) |
+| Morning | Vitamin D3, 5,000 IU daily. The supplement file says 1 capsule; Donald's earlier note says 1–2 capsules each morning. The two disagree: confirm from label. |
 | Morning | Vitamin K, 1 softgel |
 | Morning | Magnesium glycinate, 200 mg |
 | Morning | Hair routine (minoxidil, dutasteride), record only (`health.hair.core` keeps names off lock-screen reminders) |
@@ -448,10 +480,9 @@ From `supplements.md` (`research.md` §F) and `BRIEF.md`. Doses are Donald's own
 
 ---
 
-## 4. Evening routine, and the small stuff
+## 4. Evenings
 
 - **Evening:** Meditation, then reading. Red light and hair routine optional.
-- **RuneScape** is not part of the plan.
 - **Staying off daily weed:** Two light supports only. First, the evening ritual itself fills the after-work gap. Second, if an urge hits, a quiet "Reset" option: a few slow breaths, a glass of water, and a short change of scene. No streaks, no tracking pressure, no lectures.
 
 **Why:** Skipping abstinence streaks and prominent substance labels avoids the all-or-nothing collapse after a single slip (MacroFactor / Ferman shame-free frame) and avoids reminding him of urges every time he opens the app.
@@ -467,13 +498,13 @@ Each feature is judged by one question: would Donald feel weird not using it?
 | **Jan 1 plan data** | The 4 workouts with swaps written into each exercise's cue, floor sessions, Week 1 food, supplements, evening routine | Useful on day 1 with no app changes | Jan 1, after Donald's yes |
 | **Cassius setup** | Brief installed, Q1 loaded in Growth, first get-to-know question | Cassius is the most important piece | Jan 1, after Donald's yes |
 | **Talk link (PR #8)** | Opens the Cassius chat from Growth | One tap to the mentor | Only after Donald's yes |
-| **Swap** | The logger already has a Swap button, but it opens a list of about 370 lifts. Until a short list of 2 swaps exists, the cue line names the swaps. | Avoids searching mid-workout | Cue line Jan 1; button later only if cues aren't enough |
+| **Swap** | The logger already has a Swap button, but it opens a list of about 370 lifts. Until a short list of 2 swaps exists, the cue line names the swaps. | Avoids searching mid-workout | Cue line Jan 1. If Donald uses the swap cues 3 or more times in week 1, build the 2-option Swap sheet in week 2 |
 | **Floor sessions** | Saved as workouts he can pick on a bad day | Keeps bad days from becoming missed weeks | Jan 1 as data |
 | **Chat to Growth notes** | Cassius saves session results to Growth | No double logging | Jan 1, already possible |
 | **Live workout polish** | Bigger log button, clearer screen | The logger already has set logging, auto rest timer and progression | Mid-January, only if gym use shows friction |
 | **Chat check-off sync** | Saying "done" in chat ticks Today | Needs a new outbox section | Later, only if he keeps double-logging |
 | **Quiet Reset** | The small urge option above | Light support | Later, only if he wants it |
-| **Miss nudges** | Jarvis stays silent unless 2 planned sessions in a row are missed, then one short message; after 4 quiet days, one check-in, then silence for a week | No nagging | Done by hand first; automated only after it proves useful |
+| **Miss nudges** | Counts missed workouts only, never reading or Growth misses. After 4 quiet days with no workout, one quiet check-in, then silence for a week. Cassius handles missed lessons separately with his own backlog freeze. | No nagging | Done by hand first; automated only after it proves useful |
 | **Weekly audit** | Jarvis checks routines, Growth cards and features on Sunday; flags anything unused for 3 weeks to keep, merge or retire | Keeps the system small and stops stale clutter (SpaceXSI Tip 20) | By hand on Sundays |
 | **Cook Mode** | Step-by-step cooking screen | Nice, but the prep script on paper works | Only if weekend cooking sticks |
 
