@@ -5,10 +5,11 @@
     - grok.json  (Grok's outbox: free cash, money weeks, balances, receipts, weigh-ins, workouts, food eaten, blood tests, pet care, supplements)
   - desk.json  (the shared desk: notes for Claude, who builds the app, and Claude's replies)
   - memory.md  (the shared memory: what Grok, Cassius and Claude know about the owner)
-  Grok can read growth.json but never change it: since 1.11.0 the Growth page belongs to Cassius alone (the owner's
-  choice, 2026-11-20). Everything Grok writes here is signed Grok.
+  Everything Grok writes here is signed Grok.
   Since 1.12.0 Cassius has an address of his own, /<CASSIUS_KEY>/mcp. It does everything Grok's does, signed Cassius,
-  and one thing more: save_growth, which writes the Growth page (version 2). Grok's address still can't touch it.
+  and it has save_growth, which writes the Growth page (version 2).
+  Since 1.28.0 Grok's address has save_growth too (the owner's decision, 2026-12-29: Grok Bot and Antigravity jointly
+  own all of Opus, Growth included). Writes from Grok's address are signed Grok; Cassius's address still works as before.
   It never writes logs.json. It also writes helper.json ({ version, since, push, token }) when one changes, so Opus can tell
   when the helper is behind the app and when its GitHub token runs out (it also sends a notification a week and a day before). Cloudflare redeploys it from the opus repo (helper/) on every change there.
 
@@ -30,7 +31,7 @@
     TIME_ZONE     the owner's time zone (default America/New_York)
 */
 const DEFAULT_REPO = 'donaldfischer15-lang/opus-data';
-const VERSION = '1.27.6';
+const VERSION = '1.28.0';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const PARTS = ['morning', 'workday', 'evening'];
 const Plan = {};
@@ -425,7 +426,7 @@ function memText(m) {
   return m.head.trim() + '\n' + secs.map(s => '\n## ' + s.name + '\n' + s.lines.map(l => '- ' + l).join('\n') + '\n').join('');
 }
 const TOOLS = [
-  { name: 'read_opus_file', description: 'Read a file from the owner\'s Opus repo. "guide" is GUIDE.md (read it first: with no section it gives the short core, the rules and a list of parts; then read the part for what you\'re doing with section, like \"money\", \"food\", \"training\", \"home\", \"health\" or \"outbox\"). "plan" is plan.json, the plan you may change. "logs" is logs.json, everything the owner entered on the phone (read only); its "sync" section says when Opus last synced and what it picked up from your outbox. "outbox" is grok.json, entries you added. "growth" is growth.json, the Growth page, which belongs to Cassius alone: you may read it, but nothing here can change it. "whoop" is whoop.json, the owner\'s WHOOP data by day (recovery, sleep, strain, calories, workouts), which the helper pulls itself; read only. Long files come in parts of about 14,000 characters: the first line says "part 1 of N", and you ask for the next with part. To read less, give section: a top-level key such as "money" or "training", or a dotted path such as "money.debts" (plan and logs), or a heading number or word such as "4" or "outbox" (guide). since ("YYYY-MM-DD") keeps only list entries from that date on, for example logs section "workouts".',
+  { name: 'read_opus_file', description: 'Read a file from the owner\'s Opus repo. "guide" is GUIDE.md (read it first: with no section it gives the short core, the rules and a list of parts; then read the part for what you\'re doing with section, like \"money\", \"food\", \"training\", \"home\", \"health\" or \"outbox\"). "plan" is plan.json, the plan you may change. "logs" is logs.json, everything the owner entered on the phone (read only); its "sync" section says when Opus last synced and what it picked up from your outbox. "outbox" is grok.json, entries you added. "growth" is growth.json, the Growth page; read it before you change it with save_growth. "whoop" is whoop.json, the owner\'s WHOOP data by day (recovery, sleep, strain, calories, workouts), which the helper pulls itself; read only. Long files come in parts of about 14,000 characters: the first line says "part 1 of N", and you ask for the next with part. To read less, give section: a top-level key such as "money" or "training", or a dotted path such as "money.debts" (plan and logs), or a heading number or word such as "4" or "outbox" (guide). since ("YYYY-MM-DD") keeps only list entries from that date on, for example logs section "workouts".',
     inputSchema: { type: 'object', properties: { file: { type: 'string', enum: ['guide', 'plan', 'logs', 'outbox', 'growth', 'desk', 'memory', 'whoop'] }, section: { type: 'string', description: 'Optional: one part of the file, like "money", "money.debts", "training.exercises" or "workouts".' }, since: { type: 'string', description: 'Optional: YYYY-MM-DD; only list entries from this date on.' }, part: { type: 'integer', description: 'Optional: which part of a long result, starting at 1.' } }, required: ['file'] } },
   { name: 'update_plan_section', description: 'Change one part of plan.json without sending the whole plan. section is a top-level key ("money", "training", "food", "home", "routine", "schedule", "mind", "review", "profile", "notes", "name") or a dotted path inside one ("money.debts", "money.takeHomePerWeek", "training.schedule"). value replaces that part whole, so read that section first, change it, and send it back. Everything else in the plan stays exactly as it is, including edits the owner or Claude made meanwhile. Opus checks the whole plan with its own rules before saving and refuses a broken one, naming the problem. Never invent numbers; use null when unknown.',
     inputSchema: { type: 'object', properties: { section: { type: 'string' }, value: { description: 'The new value for that section (object, list, number, text or null).' }, change: { type: 'string', description: 'One short line saying what changed, for the history.' } }, required: ['section', 'value', 'change'] } },
@@ -442,7 +443,7 @@ const GROWTH_KEYS = { energy: 'o', lesson: 'o', recall: 'o', seal: 'o', season: 
 const SAVE_GROWTH = { name: 'save_growth', description: 'Save the Growth page (growth.json, version 2), as GUIDE.md section 5 describes it. Read it first with read_opus_file file "growth". Send sections: an object with only the top-level parts you change (' + Object.keys(GROWTH_KEYS).join(', ') + '); each one you send replaces that part whole, and every other part stays as it is. Or send file: the whole page, with "format": "opus-growth" and "version": 2. "updated" is set for you. A seal\'s answer never changes once set, so a seal with the same date and question keeps its answer. The owner sees the change the next time Opus opens, with a notification.',
   inputSchema: { type: 'object', properties: { sections: { type: 'object', description: 'Like { "energy": { "date": "...", "text": "...", "from": "...", "why": "..." }, "lesson": { ... } }' }, file: { type: 'object', description: 'The whole Growth page instead of sections.' }, change: { type: 'string', description: 'One short line saying what changed, for the history and the notification.' } }, required: ['change'] } };
 const GROK = { key: 'grok', name: 'Grok' }, CASSIUS = { key: 'cassius', name: 'Cassius' };
-const toolsFor = as => as.key === 'cassius' ? TOOLS.concat([SAVE_GROWTH]) : TOOLS;
+const toolsFor = as => TOOLS.concat([SAVE_GROWTH]); // both addresses, since 1.28.0
 
 /* the Course: { current: "logic-1", subjects: [{ id, name, question, units: [{ n, title, state, proof, date, covered, mark, piece, teachback }] }] } */
 const UNIT_STATES = ['ahead', 'current', 'solid', 'thin'];
@@ -465,7 +466,7 @@ function courseProblems(c) {
   return bad;
 }
 
-async function saveGrowth(G, args) {
+async function saveGrowth(G, args, as) {
   let sec = null, whole = null;
   try { if (args.file != null) whole = parseMaybe(args.file); else if (args.sections != null) sec = parseMaybe(args.sections); } catch (e) { return text('That is not valid JSON: ' + e.message, true); }
   if (!whole && !sec) return text('Send sections (the parts you change) or file (the whole page).', true);
@@ -500,7 +501,7 @@ async function saveGrowth(G, args) {
   const body = JSON.stringify(out, null, 2) + '\n';
   if (body.length > 400000) return text('Nothing saved: the page would be over 400,000 characters. Move old lessons or notes out first.', true);
   const change = String(args.change || 'Growth page').replace(/\s+/g, ' ').slice(0, 100);
-  await G.put(FILES.growth, body, cur.missing ? null : cur.sha, 'Cassius: ' + change);
+  await G.put(FILES.growth, body, cur.missing ? null : cur.sha, (as && as.name || 'Grok') + ': ' + change);
   return text('Saved to the Growth page: ' + Object.keys(parts).join(', ') + '.' + kept + ' The owner sees it the next time Opus opens.');
 }
 
@@ -644,12 +645,10 @@ async function callTool(name, args, env, as) {
     return text('Saved to memory.md › ' + sec.name + ': ' + (done.join(', ') || 'no change') + (skipped ? ', ' + skipped + ' already there' : '') + '. Claude reads it too.');
   }
   if (name === 'update_growth') {
-    if (as.key === 'cassius') return text('update_growth only knew the old, version 1 Growth page. Use save_growth: send the sections you change, or the whole page.', true);
-    return text('Nothing saved. The Growth page (growth.json) belongs to Cassius alone now, and the helper no longer changes it. You can still read it with read_opus_file file "growth". If something there looks wrong, leave a note for Claude with leave_note.', true);
+    return text('Nothing saved. update_growth only knew the old, version 1 Growth page. Use save_growth: send the sections you change, or the whole page.', true);
   }
   if (name === 'save_growth') {
-    if (as.key !== 'cassius') return text('Nothing saved. Only Cassius can change the Growth page, from his own address.', true);
-    return saveGrowth(G, args);
+    return saveGrowth(G, args, as);
   }
   return text('Unknown tool ' + name, true);
 }
@@ -1526,7 +1525,7 @@ async function handleRpc(msg, env, ctx, as) {
   const err = (code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
   if (!msg || msg.jsonrpc !== '2.0' || typeof method !== 'string') return err(-32600, 'Invalid request');
   if (id === undefined) return null; // a notification: nothing to answer
-  if (method === 'initialize') return ok({ protocolVersion: (params && params.protocolVersion) || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'opus', version: VERSION }, instructions: as.key === 'cassius' ? 'You are Cassius, the owner\'s teacher, and this is your own address. Opus is the owner\'s phone app. Read GUIDE.md first (read_opus_file with file "guide" gives its short core); section 5, section "growth", is your Growth page. Save the Growth page with save_growth, sending only the parts you change. What the owner writes, keeps and reads there is in logs.json (read it with read_opus_file file "logs"). You can also change the plan with update_plan_section or save_plan, log things with add_to_outbox, leave notes for Claude, who builds the app, with leave_note, and add to the shared memory with update_memory. Everything you save is signed Cassius. You can never change logs.json.' : 'Opus is the owner\'s phone app. Read GUIDE.md first: read_opus_file with file "guide" gives its short core, then read the part for what you\'re doing with section ("money", "food", "training", "home", "health", "outbox"). Save a change to one part of the plan with update_plan_section (or the whole plan with save_plan) and things you log with add_to_outbox. The Growth page (growth.json) belongs to Cassius alone: read it if you like, but never try to change it. Leave anything about the app itself for Claude, who builds it, with leave_note, and read Claude\'s replies with read_opus_file file "desk". What you know about the owner goes in the shared memory with update_memory, so Claude knows it too (read it with read_opus_file file "memory"). You can never change logs.json.' });
+  if (method === 'initialize') return ok({ protocolVersion: (params && params.protocolVersion) || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'opus', version: VERSION }, instructions: as.key === 'cassius' ? 'You are Cassius, the owner\'s teacher, and this is your own address. Opus is the owner\'s phone app. Read GUIDE.md first (read_opus_file with file "guide" gives its short core); section 5, section "growth", is your Growth page. Save the Growth page with save_growth, sending only the parts you change. What the owner writes, keeps and reads there is in logs.json (read it with read_opus_file file "logs"). You can also change the plan with update_plan_section or save_plan, log things with add_to_outbox, leave notes for Claude, who builds the app, with leave_note, and add to the shared memory with update_memory. Everything you save is signed Cassius. You can never change logs.json.' : 'Opus is the owner\'s phone app. Read GUIDE.md first: read_opus_file with file "guide" gives its short core, then read the part for what you\'re doing with section ("money", "food", "training", "home", "health", "outbox"). Save a change to one part of the plan with update_plan_section (or the whole plan with save_plan) and things you log with add_to_outbox. You can also change the Growth page (growth.json) with save_growth: read it first, then send only the parts you change. Leave anything about the app itself for Claude, who builds it, with leave_note, and read Claude\'s replies with read_opus_file file "desk". What you know about the owner goes in the shared memory with update_memory, so Claude knows it too (read it with read_opus_file file "memory"). You can never change logs.json.' });
   if (method === 'ping') return ok({});
   if (method === 'tools/list' || method === 'tools/call') { const p = report(env); if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p; }
   if (method === 'tools/list') return ok({ tools: toolsFor(as) });
