@@ -176,98 +176,102 @@ Each unit is marked done only when Donald has explained it in his own words, usi
 
 ## 2. Workout
 
-### 2.1 The week
+### 2.1 The week (legs #1 priority)
+
+Three of the four training days **open with legs**. Legs get **37 direct working sets/week** (57% of non-optional volume — ahead of back, chest, and delts), split to protect Donald's low back after 10-hour shifts and respect the real recovery gaps between sessions (`Sat→Sun = 24 h`, `Sun→Tue = 56 h`, `Tue→Thu = 48 h`, `Thu→Sat = ~39.5 h`).
 
 | Day | When | Session | Assault bike |
 |---|---|---|---|
-| Saturday | Morning, YMCA staffed 8am–12pm | **Lower A**, heavier | Optional 10 min easy |
-| Sunday | Morning, open per Donald; he doesn't have the 24/7 card yet | **Upper A**, heavier | 20 min easy, conversational pace |
-| Tuesday | After work, 45–60 min | **Lower B**, machine-based, easy on the spine | 8 rounds of 20 s hard / 40 s easy |
-| Thursday | After work, 45–60 min | **Upper B**, shoulders, arms, upper back | 10 min steady, try to beat last week's calories |
+| Saturday | Morning, YMCA staffed 8am–12pm | **Lower A — Quads #1**, calves, optional core | Optional 10 min easy (hits ~48–52 min) |
+| Sunday | Morning, open per Donald; he doesn't have the 24/7 card yet | **Upper A — Chest, back, delts** (no legs so Sat legs recover 24 h) | 15 min easy, conversational pace (or 20 min if paired) |
+| Tuesday | After work, 45–60 min | **Lower B — Hamstrings/glutes #1** (pre-exhausted to spare the spine), quads, calves | 8 rounds of 20 s hard / 40 s easy (~8.5 min) |
+| Thursday | After work, 45–60 min | **Legs-First Top-Up + Upper B** (zero-spine leg curl & calves FIRST, then chest, back, delts) | 10 min steady, try to beat last week's calories |
 
 Monday, Wednesday and Friday are rest days from lifting.
 
-**Why:** The heavy lifts go on weekend mornings when he's rested. Weeknights after 10-hour shifts use machines and cables that are easier on the back and grip. Each muscle is trained twice a week, which suits keeping muscle while cutting. Each bike session has its own purpose, so cardio isn't one dull repeat.
+**Why:** Putting legs first in both volume and exercise order gives them the freshest energy and highest weekly dose, while keeping Sunday upper-only avoids hammering legs 24 hours apart. Thursday's opener uses seated/machine hamstrings and calves (no quads, no spine load), so it neither fries Friday OT legs nor steals Saturday's quad recovery (~39.5 h gap). Chest stays at 9 sets/week, back/delts stay lean and balanced, and every bike session keeps its own purpose.
 
 ### 2.2 The four sessions
 
-All starting weights are blank until Week 1. Each lift lists two swaps.
+All starting weights are blank until Week 1. Each lift lists two swaps. **Spine-protection rule:** favor machine/supported leg variations first on tired days; use straps on RDLs if grip drags; stop RDLs at ~2 reps in reserve.
 
-**Saturday: Lower A**
-| Lift | Sets × reps | Swap 1 | Swap 2 |
-|---|---|---|---|
-| Back squat (or hack squat / leg press) | 3 × 6–8 | Leg press | Bulgarian split squat |
-| Romanian deadlift | 3 × 8–10 | Dumbbell RDL | Single-leg hip thrust |
-| Walking lunges | 3 × 10 per leg | Reverse lunges | Bodyweight split squat |
-| Leg curl | 3 × 10–12 | Stability-ball curl | Towel hamstring slide |
-| Calf raise | 3 × 12–15 | Leg press calf raise | Single-leg step calf raise |
-| Hanging knee raise or cable crunch (optional) | 3 × 10–15 | Plank | Dead bug |
+**Saturday: Lower A (Quads #1 + Calves)**
+| # | Lift | Sets × reps | Swap 1 | Swap 2 |
+|---|---|---|---|---|
+| 1 | Hack squat, belt squat, or leg press *(back squat only if low back feels fresh)* | 4 × 6–8 | Leg press | Bulgarian split squat |
+| 2 | Bulgarian split squat or walking lunges | 3 × 8–10 per leg | Reverse lunges | Bodyweight split squat |
+| 3 | Leg extension | 3 × 12–15 | Heels-elevated goblet squat | Slow split squat |
+| 4 | Standing calf raise | 4 × 10–15 | Leg press calf raise | Single-leg step calf raise |
+| 5 | Hanging knee raise or cable crunch *(optional)* | 2 × 12–15 | Plank | Dead bug |
 
-**Sunday: Upper A**
-| Lift | Sets × reps | Swap 1 | Swap 2 |
-|---|---|---|---|
-| Incline dumbbell press | 3 × 6–8 | Machine chest press | Feet-elevated push-up |
-| Pull-ups or lat pulldown | 3 × 6–10 | Chest-supported row | Backpack row |
-| Chest-supported row | 3 × 8–10 | Seated cable row | One-arm backpack row |
-| Flat dumbbell press or dips | 3 × 8–12 | Cable fly | Wide push-up |
-| Lateral raise | 4 × 12–15 | Machine lateral raise | Band lateral raise, if he has bands |
-| Curl superset with triceps pushdown | 3 × 10–12 each | Cable curl / overhead extension | Backpack curl / diamond push-up |
+**Sunday: Upper A (Chest, Back, Side Delts — 24 h leg recovery)**
+| # | Lift | Sets × reps | Swap 1 | Swap 2 |
+|---|---|---|---|---|
+| 1 | Incline dumbbell press | 3 × 6–8 | Machine chest press | Feet-elevated push-up |
+| 2 | Pull-ups or lat pulldown | 3 × 6–10 | Chest-supported row | Backpack row |
+| 3 | Flat dumbbell press or dips | 3 × 8–12 | Cable fly | Wide push-up |
+| 4 | Chest-supported row | 3 × 8–10 | Seated cable row | One-arm backpack row |
+| 5 | Lateral raise | 3 × 12–15 | Machine lateral raise | Band lateral raise, if he has bands |
+| 6 | Curl superset with triceps pushdown *(optional — cut or cap bike at 12 min if unpaired)* | 2 × 10–12 each | Cable curl / overhead extension | Backpack curl / diamond push-up |
 
-**Tuesday: Lower B**
-| Lift | Sets × reps | Swap 1 | Swap 2 |
-|---|---|---|---|
-| Leg press | 3 × 10–12 | Hack squat | Goblet squat |
-| Leg curl | 3 × 10–12 | Light dumbbell RDL | Towel hamstring slide |
-| Hip thrust | 3 × 8–12 | Back extension | Single-leg glute bridge |
-| Leg extension | 2 × 12–15 | Heels-elevated goblet squat | Slow split squat |
-| Calf raise | 3 × 12–15 | Single-leg dumbbell calf raise | Single-leg bodyweight calf raise |
-| Side plank | 2 × 30–45 s per side | Pallof press | Side plank at home |
+*(On an open floor, antagonist-pair 1+2 and 3+4 to shave ~8 min and run the full 20-min easy bike inside 60 min; unpaired works fine during YMCA crowding.)*
 
-**Thursday: Upper B**
-| Lift | Sets × reps | Swap 1 | Swap 2 |
-|---|---|---|---|
-| Seated dumbbell shoulder press | 3 × 8–10 | Machine shoulder press | Pike push-up |
-| Incline machine or cable chest press | 3 × 10–12 | Flat dumbbell press | Push-up |
-| Lat pulldown | 3 × 10–12 | Straight-arm pulldown | Backpack row |
-| Seated cable row | 3 × 10–12 | Chest-supported machine row | One-arm backpack row |
-| Lateral raise superset with rear-delt fly | 3 × 12–20 each | Dumbbell versions | Band versions, if he has bands |
-| Incline curl superset with overhead triceps extension (optional — first to cut) | 2 × 10–15 each | Hammer curl / dip machine | Backpack curl / diamond push-up |
+**Tuesday: Lower B (Hams/Glutes #1, Spine-Sparing + Quads + Calves)**
+| # | Lift | Sets × reps | Swap 1 | Swap 2 |
+|---|---|---|---|---|
+| 1 | Seated or lying leg curl *(first to pre-exhaust hams — needs lighter hinge load)* | 4 × 10–12 | Stability-ball curl | Towel hamstring slide |
+| 2 | Hip thrust *(machine or pad; zero axial spine load)* | 3 × 8–12 | 45° back extension | Single-leg glute bridge |
+| 3 | Dumbbell or barbell RDL *(straps ok; 2 RIR; swap if low back is tight)* | 3 × 8–10 | 45° back extension | Single-leg hip thrust |
+| 4 | Leg press *(feet low/mid; zero spine compression)* | 4 × 10–12 | Hack squat | Goblet squat |
+| 5 | Seated calf raise | 3 × 12–15 | Single-leg dumbbell calf raise | Single-leg bodyweight calf raise |
+| 6 | Side plank *(optional)* | 2 × 30–45 s per side | Pallof press | Side plank at home |
 
-**Why:** Two swaps per lift means a machine taken during the YMCA construction never causes a stall. Supersets on arms and shoulders keep the weeknight sessions short.
+**Thursday: Legs-First Top-Up + Upper B (Zero Spine Load on Legs + Lean Upper)**
+| # | Lift | Sets × reps | Swap 1 | Swap 2 |
+|---|---|---|---|---|
+| 1 | **Seated or lying leg curl** *(LEGS FIRST — no quad conflict with Sat, no spine load)* | 3 × 12–15 | Stability-ball curl | Towel hamstring slide |
+| 2 | **Calf raise** *(beside curl station or step)* | 3 × 12–15 | Single-leg DB calf raise | Single-leg step calf raise |
+| 3 | Incline machine or cable chest press | 3 × 10–12 | Flat dumbbell press | Push-up |
+| 4 | Lat pulldown | 2 × 10–12 | Straight-arm pulldown | Backpack row |
+| 5 | Seated cable row | 2 × 10–12 | Chest-supported machine row | One-arm backpack row |
+| 6 | DB lateral raise superset with rear-delt fly *(same DBs)* | 3 × 12–20 each | Cable/machine versions | Band versions, if he has bands |
+| 7 | Incline curl superset with overhead triceps extension *(optional — first to cut)* | 2 × 10–15 each | Hammer curl / dip machine | Backpack curl / diamond push-up |
 
-### 2.3 Volume check (weekly hard sets) [estimate]
+**Why:** Pre-exhausting hamstrings on Tuesday before RDLs and keeping Thursday's leg opener strictly seated/machine protects Donald's lower back after 10-hour shifts (John Meadows-style joint sparing). Two swaps per lift keep construction crowding from stalling a session. Single-station pairings avoid hogging machines at 5:30pm.
 
-| Muscle | Sets | Where |
-|---|---|---|
-| Chest | 9 | Sun incline 3 + Sun flat/dips 3 + Thu incline 3 |
-| Back | 12 | Sun pull-ups 3 + Sun row 3 + Thu pulldown 3 + Thu row 3 |
-| Side and rear delts | 10 | Sun lateral 4 + Thu lateral 3 + Thu rear delt 3 |
-| Biceps / triceps | about 5 direct each, plus pressing and pulling | Sun 3 + Thu 2 *(optional)* |
-| Quads | about 11 | Sat squat 3 + lunges 3 + Tue leg press 3 + extension 2 |
-| Hamstrings and glutes | about 12 | Sat RDL 3 + curl 3 + Tue curl 3 + hip thrust 3 |
-| Calves | 6 | Sat 3 + Tue 3 |
-| Core / abs | 2–5 | Tue side plank 2 + Sat knee raise/crunch 3 *(optional)* |
+### 2.3 Volume check (weekly direct hard sets) [estimate]
 
-Jarvis's first draft gave chest only 6 sets. This version adds the Sunday flat press or dips, as Antigravity did, for 9.
+*Lists primary direct sets with no sneaky double-counting. Core (non-optional) total = **65 sets/week** (77 with all optionals). Legs = **37 direct sets/week** (**56.9%** of core volume, **48.1%** of max).*
 
-**Why:** Around 10 hard sets a week per main muscle is a common target for keeping and building muscle, and the lean, athletic look depends most on shoulders, back and chest.
+| Priority | Muscle | Sets / wk | Where |
+|---|---|---:|---|
+| **#1** | **Quads** | **14** *(was 11)* | Sat squat 4 + Sat BSS/lunges 3 + Sat ext 3 + Tue leg press 4 |
+| **#1** | **Hamstrings & glutes** | **13** *(was 12; + glute overlap from Sat BSS/lunges)* | Tue curl 4 + Tue hip thrust 3 + Tue RDL 3 + Thu curl 3 *(pure hams: 10; pure glutes incl. Sat BSS: 9)* |
+| **#1** | **Calves** | **10** *(was 6)* | Sat 4 + Tue 3 + Thu 3 |
+| — | **Total Legs (non-overlapping)** | **37** *(was 29)* | Sat 14 + Tue 17 + Thu 6 |
+| — | Back | 10 *(was 12)* | Sun pull-ups 3 + Sun row 3 + Thu pulldown 2 + Thu row 2 |
+| — | **Chest** | **9** *(kept at 9)* | Sun incline 3 + Sun flat/dips 3 + Thu incline 3 |
+| — | Side and rear delts | 9 *(was 10)* | Sun lateral 3 + Thu lateral 3 + Thu rear delt 3 |
+| — | Biceps / triceps *(optional direct)* | 0–4 each *(plus 9 chest + 10 back)* | Sun 2 *(opt)* + Thu 2 *(opt)* |
+| — | Core / abs *(optional)* | 0–4 | Sat 2 *(opt)* + Tue 2 *(opt)* |
+
+**Why:** Legs lead every single upper-body muscle individually (14 quads, 13 hams/glutes, 10 calves) and claim over half the non-optional week, while chest stays at 9 sets and back/side-rear delts sit at 9–10 sets—enough to hold upper-body fullness and the lean V-taper during the cut without inflating session length.
 
 ### 2.4 Time check [estimate]
 
-Assumes about 45 seconds per set, rest of about 2–2.5 minutes after heavy sets, 1.5–2 minutes after medium sets and ~1–1.5 minutes inside supersets, plus 5 minutes to warm up and ~1–1.5 minutes per machine changeover.
+Assumes 40–45 s per working set (60 s for bilateral lunges/split squats, 65 s for both-side planks), rests of 2.5 min (heavy compounds), 1.5–2 min (medium lifts), 1–1.25 min (isolations/calves/inside supersets), **5 min warm-up**, and **1.25 min (75 s) machine changeover** per block.
 
-| Day | Working sets | Estimated time |
-|---|---|---|
-| Saturday | 15, plus 3 optional core | about 53–55 min (about 62 min with core), plus optional bike |
-| Sunday | **22** *(counts both halves of the 3-round arm superset)* | about 55 min lifting + 20 min bike = **about 75 min total** [estimate]. Sunday mornings have the time. |
-| Tuesday | 16 | about 44 min lifting + 9 min bike = **about 53 min total** [estimate] |
-| Thursday | **22** *(18 without the optional 2-round arm superset)* | about 43–50 min lifting + 10 min bike = **about 53–60 min total** [estimate] (about **48–52 min** if dropping optional arms on a crowded night) |
+| Day | Core sets (+ opt) | Lifting time | Bike | Total time |
+|---|---|---:|---:|---:|
+| **Saturday** | 14 (+2 core) | ~38.4 min *(~42.0 min w/ core)* | Optional 10 min easy | **~48–52 min** *(~38–42 min without bike)* |
+| **Sunday** *(unpaired)* | 15 (+4 arms) | ~39.8 min *(~45.4 min w/ arms)* | 15 min easy *(12 min if w/ arms)* | **~54.8 min** *(~57–60 min w/ arms)* |
+| *Sunday (if paired)* | *15 (+4 arms)* | *~31.8 min (~37.4 min w/ arms)* | *15–20 min easy* | ***~46.8–57.4 min*** |
+| **Tuesday** | 17 (+2 plank) | ~43.8 min *(~48.0 min w/ plank)* | ~8.5 min (`8×20/40`) | **~52.2 min** *(~56.4 min w/ plank)* |
+| **Thursday** *(sequential)* | 19 (+4 arms) | ~38.8 min *(~44.2 min w/ arms)* | 10 min threshold | **~48.8 min** *(~54.2 min w/ arms)* |
 
-Jarvis's Thursday had an overhead press, a flat press, a row, two supersets and a 10-minute bike, which lands around 55–60 minutes before counting changeovers. Marking the 2-round arm superset `optional` and pairing laterals with rear delts brings non-optional Thursday down to 18 sets (about 48–52 min including the bike)—reliably inside his 45–60 minute window even during YMCA crowding.
+*(All four days land strictly inside **45–60 min** including warm-up, rests, changeovers, and bike — with Thursday and Tuesday leaving 5–11 min of cushion for YMCA construction waits.)*
 
-Antigravity's Thursday had 4 sets of chest press, two back lifts, 4 sets of laterals, face pulls, an arm superset and the bike, which is more work than Jarvis's, so it doesn't fix the time problem it pointed out.
-
-**Why:** A weeknight session that runs past the time he has gets cut short or skipped, so the time and actual working-set counts have to be checked honestly, not assumed.
+**Why:** Counting real rest times, machine transitions, and bike duration upfront guarantees weeknight sessions don't quietly spill past 60 minutes and get cut short or skipped.
 
 ### 2.5 Progression
 
