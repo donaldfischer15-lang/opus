@@ -1853,4 +1853,21 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .sw-opt small { font-size: 13px; color: var(--ink-2); }
 .sw-more { margin-top: 6px; align-self: center; }
 
+/* Cook mode (recipe & prep view) */
+.ck-prog { display: flex; flex-direction: column; gap: 8px; }
+.ck-step { border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: linear-gradient(165deg, rgba(242, 211, 160, .10), rgba(242, 211, 160, .02) 65%); padding: 20px 18px; display: flex; flex-direction: column; gap: 14px; }
+.ck-step.done { opacity: .82; }
+.ck-amt { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-2); }
+.ck-text { font-family: var(--serif); font-size: 26px; line-height: 1.32; color: var(--ink); text-wrap: pretty; }
+.ck-timer { border-radius: var(--r-sm); border: 1px solid var(--line); background: rgba(0, 0, 0, .28); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ck-timer.on { border-color: var(--line-strong); }
+.ck-timer.done { border-color: var(--good); }
+.ck-tval { font-family: var(--display); font-size: 32px; line-height: 1; color: var(--gold-2); }
+.ck-timer.done .ck-tval { color: var(--good); }
+.ck-active { display: flex; gap: 8px; flex-wrap: wrap; }
+.ck-tchip { display: inline-flex; align-items: center; gap: 6px; }
+.row.ck-cur { background: rgba(242, 211, 160, .06); }
+.ck-btn-row { margin-top: 8px; }
+
+
 
