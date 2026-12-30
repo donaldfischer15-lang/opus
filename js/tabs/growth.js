@@ -272,19 +272,31 @@
         const btns = h('<div class="btns">' + (asks(l) ? '<button class="btn" type="button">' + (ans ? 'Read or edit your answer' : 'Answer in writing') + '</button>' : '') + '</div>');
         // keep hold of the answer button itself: Listen and Talk go in front of it, so its place in the row moves
         const wb = btns.firstElementChild;
-        btns.insertBefore(talkLink('btn quiet', 'Talk it through'), btns.firstChild);
+        const tl = talkLink('btn quiet', 'Talk it through');
+        if (tl) btns.insertBefore(tl, btns.firstChild);
         if (Opus.voice && l.body) btns.insertBefore(Opus.voice.button(l, 'btn quiet', 'Listen'), btns.firstChild);
         if (wb) wb.onclick = () => { api.close(true); writeAnswer(after, { prompt: l.question, kind, lessonId: l.id || undefined, title: KIND_NAME[kind], kicker: l.title || 'The sitting', tag: 'Cassius asks' }); };
-        api.foot.appendChild(btns);
+        if (wb || tl || (Opus.voice && l.body)) api.foot.appendChild(btns);
       }
     });
   }
-  /* the real conversation happens with Cassius himself, in Claude Duet: one tap from anywhere on the tab.
-     growth.json "talk": { "url" } can point it at his own chat; anything not on claude.ai falls back to the app's front door */
-  const TALK = 'https://claude.ai/messages';
-  const talkUrl = () => { const u = ((G() || {}).talk || {}).url; return typeof u === 'string' && /^https:\/\/claude\.ai\/[\w\-\/.?=&#%]*$/.test(u) ? u : TALK; };
+  /* Talk opens the Grok Bot Cassius chat only when growth.json "talk.url" is a valid allowlisted HTTPS URL.
+     If missing, still pointing at claude.ai, or invalid, hide the Talk card and buttons instead of sending him somewhere wrong. */
+  const TALK_HOSTS = ['grok.com', 'www.grok.com', 'x.com', 'www.x.com'];
+  function validateTalkUrl(raw) {
+    if (typeof raw !== 'string' || !raw || raw !== raw.trim()) return null;
+    if (/[\u0000-\u001f\u007f\\]/.test(raw)) return null;
+    let parsed;
+    try { parsed = new URL(raw); } catch (e) { return null; }
+    if (parsed.protocol !== 'https:') return null;
+    if (parsed.username || parsed.password) return null;
+    if (parsed.port && parsed.port !== '443') return null;
+    if (!TALK_HOSTS.includes(parsed.hostname.toLowerCase())) return null;
+    return parsed.href;
+  }
+  const talkUrl = () => validateTalkUrl(((G() || {}).talk || {}).url);
   // plain same-window links: a home-screen web app drops target=_blank and script-opened windows, so the tap just goes there
-  const talkLink = (cls, label) => { const a = document.createElement('a'); a.className = cls; a.href = talkUrl(); a.textContent = label; return a; };
+  const talkLink = (cls, label) => { const u = talkUrl(); if (!u) return null; const a = document.createElement('a'); a.className = cls; a.href = u; a.textContent = label; return a; };
 
   function writingSheet(w) {
     ui.sheet({ title: U.fmtDateShort(w.date), kicker: KIND_NAME[w.kind || ''] || 'Writing', render(api) {
@@ -666,16 +678,21 @@
           const n = noteOnWriting(w); if (n) b.appendChild(noteBox(n, 'Cassius on this'));
         });
       }
-      const tb = h('<div class="btns" style="margin-top:18px"></div>');
-      tb.appendChild(talkLink('btn quiet', 'Talk it through')); b.appendChild(tb);
+      const tl = talkLink('btn quiet', 'Talk it through');
+      if (tl) {
+        const tb = h('<div class="btns" style="margin-top:18px"></div>');
+        tb.appendChild(tl); b.appendChild(tb);
+      }
     } });
   }
 
-  /* ---------- Talk: the conversation lives in Claude Duet. One clean card here (no occluding floating pill). ---------- */
+  /* ---------- Talk: opens the Grok Bot Cassius chat when configured with a valid URL. Otherwise hidden. ---------- */
   function talkCard(g, num) {
+    const u = talkUrl();
+    if (!u) return null;
     const s = sec(num(), 'Talk');
-    const a = h('<a class="card g-talk"><img src="icons/cassius.svg" alt=""><span class="tx"><b>Talk with Cassius</b><small>Opens your chat with him in Claude Duet. Questions, pushback, anything that needs a back and forth.</small></span><svg class="g-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>');
-    a.href = talkUrl(); s.appendChild(a);
+    const a = h('<a class="card g-talk"><img src="icons/cassius.svg" alt=""><span class="tx"><b>Talk with Cassius</b><small>Opens your chat with him. Questions, pushback, anything that needs a back and forth.</small></span><svg class="g-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>');
+    a.href = u; s.appendChild(a);
     return s;
   }
 
@@ -941,7 +958,7 @@
   Opus.growth = {
     prompts, todayPrompt, promptUnit, currentUnit, resolvePrompts, restartPending, prose, growthPaused, restartGrowth,
     // exposed for tests
-    _: { answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach }
+    _: { answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting, resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach, validateTalkUrl, talkUrl, talkLink, talkCard }
   };
   Opus.tab({ id: 'growth', title: 'Growth', icon: 'laurel', render,
     badge: () => !!(Store.data.growth && Store.data.growth.updated && Store.data.settings.growthSeen !== Store.data.growth.updated) });

@@ -65,6 +65,7 @@ function loadOpus(files, seed) {
     atob: s => Buffer.from(s, 'base64').toString('binary'),
     TextEncoder,
     TextDecoder,
+    URL,
     fetch: () => Promise.reject(new Error('network disabled in tests'))
   }));
 
