@@ -1914,6 +1914,15 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .fg-sub { color: var(--dim); font-size: 12px; }
 .fg-add { flex: none; min-height: 36px; padding: 0 12px; }
 
+/* Free cash & Payday glance pill (Today) */
+.mg-pill { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--panel); text-align: left; min-height: 44px; }
+.mg-pill:active { background: var(--panel-2); }
+.mg-k { font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.mg-pill b { font-size: 15px; font-weight: 600; color: var(--gold-2); }
+.mg-p { margin-left: auto; color: var(--dim); font-size: 12px; }
+.mg-pill .chev { width: 16px; height: 16px; color: var(--dim); flex: none; }
+
+
 
 
 

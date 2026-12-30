@@ -82,6 +82,32 @@
     return el;
   }
 
+  function moneyGlanceData(d) {
+    d = d || new Date();
+    if (!Opus.money || !Opus.money.latestCash || !Opus.money.freeOf) return null;
+    const cash = Opus.money.latestCash();
+    if (!cash) return null;
+    const free = Opus.money.freeOf(cash);
+    if (free == null || !isFinite(free)) return null;
+    const payday = Opus.money.nextPayday ? Opus.money.nextPayday(d) : null;
+    const daysToPay = payday ? Math.max(0, U.daysBetween(d, payday)) : null;
+    const heldCount = Array.isArray(cash.held) ? cash.held.length : 0;
+    return { free, payday, daysToPay, heldCount, asOf: cash.date || null };
+  }
+
+  function moneyGlancePill(d) {
+    const m = moneyGlanceData(d);
+    if (!m) return null;
+    const payTxt = m.daysToPay === 0 ? 'Payday today' : m.daysToPay === 1 ? 'Payday tomorrow' : m.daysToPay != null ? 'Payday in ' + m.daysToPay + 'd' : '';
+    const el = h('<button class="mg-pill" type="button" aria-label="Open Money">' +
+      '<span class="mg-k">Free cash</span>' +
+      '<b class="num">' + U.money(m.free) + '</b>' +
+      (payTxt ? '<span class="small mg-p">' + U.esc(payTxt) + '</span>' : '') +
+      ui.icon('chev', 'chev ico') + '</button>');
+    el.onclick = () => Opus.go && Opus.go('money');
+    return el;
+  }
+
   function refreshInPlace(root) {
     const d = new Date(), items = Plan.itemsFor(d);
     root.querySelectorAll('.row[data-id]').forEach(r => r.classList.toggle('done', Plan.isChecked(d, r.dataset.id)));
@@ -181,6 +207,7 @@
     }
     if (!welcomeOpen() && S().welcomeShownOn !== todayKey()) afterNext(v, d);
     { const fg = fuelGaugeCard(d); if (fg) v.appendChild(fg); }
+    { const mg = moneyGlancePill(d); if (mg) v.appendChild(mg); }
     if (Opus.oneoffs) Opus.oneoffs.todayCard(v, d);
 
     const workoutPreview = w => {
@@ -1133,6 +1160,6 @@
     }).observe(view, { childList: true, subtree: true, characterData: true });
   });
 
-  Opus.today = { reviewSheet, writeSheet, trendsSheet, openFlow, routineSheet, annals, augurSheet, liftPage, dayPage, _: { weekGlanceData, fuelGaugeData } };
+  Opus.today = { reviewSheet, writeSheet, trendsSheet, openFlow, routineSheet, annals, augurSheet, liftPage, dayPage, _: { weekGlanceData, fuelGaugeData, moneyGlanceData } };
   Opus.tab({ id: 'today', title: 'Today', icon: 'today', render });
 })();
