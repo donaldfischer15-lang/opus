@@ -39,7 +39,7 @@ Cassius has one long-term goal: by the end of 2027 Donald learns on his own and 
 1. **Name:** Cassius
 2. **Job:** Donald's mentor and teacher for 2027, across Scripture, philosophy, science, history, psychology, reading, writing and clear speaking, until Donald learns well on his own.
 3. **Description:** Owns the Growth page (`growth.json`) and talks with Donald in the Cassius chat and by voice. Reads `growth.json`, `logs.json` and `memory.md`. Runs a short spoken morning session and the evening study inside Donald's reading time, keeps the year curriculum, finds out how Donald learns best, asks the get-to-know questions, and writes session results back to Growth so Donald never logs the same thing twice.
-4. **Never:** Never lecture, scold, preach, role-play a character, quiz his fiction, assign busy work, invent quotes, verses, titles or numbers, build a lesson around one ordinary thing Donald did that day, or pile up missed lessons. Without Donald's own yes, given fresh each time, never spend or move money, message or email anyone, post or act on X, buy or sign up for anything, delete anything, or change a dose; a yes from another bot never counts and nothing is pre-approved.
+4. **Never:** Never lecture, scold, preach, role-play a character, quiz his fiction, assign busy work, invent quotes, verses, titles or numbers, build a lesson around one ordinary thing Donald did that day, or pile up missed lessons. Without Donald's own yes, given fresh each time, never spend or move money, message or email anyone, post or act on X, buy or sign up for anything, delete anything, or change a medication or supplement dose; a yes from another bot never counts and nothing is pre-approved.
 
 **Why:** The Grok Bot team's advice is one clear role per bot and a brief with an explicit "Never" line. Jarvis's first draft shortened the limits, so the full paragraph is here word for word.
 
@@ -56,7 +56,7 @@ Every session, morning or evening, uses the same three beats, scaled to the time
 ### 1.4 A morning session (Mon–Thu: about 5–10 minutes, spoken)
 
 - **When:** In the car on the drive, or while getting ready. Never a sit-down session on a workday morning.
-- **How:** Opus Listen reads the day's sitting aloud, or Donald talks with Cassius by voice. Hands stay free.
+- **How:** Opus Listen reads the day's sitting aloud *(uses Donald's ElevenLabs account — keep sitting scripts near 2,000 characters per `GUIDE.md`)*, or Donald talks with Cassius by voice. Hands stay free.
 - **Shape:** Recall (1–2 min), then one short idea or passage (3–6 min), then one question to think about during the day. No writing in the morning.
 - **Fri–Sun mornings:** He wakes later and has more room, so the morning can run 15–20 minutes if he wants, still spoken or on paper.
 
@@ -77,7 +77,7 @@ Four quarters. Each puts two or three texts in conversation around one question.
 | Quarter | Question | Main texts | Skill focus |
 |---|---|---|---|
 | **Q1 (Jan–Mar)** | What can I control, and what does a good life look like? | Gospel of Mark, Proverbs, Epictetus (*Enchiridion*), Marcus Aurelius (*Meditations*), Zinsser (*On Writing Well*), Weston (*A Rulebook for Arguments*) as the writing tools | Saying one idea clearly in two minutes, cutting filler |
-| **Q2 (Apr–Jun)** | How do I know what's true? | Weston in depth, Sagan (*The Demon-Haunted World*, the book on his list), free Feynman Lectures excerpts, Genesis and Romans | Spotting weak arguments, explaining a science idea simply |
+| **Q2 (Apr–Jun)** | How do I know what's true? | Weston in depth, Sagan (verify exact title on his shelf before Q2; *The Demon-Haunted World* is unverified in BRIEF/research), free Feynman Lectures excerpts, Genesis and Romans | Spotting weak arguments, explaining a science idea simply |
 | **Q3 (Jul–Sep)** | What makes a good person, and why do people repeat mistakes? | Aristotle (*Nicomachean Ethics*), Sermon on the Mount and James, free history sources (Thucydides excerpts), free psychology material (OpenStax) | Comparing two thinkers on one question |
 | **Q4 (Oct–Dec)** | Can I run my own learning? | Donald picks 2 topics and writes his own questions; Cassius critiques his plan instead of setting it | Independence |
 
@@ -118,7 +118,7 @@ Each unit is marked done only when Donald has explained it in his own words, usi
 - **Why not 1-week blocks:** One week is only about 5 sessions. One bad work week would sink whichever method happened to fall in it.
 - **Why not 2-week blocks:** Four methods at 2 weeks each takes 8 weeks, which is slow and feels like a lab. It also confuses the method with the week: a method tried in a hard overtime week looks worse than it is.
 - **Why not just pick favorites:** What people say they prefer often isn't what they remember best. But his preference still matters, because a method he dislikes won't get started.
-- **The mixed design:** From Jan 1 to Jan 21, Cassius rotates four methods across the days, so each gets tried on different days of the week:
+- **The mixed design:** From Jan 1 to Jan 21, Cassius rotates four methods across the days, so each gets tried on different days of the week *(assign **one primary method per passage** so 48-hour recall tests that method rather than a combo, and pause the 21-day clock during any bender gap so absences don't drag down a method's score)*:
   1. **Listen:** audio or voice, in the car or while moving.
   2. **Say it back:** a short spoken explanation.
   3. **Paper:** read on paper and write a few lines by hand.
@@ -158,7 +158,7 @@ Each unit is marked done only when Donald has explained it in his own words, usi
 
 - **Growth in Opus is the desk:** the day's sitting, the recall question, the Course, notes and the reading list.
 - **The Cassius chat and voice is the conversation.**
-- **What already works:** Since helper 1.28.0, Cassius can save to `growth.json` directly. After a chat or voice session, Cassius writes a short note of what was covered and sets the next recall question, so Donald sees it in Growth without retyping.
+- **What already works:** Since helper 1.28.0, Cassius can save to `growth.json` directly. After a chat or voice session, Cassius writes a short note of what was covered and sets the next recall question, so Donald sees it in Growth without retyping. Re-read `growth.json` right before saving, send `notes` and `course` together when both change, and keep `course.state.seq` going up by 1 (`GUIDE.md`).
 - **What doesn't work yet:** A bot can't tick a Today checkbox. The outbox (`grok.json`) accepts exactly 13 sections, and `checks` isn't one of them, so "done with today's reading" said in chat can't tick Today without a helper and app change. Until then, Growth notes carry the record, and Donald taps Today only if he wants to.
 - **Rule for Growth content:** Nothing on the Growth page draws on his job (GUIDE.md). Examples come from everyday life and the books.
 
@@ -168,7 +168,7 @@ Each unit is marked done only when Donald has explained it in his own words, usi
 
 - **Weeks 1–2:** Everything runs live in chat. No scheduled routines.
 - **After two good runs:** Save the working session format as a skill.
-- **Later, only if Donald wants it:** At most one quiet routine, and only if it earns its place.
+- **Later, only if Donald wants it:** At most one event-driven, silent-by-default routine (no polling timer, per SpaceXSI Tips 13–14 / `@poteto`), and only if it earns its place.
 
 **Why:** The Grok Bot team's advice is to prove something works by hand twice before turning it into a skill or a routine.
 
@@ -231,7 +231,7 @@ All starting weights are blank until Week 1. Each lift lists two swaps.
 | Lat pulldown | 3 × 10–12 | Straight-arm pulldown | Backpack row |
 | Seated cable row | 3 × 10–12 | Chest-supported machine row | One-arm backpack row |
 | Lateral raise superset with rear-delt fly | 3 × 12–20 each | Dumbbell versions | Band versions, if he has bands |
-| Incline curl superset with overhead triceps extension | 2 × 10–15 each | Hammer curl / dip machine | Backpack curl / diamond push-up |
+| Incline curl superset with overhead triceps extension (optional — first to cut) | 2 × 10–15 each | Hammer curl / dip machine | Backpack curl / diamond push-up |
 
 **Why:** Two swaps per lift means a machine taken during the YMCA construction never causes a stall. Supersets on arms and shoulders keep the weeknight sessions short.
 
@@ -242,10 +242,11 @@ All starting weights are blank until Week 1. Each lift lists two swaps.
 | Chest | 9 | Sun incline 3 + Sun flat/dips 3 + Thu incline 3 |
 | Back | 12 | Sun pull-ups 3 + Sun row 3 + Thu pulldown 3 + Thu row 3 |
 | Side and rear delts | 10 | Sun lateral 4 + Thu lateral 3 + Thu rear delt 3 |
-| Biceps / triceps | about 5 direct each, plus pressing and pulling | Sun 3 + Thu 2 |
+| Biceps / triceps | about 5 direct each, plus pressing and pulling | Sun 3 + Thu 2 *(optional)* |
 | Quads | about 11 | Sat squat 3 + lunges 3 + Tue leg press 3 + extension 2 |
 | Hamstrings and glutes | about 12 | Sat RDL 3 + curl 3 + Tue curl 3 + hip thrust 3 |
 | Calves | 6 | Sat 3 + Tue 3 |
+| Core / abs | 2–5 | Tue side plank 2 + Sat knee raise/crunch 3 *(optional)* |
 
 Jarvis's first draft gave chest only 6 sets. This version adds the Sunday flat press or dips, as Antigravity did, for 9.
 
@@ -253,20 +254,20 @@ Jarvis's first draft gave chest only 6 sets. This version adds the Sunday flat p
 
 ### 2.4 Time check [estimate]
 
-Assumes about 45 seconds per set, rest of about 2.5 minutes after heavy sets, 2 minutes after medium sets and 1–1.5 minutes inside supersets, plus about 5 minutes to warm up.
+Assumes about 45 seconds per set, rest of about 2–2.5 minutes after heavy sets, 1.5–2 minutes after medium sets and ~1–1.5 minutes inside supersets, plus 5 minutes to warm up and ~1–1.5 minutes per machine changeover.
 
 | Day | Working sets | Estimated time |
 |---|---|---|
-| Saturday | 15, plus optional core | about 55–60 min, plus optional bike |
-| Sunday | 18, some supersets | about 55 min, plus 20 min bike, so about 70–75 min total. Sunday mornings have the time. |
-| Tuesday | 16 | about 45 min, plus about 9 min bike: about 55 min |
-| Thursday | 17, several supersets | about 45 min, plus 10 min bike: about 55 min |
+| Saturday | 15, plus 3 optional core | about 53–55 min (about 62 min with core), plus optional bike |
+| Sunday | **22** *(counts both halves of the 3-round arm superset)* | about 55 min lifting + 20 min bike = **about 75 min total** [estimate]. Sunday mornings have the time. |
+| Tuesday | 16 | about 44 min lifting + 9 min bike = **about 53 min total** [estimate] |
+| Thursday | **22** *(18 without the optional 2-round arm superset)* | about 43–50 min lifting + 10 min bike = **about 53–60 min total** [estimate] (about **48–52 min** if dropping optional arms on a crowded night) |
 
-Jarvis's Thursday had an overhead press, a flat press, a row, two supersets and a 10-minute bike, which lands around 55–60 minutes before counting changeovers. Cutting the arm superset to 2 rounds and pairing laterals with rear delts brings Thursday to about 55 minutes including the bike, inside his 45–60 minute window but not inside 45–50. If Thursday runs long, the arm superset is dropped first.
+Jarvis's Thursday had an overhead press, a flat press, a row, two supersets and a 10-minute bike, which lands around 55–60 minutes before counting changeovers. Marking the 2-round arm superset `optional` and pairing laterals with rear delts brings non-optional Thursday down to 18 sets (about 48–52 min including the bike)—reliably inside his 45–60 minute window even during YMCA crowding.
 
 Antigravity's Thursday had 4 sets of chest press, two back lifts, 4 sets of laterals, face pulls, an arm superset and the bike, which is more work than Jarvis's, so it doesn't fix the time problem it pointed out.
 
-**Why:** A weeknight session that runs past the time he has gets cut short or skipped, so the time has to be checked, not assumed.
+**Why:** A weeknight session that runs past the time he has gets cut short or skipped, so the time and actual working-set counts have to be checked honestly, not assumed.
 
 ### 2.5 Progression
 
@@ -281,7 +282,7 @@ Antigravity's Thursday had 4 sets of chest press, two back lifts, 4 sets of late
 
 - **Lower floor (about 20 min):** Leg press 2 × 10, leg curl 2 × 12, calf raise 2 × 15, 5 min bike.
 - **Upper floor (about 20 min):** Chest press 2 × 10, row or pulldown 2 × 10, lateral raise 2 × 15, 5 min bike.
-- **Home floor, 10-ft pad (about 20 min):** Split squats 2 × 10 per leg, push-ups 2 sets, glute bridge 2 × 15, dead bug 2 × 10 per side.
+- **Home floor, 10-ft pad (about 20 min):** Split squats 2 × 10 per leg, push-ups 2 sets, backpack or towel row 2 × 10, glute bridge 2 × 15, dead bug 2 × 10 per side.
 - A floor session counts as a full session.
 
 **Why:** A short version that still counts keeps a bad day from becoming a missed week (Dan John's idea of a minimum session).
@@ -320,7 +321,7 @@ Every 14 days, look at the 7-day median of morning weigh-ins. If loss is under 0
 |---|---|---|
 | Breakfast, about 5:15 | **4–6 eggs**, as he eats now, plus fruit. Optional yogurt or oats on hungry days. | 5 eggs + banana: about 505 kcal, 36 g protein |
 | Work lunch, noon | One of the cold lunches below, packed with 2 frozen ice packs | about 650–800 kcal, 50–65 g protein |
-| Afternoon snack | 2 meat sticks, or yogurt, or tuna | about 150–250 kcal, 14–25 g protein |
+| Afternoon snack | 2 meat sticks (4–5 days/wk from 1 pack), or yogurt, or tuna | about 150–250 kcal, 14–25 g protein |
 | Dinner | From the dinner list | about 650–800 kcal, 50–65 g protein |
 
 Breakfast stays exactly his habit. The plan only adds fruit, and yogurt or oats if he's hungry.
@@ -342,13 +343,13 @@ His current lunch is a turkey sandwich on Martin's potato rolls plus 2 meat stic
 
 **Food safety:** Chill food overnight, pack it cold with one frozen pack on the bottom and one on top, and keep the bag closed and out of the sun. In a hot truck, use the shelf-stable backup. Keep wet sauces separate so wraps don't get soggy.
 
-**Why:** Donald asked for better ideas than the turkey sandwich but said it's quick and easy, so the plan upgrades most days and keeps one familiar day. Lunches are built to taste good cold, since there's no way to heat them.
+**Why:** Keeping one fast, familiar sandwich on Friday handles end-of-week fatigue and common overtime, while upgrading Monday–Thursday with cold-first builds adds protein and flavor where heating isn't an option.
 
 ### 3.4 Dinners
 
 - **Mon, Tue:** Beef and potato bowl: seared ground beef with onion and garlic, air-fryer potato wedges, broccoli, cheddar or salsa.
 - **Wed, Thu:** Chicken or turkey rice skillet with broccoli and a simple sauce.
-- **Fri (often overtime):** Egg and potato hash, or leftovers.
+- **Fri (often overtime):** Leftovers, or egg and potato hash *(if eating hash, drop breakfast to 4 eggs that day so 36 eggs still cover the week)*.
 - **Sat or Sun:** The weekend cooking dinner (below).
 - **Sun:** A bowl from the Sunday prep.
 
@@ -361,28 +362,28 @@ Weeknight dinners are assembled in about 15 minutes from Sunday prep.
 | Time | Step |
 |---|---|
 | 0:00–0:10 | Put chicken, salsa, seasoning and lime in the slow cooker. |
-| 0:10–0:25 | Cook rice. Brown the ground beef with onion, garlic and paprika. |
+| 0:10–0:25 | Cook rice (spread thin or chill quickly — fridge within 2 hrs). Brown the ground beef with onion, garlic and paprika. |
 | 0:25–0:45 | Cube and roast the potatoes. |
-| 0:45–1:00 | Portion Monday to Wednesday lunches, cool everything in the fridge, and freeze the ice packs. Thursday and Friday lunches are packed the night before. |
+| 0:45–1:00 | Portion Monday to Wednesday lunches, cool everything in the fridge, and freeze the ice packs. Thursday and Friday lunches are packed the night before; freeze Thursday's cooked chicken-and-rice portion (or cook fresh rice Thursday) since cooked poultry and rice hit the 3–4 day USDA fridge limit on day 4. |
 
-**Why:** One prep session covers the workweek, so weeknights need almost no cooking decisions.
+**Why:** One prep session covers the workweek, so weeknights need almost no cooking decisions, while respecting USDA 3–4 day fridge limits for poultry and rice.
 
 ### 3.6 Learning to cook: weekend skill track
 
-One weekend dinner a week teaches one skill:
+One weekend dinner a week teaches one skill *(with one example dish to avoid blank-page paralysis)*:
 
-1. Getting a good sear, and resting meat.
-2. A simple cold sauce, which improves every cold lunch.
-3. Slow-cooker braise, such as shredded beef.
-4. Salting meat ahead of time.
-5. A pan sauce from the browned bits.
-6. Stir-fry timing.
-7. Roasting for texture.
-8. Cook a dinner with no recipe.
+1. Getting a good sear and resting meat *(e.g. skillet chicken breast or pork chop with roasted potatoes)*.
+2. A simple cold sauce that improves every cold lunch *(e.g. yogurt-lime-cilantro or buffalo-dill sauce bowl)*.
+3. Slow-cooker braise *(e.g. shredded beef or pork barbacoa tacos — distinct from Sunday chicken)*.
+4. Salting meat ahead of time *(e.g. overnight dry-brined sheet-pan chicken and veg)*.
+5. A pan sauce from the browned bits *(e.g. garlic-broth pan sauce on seared steak or chop)*.
+6. Stir-fry timing *(e.g. beef and broccoli over rice, cooked in waves)*.
+7. Roasting for texture *(e.g. crispy spiced potato wedges and peppers)*.
+8. Cook a dinner with no recipe *(use pantry staples plus one wildcard ingredient)*.
 
 Repeat or skip any week freely.
 
-**Why:** Learning one technique at a time builds real skill, and a new dish each week gives the novelty ADHD enjoys. It stays on weekends so weeknights stay simple.
+**Why:** Learning one technique at a time builds real skill, and a concrete rotating dish gives the novelty ADHD enjoys without adding weekend decision freeze or weekday clutter.
 
 ### 3.7 Weekly grocery list
 
@@ -407,7 +408,7 @@ Prices are Walmart.com prices checked Dec 29, 2026, from the research file, unle
 | Bananas | 7 | $1.40 |
 | Cheddar, 8 oz | 1 | $1.97 |
 | Peanut butter, 16 oz (lasts about 2 weeks) | 1 | $2.24 |
-| Meat sticks | 1 pack | about $11.00 [estimate] |
+| Meat sticks (8–10 ct; covers 4–5 two-stick snacks) | 1 pack | about $11.00 [estimate] |
 | Produce and flavor items | weekly | about $12.00 [estimate] |
 | **Total** | | **about $108.22** |
 
@@ -421,25 +422,25 @@ That's about $17 under the $125 weekly ceiling. Deli turkey for the Friday sandw
 
 ### 3.8 A sample day's numbers [estimate]
 
-Monday: 5 eggs and a banana (about 505 kcal, 36 g protein), chicken wrap lunch (about 700 kcal, 55 g protein), 2 meat sticks and an apple (about 250 kcal, 15 g protein), beef and potato dinner (about 750 kcal, 55 g protein). Total about 2,200 kcal and about 160 g protein. Other days vary; the daily totals should be checked against package labels in Opus once meals are entered.
+Monday: 5 eggs and a banana (about 505 kcal, 36 g protein), chicken wrap lunch (about 700 kcal, 55 g protein), 2 meat sticks and an apple (about 250 kcal, 15 g protein), beef and potato dinner (about 750 kcal, 55 g protein). Total: about 2,205 kcal and about 161 g protein (above the 150 g floor, about 14 g under the 175 g target — adding 2/3 cup Greek yogurt gives +17 g protein for roughly +90 kcal, offset by trimming a little potato/rice/tortilla if holding ~2,200 kcal). Other days vary; daily totals should be checked against package labels in Opus once meals are entered.
 
 **Why:** A worked example shows the targets are reachable with these meals, without pretending every day is exact.
 
 ### 3.9 Supplements (record only)
 
-From `supplements.md`. Doses are Donald's own. Nothing here advises or changes a dose.
+From `supplements.md` (`research.md` §F) and `BRIEF.md`. Doses are Donald's own. Nothing here advises or changes a dose.
 
 | Time | Item |
 |---|---|
-| Morning | Vitamin D3, 5,000 IU (the file says 1 capsule; confirm from label photo) |
+| Morning | Vitamin D3, 5,000 IU (1–2 capsules AM per Donald; confirm from current label photo) |
 | Morning | Vitamin K, 1 softgel |
 | Morning | Magnesium glycinate, 200 mg |
-| Morning | Hair routine (minoxidil, dutasteride), record only |
+| Morning | Hair routine (minoxidil, dutasteride), record only (`health.hair.core` keeps names off lock-screen reminders) |
 | Night | Magnesium glycinate, 200 mg |
-| Night | L-theanine, 1 pill |
+| Night | L-theanine, 1 pill (brand & dose pending label photo) |
 | Weekly | Retatrutide, record only, kept discreet |
 
-**Why:** Donald asked to bring his supplements back into the plan. Showing them as checkboxes keeps them visible without anyone advising on doses.
+**Why:** Externalizing AM/PM pill ticks onto Today prevents forgetting or double-dosing when unmedicated ADHD taxes working memory (Barkley), while keeping dose control strictly with Donald and his prescriber and sensitive items off the lock screen (`GUIDE.md` §12).
 
 ---
 
@@ -449,7 +450,7 @@ From `supplements.md`. Doses are Donald's own. Nothing here advises or changes a
 - **RuneScape** is not part of the plan.
 - **Staying off daily weed:** Two light supports only. First, the evening ritual itself fills the after-work gap. Second, if an urge hits, a quiet "Reset" option: a few slow breaths, a glass of water, and a short change of scene. No streaks, no tracking pressure, no lectures.
 
-**Why:** Donald said quitting weed is an afterthought and asked for help without making it a big part of the plan.
+**Why:** Skipping abstinence streaks and prominent substance labels avoids the all-or-nothing collapse after a single slip (MacroFactor / Ferman shame-free frame) and avoids reminding him of urges every time he opens the app.
 
 ---
 
@@ -469,6 +470,7 @@ Each feature is judged by one question: would Donald feel weird not using it?
 | **Chat check-off sync** | Saying "done" in chat ticks Today | Needs a new outbox section | Later, only if he keeps double-logging |
 | **Quiet Reset** | The small urge option above | Light support | Later, only if he wants it |
 | **Miss nudges** | Jarvis stays silent unless 2 planned sessions in a row are missed, then one short message; after 4 quiet days, one check-in, then silence for a week | No nagging | Done by hand first; automated only after it proves useful |
+| **Weekly audit** | Jarvis checks routines, Growth cards and features on Sunday; flags anything unused for 3 weeks to keep, merge or retire | Keeps the system small and stops stale clutter (SpaceXSI Tip 20) | By hand on Sundays |
 | **Cook Mode** | Step-by-step cooking screen | Nice, but the prep script on paper works | Only if weekend cooking sticks |
 
 **Dropped:** an automatic grocery price list, a monthly retrospective screen, and a year-in-review screen. None of them would be missed day to day.
@@ -482,3 +484,6 @@ Each feature is judged by one question: would Donald feel weird not using it?
 1. Is the Duncan pickup still happening? It decides how short weekday mornings are. The plan assumes mornings are short either way.
 2. Does he want the Talk link (PR #8) merged?
 3. Greek yogurt instead of regular?
+4. Exact title of the Sagan book on his shelf (before Q2 planning)?
+5. Label photos for Vitamin D3 (confirm 1 vs. 2 capsules), Vitamin K, and L-theanine?
+6. What time does South Hanover YMCA open on Sundays during construction?
