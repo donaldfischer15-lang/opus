@@ -1924,3 +1924,16 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .g-class .g-cbtns { margin-left: auto; }
 .g-answerrow { display: flex; justify-content: flex-end; margin-top: 12px; }
 .g-answerrow + .g-task { margin-top: 10px; }
+
+/* Mind · Spirit · Body daily check (Today, Opus 1.56.0) */
+.msb { padding: 12px 12px 8px; margin: 10px 0; }
+.msb-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.msb-h b { font-size: 16px; }
+.msb-n { margin-top: 2px; opacity: .8; }
+.msb-l { display: grid; gap: 6px; margin-top: 8px; }
+.msb-i { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 10px; text-align: left; border-radius: var(--r-sm); border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.msb-i .tx { display: flex; flex-direction: column; gap: 2px; }
+.msb-i .tx b { font-size: 15px; }
+.msb-i .tx small { font-size: 13px; opacity: .85; }
+.msb-i.done .tx b { opacity: .7; }
+.upg .card.pad { padding: 12px 14px; }

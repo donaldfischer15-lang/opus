@@ -640,6 +640,32 @@
     const ix = ds.map(x => U.DAYS.indexOf(x)).sort((a, b) => a - b), run = ix.every((x, i) => !i || x === ix[i - 1] + 1);
     return run && ix.length > 2 ? 'same meals ' + U.DAY_NAMES[ix[0]] + ' to ' + U.DAY_NAMES[ix[ix.length - 1]] : 'same meals ' + ix.map(i => U.DAY_NAMES[i].slice(0, 3)).join(', ');
   }
+
+  /* This week's upgrade (food.upgrades), shown on Food › Today and Plan & Prep from its start date (Opus 1.56.0) */
+  function upgradeCard(d) {
+    const up = (Plan.p.food || {}).upgrades;
+    if (!up || !Array.isArray(up.steps) || !up.steps.length) return null;
+    const k = U.key(d);
+    if (up.start && k < up.start) return null;
+    let cur = up.steps.find(s => s && s.from && s.through && k >= s.from && k <= s.through);
+    let later = false;
+    if (!cur) {
+      const last = up.steps[up.steps.length - 1];
+      if (last && last.through && k > last.through && up.later) { cur = up.later; later = true; }
+      else return null;
+    }
+    const fmt = key => { const x = U.parseKey(key); return U.DAY_NAMES[x.getDay()].slice(0, 3) + ' ' + U.MONTHS[x.getMonth()].slice(0, 3) + ' ' + x.getDate(); };
+    const when = later ? 'From ' + fmt(cur.from || k) : (cur.week ? 'Week ' + cur.week + ' · ' : '') + fmt(cur.from) + ' – ' + fmt(cur.through);
+    const kept = up.steps.filter(s => s && s.through && s.through < k && s !== cur);
+    const el = h('<div class="sec upg"><div class="sh"><span class="r">+</span><span class="t">This week’s upgrade</span><span class="c">' + U.esc(when) + '</span></div>' +
+      '<div class="card pad"><div class="serif-h" style="font-size:18px">' + U.esc(cur.title || '') + '</div>' +
+      (cur.detail ? '<p class="small" style="margin:6px 0 0">' + U.esc(cur.detail) + '</p>' : '') +
+      (kept.length ? '<p class="small" style="margin:6px 0 0;opacity:.8">Keep going with: ' + U.esc(kept.map(s => s.short || s.title).join(' · ')) + '</p>' : '') +
+      (up.optional && up.optional.title ? '<p class="small" style="margin:6px 0 0;opacity:.8"><b>' + U.esc(up.optional.title) + '</b>' + (up.optional.detail ? ' ' + U.esc(up.optional.detail) : '') + '</p>' : '') +
+      '</div></div>');
+    return el;
+  }
+
   let foodView = 'today';
 
   function lastMealEaten(mealId, d) {
@@ -666,6 +692,8 @@
       Opus.refresh();
     });
     v.appendChild(seg);
+
+    { const uc = upgradeCard(d); if (uc) v.appendChild(uc); }
 
     if (foodView === 'today') {
       // today: the planned meals, what you actually ate of them, and anything extra
@@ -856,16 +884,17 @@
     // this week and next
     const wkSec = h('<div class="sec"><div class="sh"><span class="r">' + R() + '</span><span class="t">The rotation</span><span class="c">' + U.esc(planDaysLabel()) + '</span></div><div class="card"></div></div>');
     const nextW = Plan.rotationWeek(U.addDays(U.weekStart(d), 7));
-    const meals = Plan.weekMeals(d), nmeals = Plan.weekMeals(U.addDays(U.weekStart(d), 7));
+    const meals = Plan.rotationRows(d), nmeals = Plan.rotationRows(U.addDays(U.weekStart(d), 7));
     meals.forEach(m => {
-      const n = nmeals.find(x => x.slotKey === m.slotKey), ml = macroLine(m);
-      const r = h('<div class="row tap" style="align-items:flex-start"><span class="tag" style="min-width:74px;padding-top:3px">' + (SLOTS[m.slotKey] || m.slotKey) + '</span><span class="tx"><b>' + U.esc(m.name) + '</b>' + (ml ? '<small class="num">' + ml + '</small>' : '') + (n && nextW && nextW.index !== rw.index ? '<small>Next week: ' + U.esc(n.name) + '</small>' : '') + '</span>' + ui.icon('chev', 'chev ico') + '</div>');
+      const n = nmeals.find(x => x.slotKey === m.slotKey && (x.daysLabel || '') === (m.daysLabel || '')), ml = macroLine(m);
+      const r = h('<div class="row tap" style="align-items:flex-start"><span class="tag" style="min-width:74px;padding-top:3px">' + (SLOTS[m.slotKey] || m.slotKey) + (m.daysLabel ? '<small style="display:block;font-size:11px;margin-top:2px">' + U.esc(m.daysLabel) + '</small>' : '') + '</span><span class="tx"><b>' + U.esc(m.name) + '</b>' + (ml ? '<small class="num">' + ml + '</small>' : '') + (n && nextW && nextW.index !== rw.index ? '<small>Next week: ' + U.esc(n.name) + '</small>' : '') + '</span>' + ui.icon('chev', 'chev ico') + '</div>');
       r.onclick = () => mealSheet(m.id);
       wkSec.querySelector('.card').appendChild(r);
     });
     { // one day of this week's meals, all in
       const sum = { kcal: 0, protein: 0 }; let any = false, est = false;
-      meals.forEach(m => { const x = Plan.macros(m); if (x && x.kcal != null) { any = true; if (x.estimate) est = true; sum.kcal += x.kcal; sum.protein += x.protein || 0; } });
+      const dayList = ['breakfast', 'lunch', 'snack', 'dinner'].map(sl => Plan.mealFor(d, sl)).filter(Boolean);
+      dayList.forEach(m => { const x = Plan.macros(m); if (x && x.kcal != null) { any = true; if (x.estimate) est = true; sum.kcal += x.kcal; sum.protein += x.protein || 0; } });
       if (any) wkSec.appendChild(h('<p class="small num" style="padding:0 4px">A day of this week’s meals is about ' + n0(sum.kcal) + ' calories and ' + n0(sum.protein) + ' g protein' + (est ? ' (estimates)' : '') + '.</p>'));
     }
     v.appendChild(wkSec);
@@ -917,4 +946,6 @@
 
   Opus.food = { againPicks, logAgain, weighIn, prepSheet, groceryCard, mealSheet, eatSheet, addFood, eatenLine, supplies };
   Opus.tab({ id: 'food', title: 'Food', icon: 'food', render });
+
+  Opus.food = Object.assign(Opus.food || {}, { upgradeCard });
 })();
