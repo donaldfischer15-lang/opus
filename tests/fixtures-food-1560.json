@@ -1,0 +1,1589 @@
+{
+  "goal": "Simple repeating meals for a cut: about 2,200 kcal / 175 g protein [estimate], fresh single-serving dinners, one new food upgrade each week from Jan 1, groceries under $125/week.",
+  "days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat",
+    "sun"
+  ],
+  "budgetPerWeek": 125,
+  "prepDay": null,
+  "prepTime": null,
+  "rules": [
+    "Cook one fresh dinner each night. No Sunday bulk prep.",
+    "Freeze raw meat you will not use within 1–2 days. Move tomorrow’s meat to the fridge after dinner. Keep the second deli turkey tub sealed until needed.",
+    "Make next day’s lunch the night before and refrigerate. Pack with 2 frozen ice packs (bottom and top), keep the insulated bag closed and away from heat. If no ice packs, take the peanut butter roll backup.",
+    "Throw away refrigerated or perishable lunch meat if it has been above 40°F for more than 2 hours (1 hour above 90°F).",
+    "Dinner schedule: Mon chicken, Tue beef, Wed turkey pasta, Thu chicken, Fri turkey pasta, Sat beef, Sun chicken.",
+    "Upgrade schedule: week 1 (Jan 1–7) spinach in the eggs; week 2 (Jan 8–14) onions in the taco beef; week 3 (Jan 15–21) try 1 tbsp ground flax in the yogurt and ½ oz almonds as a snack; later oats in the yogurt or sweet potato at dinner. No peppers.",
+    "Buy the same grocery list weekly; skip staples you still have enough of."
+  ],
+  "sections": [
+    "Produce",
+    "Meat",
+    "Dairy & eggs",
+    "Bakery",
+    "Pantry",
+    "Frozen",
+    "Other"
+  ],
+  "rotation": {
+    "start": "2027-01-01",
+    "weeks": [
+      {
+        "name": "Simple week — repeats every week",
+        "breakfast": "simple-breakfast-eggs",
+        "lunch": "simple-lunch-turkey",
+        "snack": "simple-snack-yogurt",
+        "dinner": "simple-dinner-chicken-rice",
+        "dinnerTue": "simple-dinner-beef-potato",
+        "dinnerSat": "simple-dinner-beef-potato",
+        "dinnerWed": "simple-dinner-turkey-pasta",
+        "dinnerFri": "simple-dinner-turkey-pasta"
+      }
+    ]
+  },
+  "meals": {
+    "simple-breakfast-eggs": {
+      "name": "4–6 Eggs",
+      "slot": "breakfast",
+      "how": "Cook 4–6 eggs your usual way before leaving at 6:00–6:05. This week's upgrade is on the Food page.",
+      "serving": "5 large eggs (range 4–6; estimate)",
+      "macros": {
+        "kcal": 360,
+        "protein": 31.5,
+        "carbs": 1.8,
+        "fat": 23.8,
+        "estimate": true
+      },
+      "ingredients": [
+        {
+          "item": "Eggs",
+          "qty": "1 × 36-count Great Value large eggs (~$5.82)",
+          "section": "Dairy & eggs"
+        },
+        {
+          "item": "Frozen chopped spinach",
+          "qty": "1 × 10 oz Great Value (~$1.24), from week 1",
+          "section": "Frozen"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Cook 4–6 eggs your usual way with a little salt and pepper. During upgrade week 1, fold in a handful of frozen spinach and cook until its water is gone.",
+          "timer": 5
+        }
+      ],
+      "prep": [],
+      "parts": [
+        {
+          "name": "Eggs, large",
+          "amount": 5,
+          "unit": "",
+          "macros": {
+            "kcal": 360,
+            "protein": 31.5,
+            "carbs": 1.8,
+            "fat": 23.8,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0,
+            "sodium": 355,
+            "potassium": 345,
+            "calcium": 140,
+            "iron": 4.38,
+            "magnesium": 30,
+            "zinc": 3.25,
+            "vitA": 400,
+            "vitC": 0,
+            "vitD": 5.13,
+            "vitK": null,
+            "b12": 2.25,
+            "folate": 117.5,
+            "estimate": true
+          }
+        }
+      ]
+    },
+    "simple-lunch-turkey": {
+      "name": "Turkey sandwich, meat sticks & carrots",
+      "slot": "lunch",
+      "how": "A turkey and cheddar sandwich on a Martin’s potato roll, with 2 meat sticks, baby carrots and an apple. Make it the night before and refrigerate.",
+      "serving": "1 Martin’s sandwich roll, 112 g (4 oz) deli turkey, 1 cheddar slice, 1 tbsp Miracle Whip, 2 meat sticks, 100 g baby carrots, 1 apple (estimate)",
+      "macros": {
+        "kcal": 680,
+        "protein": 50.1,
+        "carbs": 64.2,
+        "fat": 25.9,
+        "estimate": true
+      },
+      "ingredients": [
+        {
+          "item": "Martin's potato rolls",
+          "qty": "1 × 8-count sandwich rolls (~$3.97)",
+          "section": "Bakery"
+        },
+        {
+          "item": "Deli turkey",
+          "qty": "2 × 16 oz Hillshire Farm oven roasted (~$13.36)",
+          "section": "Meat"
+        },
+        {
+          "item": "Cheddar slices",
+          "qty": "1 × 8 oz Great Value (12 slices) (~$1.67)",
+          "section": "Dairy & eggs"
+        },
+        {
+          "item": "Miracle Whip",
+          "qty": "1 × 15 fl oz original (~$4.97)",
+          "section": "Pantry"
+        },
+        {
+          "item": "Meat sticks",
+          "qty": "2 × 10-count Great Value original beef sticks (~$23.54)",
+          "section": "Other"
+        },
+        {
+          "item": "Baby carrots",
+          "qty": "2 × 1 lb bags (~$2.64)",
+          "section": "Produce"
+        },
+        {
+          "item": "Apples",
+          "qty": "1 × 3 lb bag Gala (~$2.67)",
+          "section": "Produce"
+        },
+        {
+          "item": "Peanut butter",
+          "qty": "1 × 16 oz Great Value creamy (~$2.24)",
+          "section": "Pantry"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Spread 1 tbsp Miracle Whip on 1 Martin’s potato roll. Add 112 g (4 oz, about a quarter of a 16 oz tub) deli turkey and 1 cheddar slice. Refrigerate."
+        },
+        {
+          "text": "Add a handful of baby carrots (about 100 g), 2 meat sticks and an apple. Pack with 2 frozen ice packs, one below and one above."
+        }
+      ],
+      "prep": [],
+      "parts": [
+        {
+          "name": "Martin's potato rolls",
+          "amount": 1,
+          "unit": "rolls",
+          "macros": {
+            "kcal": 130,
+            "protein": 6,
+            "carbs": 23,
+            "fat": 2,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 1.0,
+            "sodium": 160.0,
+            "potassium": 91.0,
+            "calcium": 84.0,
+            "iron": 1.0,
+            "magnesium": 10.12,
+            "zinc": 0.32,
+            "vitA": 12.76,
+            "vitC": 0.57,
+            "vitD": 0.0,
+            "vitK": 2.11,
+            "b12": 0.09,
+            "folate": 75.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Deli turkey",
+          "amount": 112,
+          "unit": "g",
+          "macros": {
+            "kcal": 120,
+            "protein": 20,
+            "carbs": 4,
+            "fat": 2,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 1005.76,
+            "potassium": 415.52,
+            "calcium": 15.68,
+            "iron": 0.47,
+            "magnesium": 21.28,
+            "zinc": 1.05,
+            "vitA": 0.0,
+            "vitC": 0.0,
+            "vitD": 0.22,
+            "vitK": 0.0,
+            "b12": 0.41,
+            "folate": 4.48,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Cheddar slice",
+          "amount": 1,
+          "unit": "",
+          "macros": {
+            "kcal": 80,
+            "protein": 5,
+            "carbs": 0,
+            "fat": 6,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 124.07,
+            "potassium": 14.44,
+            "calcium": 134.9,
+            "iron": 0.03,
+            "magnesium": 5.13,
+            "zinc": 0.69,
+            "vitA": 64.03,
+            "vitC": 0.0,
+            "vitD": 0.11,
+            "vitK": 0.46,
+            "b12": 0.21,
+            "folate": 5.13,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Miracle Whip",
+          "amount": 1,
+          "unit": "tbsp",
+          "macros": {
+            "kcal": 40,
+            "protein": 0,
+            "carbs": 2,
+            "fat": 3.5,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 95.99,
+            "potassium": 5.29,
+            "calcium": 0.73,
+            "iron": 0.02,
+            "magnesium": 0.29,
+            "zinc": 0.01,
+            "vitA": 0.73,
+            "vitC": 0.0,
+            "vitD": 0.0,
+            "vitK": 6.2,
+            "b12": 0.01,
+            "folate": 0.88,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Beef sticks",
+          "amount": 2,
+          "unit": "",
+          "macros": {
+            "kcal": 180,
+            "protein": 18,
+            "carbs": 2,
+            "fat": 12,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 1.01,
+            "sodium": 700.0,
+            "potassium": 234.0,
+            "calcium": 11.2,
+            "iron": 3.04,
+            "magnesium": 28.56,
+            "zinc": 4.54,
+            "vitA": 0.0,
+            "vitC": 0.0,
+            "vitD": 0.17,
+            "vitK": 1.29,
+            "b12": 0.55,
+            "folate": 75.04,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Baby carrots",
+          "amount": 100,
+          "unit": "g",
+          "macros": {
+            "kcal": 35,
+            "protein": 0.6,
+            "carbs": 8.2,
+            "fat": 0.1,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 2.9,
+            "sodium": 78.0,
+            "potassium": 237.0,
+            "calcium": 32.0,
+            "iron": 0.89,
+            "magnesium": 10.0,
+            "zinc": 0.17,
+            "vitA": 690.0,
+            "vitC": 2.6,
+            "vitD": 0.0,
+            "vitK": 9.4,
+            "b12": 0.0,
+            "folate": 27.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Apple",
+          "amount": 1,
+          "unit": "",
+          "macros": {
+            "kcal": 95,
+            "protein": 0.5,
+            "carbs": 25,
+            "fat": 0.3,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 4.4,
+            "sodium": 2,
+            "potassium": 195,
+            "calcium": 11,
+            "iron": 0.2,
+            "magnesium": 9,
+            "zinc": 0.1,
+            "vitA": 5,
+            "vitC": 8.4,
+            "vitD": 0,
+            "vitK": null,
+            "b12": 0,
+            "folate": 5,
+            "estimate": true
+          }
+        }
+      ]
+    },
+    "simple-lunch-peanut-butter": {
+      "name": "Backup peanut butter sandwich",
+      "slot": "lunch",
+      "how": "Shelf-stable backup for when you forget ice packs or run out of turkey. Replaces the turkey lunch. Eat the evening Greek yogurt as well.",
+      "serving": "1 Martin’s sandwich roll, 2 tbsp peanut butter, 2 meat sticks, 100 g baby carrots, 1 apple (estimate)",
+      "macros": {
+        "kcal": 630,
+        "protein": 33.1,
+        "carbs": 64.2,
+        "fat": 30.4,
+        "estimate": true
+      },
+      "ingredients": [],
+      "steps": [
+        {
+          "text": "Spread 2 tbsp peanut butter on 1 Martin’s potato roll. Take 2 meat sticks, an apple and baby carrots."
+        }
+      ],
+      "prep": [],
+      "parts": [
+        {
+          "name": "Martin's potato rolls",
+          "amount": 1,
+          "unit": "rolls",
+          "macros": {
+            "kcal": 130,
+            "protein": 6,
+            "carbs": 23,
+            "fat": 2,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 1.0,
+            "sodium": 160.0,
+            "potassium": 91.0,
+            "calcium": 84.0,
+            "iron": 1.0,
+            "magnesium": 10.12,
+            "zinc": 0.32,
+            "vitA": 12.76,
+            "vitC": 0.57,
+            "vitD": 0.0,
+            "vitK": 2.11,
+            "b12": 0.09,
+            "folate": 75.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Peanut butter",
+          "amount": 2,
+          "unit": "tbsp",
+          "macros": {
+            "kcal": 190,
+            "protein": 8,
+            "carbs": 6,
+            "fat": 16,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 1.6,
+            "sodium": 136.32,
+            "potassium": 178.56,
+            "calcium": 15.68,
+            "iron": 0.56,
+            "magnesium": 53.76,
+            "zinc": 0.8,
+            "vitA": 0.0,
+            "vitC": 0.0,
+            "vitD": 0.0,
+            "vitK": 0.1,
+            "b12": 0.0,
+            "folate": 27.84,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Beef sticks",
+          "amount": 2,
+          "unit": "",
+          "macros": {
+            "kcal": 180,
+            "protein": 18,
+            "carbs": 2,
+            "fat": 12,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 1.01,
+            "sodium": 700.0,
+            "potassium": 234.0,
+            "calcium": 11.2,
+            "iron": 3.04,
+            "magnesium": 28.56,
+            "zinc": 4.54,
+            "vitA": 0.0,
+            "vitC": 0.0,
+            "vitD": 0.17,
+            "vitK": 1.29,
+            "b12": 0.55,
+            "folate": 75.04,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Baby carrots",
+          "amount": 100,
+          "unit": "g",
+          "macros": {
+            "kcal": 35,
+            "protein": 0.6,
+            "carbs": 8.2,
+            "fat": 0.1,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 2.9,
+            "sodium": 78.0,
+            "potassium": 237.0,
+            "calcium": 32.0,
+            "iron": 0.89,
+            "magnesium": 10.0,
+            "zinc": 0.17,
+            "vitA": 690.0,
+            "vitC": 2.6,
+            "vitD": 0.0,
+            "vitK": 9.4,
+            "b12": 0.0,
+            "folate": 27.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Apple",
+          "amount": 1,
+          "unit": "",
+          "macros": {
+            "kcal": 95,
+            "protein": 0.5,
+            "carbs": 25,
+            "fat": 0.3,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 4.4,
+            "sodium": 2,
+            "potassium": 195,
+            "calcium": 11,
+            "iron": 0.2,
+            "magnesium": 9,
+            "zinc": 0.1,
+            "vitA": 5,
+            "vitC": 8.4,
+            "vitD": 0,
+            "vitK": null,
+            "b12": 0,
+            "folate": 5,
+            "estimate": true
+          }
+        }
+      ]
+    },
+    "simple-snack-yogurt": {
+      "name": "Greek yogurt & banana",
+      "slot": "snack",
+      "how": "Slice a banana into plain Greek yogurt and eat at home after work or after training. From upgrade week 3 (Jan 15), try stirring in 1 tbsp ground flax.",
+      "serving": "250 g plain nonfat Greek yogurt (about 1 cup), 1 banana (estimate)",
+      "macros": {
+        "kcal": 252.1,
+        "protein": 26.3,
+        "carbs": 37.3,
+        "fat": 0.4,
+        "estimate": true
+      },
+      "ingredients": [
+        {
+          "item": "Plain nonfat Greek yogurt",
+          "qty": "2 × 32 oz Great Value (~$6.72)",
+          "section": "Dairy & eggs"
+        },
+        {
+          "item": "Bananas",
+          "qty": "7 bananas (~$1.47)",
+          "section": "Produce"
+        },
+        {
+          "item": "Ground flaxseed",
+          "qty": "1 × 16 oz Great Value (~$3.58), from week 3",
+          "section": "Pantry"
+        },
+        {
+          "item": "Almonds",
+          "qty": "1 bag, from week 3 (a try)",
+          "section": "Other"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Scoop about 1 cup (250 g) Greek yogurt into a bowl and slice in a banana."
+        }
+      ],
+      "prep": [],
+      "parts": [
+        {
+          "name": "Plain nonfat Greek yogurt",
+          "amount": 250,
+          "unit": "g",
+          "macros": {
+            "kcal": 147.1,
+            "protein": 25,
+            "carbs": 10.3,
+            "fat": 0,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 90.0,
+            "potassium": 352.5,
+            "calcium": 275.0,
+            "iron": 0.17,
+            "magnesium": 27.5,
+            "zinc": 1.3,
+            "vitA": 2.5,
+            "vitC": 0.0,
+            "vitD": 0.0,
+            "vitK": 0.0,
+            "b12": 1.88,
+            "folate": 17.5,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Banana, medium",
+          "amount": 1,
+          "unit": "",
+          "macros": {
+            "kcal": 105,
+            "protein": 1.3,
+            "carbs": 27,
+            "fat": 0.4,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 3.1,
+            "sodium": 1,
+            "potassium": 422,
+            "calcium": 6,
+            "iron": 0.3,
+            "magnesium": 32,
+            "zinc": 0.2,
+            "vitA": 4,
+            "vitC": 10.3,
+            "vitD": 0,
+            "vitK": null,
+            "b12": 0,
+            "folate": 24,
+            "estimate": true
+          }
+        }
+      ]
+    },
+    "simple-dinner-chicken-rice": {
+      "name": "BBQ chicken, rice & broccoli (Mon/Thu/Sun)",
+      "slot": "dinner",
+      "how": "One serving, about 30 minutes, cooked fresh.",
+      "serving": "220 g raw chicken breast, 100 g dry white rice, 200 g frozen broccoli, 2 tbsp barbecue sauce, 2 tsp olive oil (estimate)",
+      "macros": {
+        "kcal": 831,
+        "protein": 62.5,
+        "carbs": 106.6,
+        "fat": 16.3,
+        "estimate": true
+      },
+      "ingredients": [
+        {
+          "item": "Chicken breast",
+          "qty": "1 × 3 lb Great Value frozen tenderloins (~$9.83)",
+          "section": "Meat"
+        },
+        {
+          "item": "White rice",
+          "qty": "1 × 5 lb Great Value (~$3.52)",
+          "section": "Pantry"
+        },
+        {
+          "item": "Barbecue sauce",
+          "qty": "1 × 18 oz Great Value (~$1.77)",
+          "section": "Pantry"
+        },
+        {
+          "item": "Frozen broccoli",
+          "qty": "2 × 32 oz Great Value broccoli cuts (~$4.56)",
+          "section": "Frozen"
+        },
+        {
+          "item": "Olive oil",
+          "qty": "1 × 17 fl oz Great Value extra virgin (~$6.12)",
+          "section": "Pantry"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Start 100 g (about ½ cup) dry white rice with 1 cup water, or follow the package. Cover and simmer for about 18 min.",
+          "timer": 18
+        },
+        {
+          "text": "Cut 220 g (about 8 oz) thawed chicken tenderloins into bite-size pieces. Season with salt and pepper."
+        },
+        {
+          "text": "Heat 1 tsp olive oil in a skillet over medium-high heat. Cook chicken, stirring, for about 10 min until it reaches 165°F.",
+          "timer": 10
+        },
+        {
+          "text": "Put 200 g frozen broccoli in a covered pan with 2–3 tbsp water. Steam for 5–6 min, then drain and toss with 1 tsp olive oil, salt and pepper.",
+          "timer": 6
+        },
+        {
+          "text": "Stir 2 tbsp barbecue sauce into the chicken and cook for 1 min. Serve with rice and broccoli.",
+          "timer": 1
+        },
+        {
+          "text": "After dinner, move tomorrow’s dinner meat from the freezer to the fridge to thaw."
+        }
+      ],
+      "prep": [],
+      "parts": [
+        {
+          "name": "Chicken breast, raw",
+          "amount": 220,
+          "unit": "g",
+          "macros": {
+            "kcal": 264,
+            "protein": 49.5,
+            "carbs": 0,
+            "fat": 5.8,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 99.0,
+            "potassium": 734.8,
+            "calcium": 11.0,
+            "iron": 0.81,
+            "magnesium": 61.6,
+            "zinc": 1.5,
+            "vitA": 19.8,
+            "vitC": 0.0,
+            "vitD": 0.0,
+            "vitK": 0.0,
+            "b12": 0.46,
+            "folate": 19.8,
+            "estimate": true
+          }
+        },
+        {
+          "name": "White rice, dry",
+          "amount": 100,
+          "unit": "g",
+          "macros": {
+            "kcal": 365,
+            "protein": 7.1,
+            "carbs": 80,
+            "fat": 0.7,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 1.3,
+            "sodium": 5.0,
+            "potassium": 115.0,
+            "calcium": 28.0,
+            "iron": 4.31,
+            "magnesium": 25.0,
+            "zinc": 1.09,
+            "vitA": 0.0,
+            "vitC": 0.0,
+            "vitD": 0.0,
+            "vitK": 0.1,
+            "b12": 0.0,
+            "folate": 231.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Frozen broccoli",
+          "amount": 200,
+          "unit": "g",
+          "macros": {
+            "kcal": 52,
+            "protein": 5.6,
+            "carbs": 9.6,
+            "fat": 0.6,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 6.0,
+            "sodium": 48.0,
+            "potassium": 424.0,
+            "calcium": 112.0,
+            "iron": 1.62,
+            "magnesium": 36.0,
+            "zinc": 0.96,
+            "vitA": 104.0,
+            "vitC": 112.8,
+            "vitD": 0.0,
+            "vitK": 162.2,
+            "b12": 0.0,
+            "folate": 134.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Barbecue sauce",
+          "amount": 2,
+          "unit": "tbsp",
+          "macros": {
+            "kcal": 70,
+            "protein": 0.3,
+            "carbs": 17,
+            "fat": 0.2,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.31,
+            "sodium": 349.18,
+            "potassium": 78.88,
+            "calcium": 11.22,
+            "iron": 0.22,
+            "magnesium": 4.42,
+            "zinc": 0.06,
+            "vitA": 3.74,
+            "vitC": 0.2,
+            "vitD": 0.0,
+            "vitK": 0.61,
+            "b12": 0.0,
+            "folate": 0.68,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Olive oil",
+          "amount": 2,
+          "unit": "tsp",
+          "macros": {
+            "kcal": 80,
+            "protein": 0,
+            "carbs": 0,
+            "fat": 9,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 0.18,
+            "potassium": 0.09,
+            "calcium": 0.09,
+            "iron": 0.05,
+            "magnesium": 0.0,
+            "zinc": 0.0,
+            "vitA": 0.0,
+            "vitC": 0.0,
+            "vitD": 0.0,
+            "vitK": 5.42,
+            "b12": 0.0,
+            "folate": 0.0,
+            "estimate": true
+          }
+        }
+      ]
+    },
+    "simple-dinner-beef-potato": {
+      "name": "Taco beef, potatoes & broccoli (Tue/Sat)",
+      "slot": "dinner",
+      "how": "One serving, about 30 minutes, cooked fresh with air-fryer potatoes. From upgrade week 2 (Jan 8), cook sliced onion with the beef.",
+      "serving": "225 g raw 85/15 ground beef, 350 g raw potatoes, 200 g frozen broccoli, 2 tsp taco seasoning, 1 cheddar slice, 2 tsp olive oil (estimate)",
+      "macros": {
+        "kcal": 984.6,
+        "protein": 59.9,
+        "carbs": 74.3,
+        "fat": 49.7,
+        "estimate": true
+      },
+      "ingredients": [
+        {
+          "item": "85/15 ground beef",
+          "qty": "1 × 1 lb frozen roll (~$5.72)",
+          "section": "Meat"
+        },
+        {
+          "item": "Russet potatoes",
+          "qty": "1 × 5 lb bag (~$2.96)",
+          "section": "Produce"
+        },
+        {
+          "item": "Taco seasoning",
+          "qty": "1 × 1 oz Great Value packet (~$0.47)",
+          "section": "Pantry"
+        },
+        {
+          "item": "Yellow onions",
+          "qty": "2 onions (~$0.71 each), from week 2",
+          "section": "Produce"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Wash 350 g potatoes and cut into ½-inch cubes. Toss with 1 tsp olive oil, salt and pepper. Air-fry at 400°F for 22 min, shaking halfway.",
+          "timer": 22
+        },
+        {
+          "text": "Meanwhile, brown 225 g (about 8 oz) ground beef in a skillet over medium-high heat for about 8 min until it reaches 160°F. From Jan 8, add sliced onion and cook until soft. Drain excess fat.",
+          "timer": 8
+        },
+        {
+          "text": "Add 2 tsp taco seasoning and 3 tbsp water to the beef. Simmer for 3 min.",
+          "timer": 3
+        },
+        {
+          "text": "Put 200 g frozen broccoli in a covered pan with 2–3 tbsp water. Steam for 5–6 min, then drain and toss with 1 tsp olive oil, salt and pepper.",
+          "timer": 6
+        },
+        {
+          "text": "Put potatoes, beef and broccoli on a plate. Lay 1 cheddar slice over the hot beef and serve."
+        },
+        {
+          "text": "After dinner, move tomorrow’s dinner meat from the freezer to the fridge to thaw."
+        }
+      ],
+      "prep": [],
+      "parts": [
+        {
+          "name": "85/15 ground beef, raw",
+          "amount": 225,
+          "unit": "g",
+          "macros": {
+            "kcal": 483.8,
+            "protein": 41.8,
+            "carbs": 0,
+            "fat": 33.8,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 148.5,
+            "potassium": 663.75,
+            "calcium": 33.75,
+            "iron": 4.7,
+            "magnesium": 40.5,
+            "zinc": 10.08,
+            "vitA": 9.0,
+            "vitC": 0.0,
+            "vitD": 0.23,
+            "vitK": 2.92,
+            "b12": 4.88,
+            "folate": 13.5,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Potatoes, raw",
+          "amount": 350,
+          "unit": "g",
+          "macros": {
+            "kcal": 269.5,
+            "protein": 7.2,
+            "carbs": 61.2,
+            "fat": 0.3,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 4.55,
+            "sodium": 17.5,
+            "potassium": 1459.5,
+            "calcium": 45.5,
+            "iron": 3.01,
+            "magnesium": 80.5,
+            "zinc": 1.01,
+            "vitA": 0.0,
+            "vitC": 19.95,
+            "vitD": 0.0,
+            "vitK": 6.3,
+            "b12": 0.0,
+            "folate": 49.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Frozen broccoli",
+          "amount": 200,
+          "unit": "g",
+          "macros": {
+            "kcal": 52,
+            "protein": 5.6,
+            "carbs": 9.6,
+            "fat": 0.6,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 6.0,
+            "sodium": 48.0,
+            "potassium": 424.0,
+            "calcium": 112.0,
+            "iron": 1.62,
+            "magnesium": 36.0,
+            "zinc": 0.96,
+            "vitA": 104.0,
+            "vitC": 112.8,
+            "vitD": 0.0,
+            "vitK": 162.2,
+            "b12": 0.0,
+            "folate": 134.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Cheddar slice",
+          "amount": 1,
+          "unit": "",
+          "macros": {
+            "kcal": 80,
+            "protein": 5,
+            "carbs": 0,
+            "fat": 6,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 124.07,
+            "potassium": 14.44,
+            "calcium": 134.9,
+            "iron": 0.03,
+            "magnesium": 5.13,
+            "zinc": 0.69,
+            "vitA": 64.03,
+            "vitC": 0.0,
+            "vitD": 0.11,
+            "vitK": 0.46,
+            "b12": 0.21,
+            "folate": 5.13,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Olive oil",
+          "amount": 2,
+          "unit": "tsp",
+          "macros": {
+            "kcal": 80,
+            "protein": 0,
+            "carbs": 0,
+            "fat": 9,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 0.18,
+            "potassium": 0.09,
+            "calcium": 0.09,
+            "iron": 0.05,
+            "magnesium": 0.0,
+            "zinc": 0.0,
+            "vitA": 0.0,
+            "vitC": 0.0,
+            "vitD": 0.0,
+            "vitK": 5.42,
+            "b12": 0.0,
+            "folate": 0.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Taco seasoning",
+          "amount": 6,
+          "unit": "g",
+          "macros": {
+            "kcal": 19.3,
+            "protein": 0.3,
+            "carbs": 3.5,
+            "fat": 0,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.8,
+            "sodium": 432.18,
+            "potassium": 60.0,
+            "calcium": 0.0,
+            "iron": 0.43,
+            "magnesium": null,
+            "zinc": null,
+            "vitA": null,
+            "vitC": 0.0,
+            "vitD": null,
+            "vitK": null,
+            "b12": null,
+            "folate": 0.0,
+            "estimate": true
+          }
+        }
+      ]
+    },
+    "simple-dinner-turkey-pasta": {
+      "name": "Turkey pasta & broccoli (Wed/Fri)",
+      "slot": "dinner",
+      "how": "One serving, about 25 minutes, cooked fresh.",
+      "serving": "225 g raw 93/7 ground turkey, 90 g dry penne, 200 g frozen broccoli, 200 g pasta sauce, 1 cheddar slice (estimate)",
+      "macros": {
+        "kcal": 901.4,
+        "protein": 67.2,
+        "carbs": 91.6,
+        "fat": 29.8,
+        "estimate": true
+      },
+      "ingredients": [
+        {
+          "item": "93/7 ground turkey",
+          "qty": "1 × 1 lb Marketside (~$5.27)",
+          "section": "Meat"
+        },
+        {
+          "item": "Penne pasta",
+          "qty": "1 × 16 oz Great Value (~$1.36)",
+          "section": "Pantry"
+        },
+        {
+          "item": "Pasta sauce",
+          "qty": "1 × 24 oz Hunt’s traditional (~$1.84)",
+          "section": "Pantry"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Put a pot of water on to boil. Meanwhile, brown 225 g (about 8 oz) ground turkey in a skillet over medium heat for about 8 min, breaking it up, until it reaches 165°F.",
+          "timer": 8
+        },
+        {
+          "text": "Add 90 g dry penne (about 1 cup) to the boiling water and cook for 7 min.",
+          "timer": 7
+        },
+        {
+          "text": "Add 200 g frozen broccoli to the pasta pot for 5 more min. Meanwhile, stir 200 g (about ¾–1 cup) pasta sauce into the turkey and simmer.",
+          "timer": 5
+        },
+        {
+          "text": "Drain the pasta and broccoli."
+        },
+        {
+          "text": "Mix pasta and broccoli into the turkey sauce. Top with 1 cheddar slice and serve. Refrigerate leftover sauce."
+        },
+        {
+          "text": "After dinner, move tomorrow’s dinner meat from the freezer to the fridge to thaw."
+        }
+      ],
+      "prep": [],
+      "parts": [
+        {
+          "name": "93/7 ground turkey, raw",
+          "amount": 225,
+          "unit": "g",
+          "macros": {
+            "kcal": 337.5,
+            "protein": 42.1,
+            "carbs": 0,
+            "fat": 18.8,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 155.25,
+            "potassium": 479.25,
+            "calcium": 47.25,
+            "iron": 2.63,
+            "magnesium": 47.25,
+            "zinc": 5.69,
+            "vitA": 49.5,
+            "vitC": 0.0,
+            "vitD": 0.9,
+            "vitK": 0.0,
+            "b12": 2.7,
+            "folate": 15.75,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Penne pasta, dry",
+          "amount": 90,
+          "unit": "g",
+          "macros": {
+            "kcal": 333.9,
+            "protein": 11.7,
+            "carbs": 67.2,
+            "fat": 1.4,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 2.88,
+            "sodium": 5.4,
+            "potassium": 200.7,
+            "calcium": 18.9,
+            "iron": 2.97,
+            "magnesium": 47.7,
+            "zinc": 1.27,
+            "vitA": 0.0,
+            "vitC": 0.0,
+            "vitD": 0.0,
+            "vitK": 0.09,
+            "b12": 0.0,
+            "folate": 213.3,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Frozen broccoli",
+          "amount": 200,
+          "unit": "g",
+          "macros": {
+            "kcal": 52,
+            "protein": 5.6,
+            "carbs": 9.6,
+            "fat": 0.6,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 6.0,
+            "sodium": 48.0,
+            "potassium": 424.0,
+            "calcium": 112.0,
+            "iron": 1.62,
+            "magnesium": 36.0,
+            "zinc": 0.96,
+            "vitA": 104.0,
+            "vitC": 112.8,
+            "vitD": 0.0,
+            "vitK": 162.2,
+            "b12": 0.0,
+            "folate": 134.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Pasta sauce",
+          "amount": 200,
+          "unit": "g",
+          "macros": {
+            "kcal": 98,
+            "protein": 2.8,
+            "carbs": 14.8,
+            "fat": 3,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 3.6,
+            "sodium": 874.0,
+            "potassium": 640.0,
+            "calcium": 52.0,
+            "iron": 1.46,
+            "magnesium": 36.0,
+            "zinc": 0.4,
+            "vitA": 62.0,
+            "vitC": 4.0,
+            "vitD": 0.0,
+            "vitK": 27.8,
+            "b12": 0.0,
+            "folate": 26.0,
+            "estimate": true
+          }
+        },
+        {
+          "name": "Cheddar slice",
+          "amount": 1,
+          "unit": "",
+          "macros": {
+            "kcal": 80,
+            "protein": 5,
+            "carbs": 0,
+            "fat": 6,
+            "estimate": true
+          },
+          "micros": {
+            "fiber": 0.0,
+            "sodium": 124.07,
+            "potassium": 14.44,
+            "calcium": 134.9,
+            "iron": 0.03,
+            "magnesium": 5.13,
+            "zinc": 0.69,
+            "vitA": 64.03,
+            "vitC": 0.0,
+            "vitD": 0.11,
+            "vitK": 0.46,
+            "b12": 0.21,
+            "folate": 5.13,
+            "estimate": true
+          }
+        }
+      ]
+    }
+  },
+  "macroNote": "All meal macros are estimates from typical USDA values and food labels. Meat and dry rice/pasta are weighed raw. Daily target about 2,200 kcal and 175 g protein; 150 g protein floor. Upgrade foods are not counted in meal macros. Full-package grocery total: $112.49 (Walmart prices found Dec 30, 2026).",
+  "library": [
+    {
+      "name": "Orange Juice",
+      "amount": 7.8,
+      "unit": "oz",
+      "macros": {
+        "estimate": true,
+        "kcal": 109.7,
+        "protein": 1.7,
+        "carbs": 25.1,
+        "fat": 0.5
+      },
+      "micros": {
+        "fiber": 0.47,
+        "sodium": 1.89,
+        "potassium": 484.07,
+        "calcium": 26.47,
+        "iron": 0.47,
+        "magnesium": 26.47,
+        "zinc": 0.09,
+        "vitA": 24.58,
+        "vitC": 121.02,
+        "vitD": 0,
+        "b12": 0,
+        "folate": 71.85,
+        "estimate": true
+      }
+    },
+    {
+      "name": "Eggs, large",
+      "amount": 6,
+      "unit": "",
+      "macros": {
+        "estimate": true,
+        "kcal": 432,
+        "protein": 37.8,
+        "carbs": 2.4,
+        "fat": 28.5
+      },
+      "micros": {
+        "fiber": 0,
+        "sodium": 426,
+        "potassium": 414,
+        "calcium": 168,
+        "iron": 5.25,
+        "magnesium": 36,
+        "zinc": 3.9,
+        "vitA": 480,
+        "vitC": 0,
+        "vitD": 6.15,
+        "b12": 2.7,
+        "folate": 141,
+        "estimate": true
+      }
+    },
+    {
+      "name": "Good & Gather Mozzarella Cheese",
+      "amount": 1,
+      "unit": "serving (1/4 cup, 28 g)",
+      "macros": {
+        "estimate": false,
+        "kcal": 80,
+        "protein": 6,
+        "carbs": 2,
+        "fat": 6
+      },
+      "barcode": "0085239038604",
+      "per100": {
+        "kcal": 285.714285714286,
+        "protein": 21.4286,
+        "carbs": 7.1429,
+        "fat": 21.4286
+      },
+      "serving": {
+        "label": "1/4 cup (28 g)",
+        "g": 28
+      },
+      "micros": {
+        "estimate": false,
+        "fiber": 0,
+        "sodium": 180,
+        "calcium": 189,
+        "iron": 0.11,
+        "magnesium": null,
+        "zinc": null,
+        "vitA": null,
+        "vitC": 0
+      }
+    },
+    {
+      "name": "Whole milk",
+      "amount": 1,
+      "unit": "cup (240 ml) (240 g)",
+      "macros": {
+        "estimate": false,
+        "kcal": 148.8,
+        "protein": 8,
+        "carbs": 10.9,
+        "fat": 8
+      },
+      "barcode": "0011225643682",
+      "per100": {
+        "kcal": 62,
+        "protein": 3.33,
+        "carbs": 4.58,
+        "fat": 3.33
+      },
+      "serving": {
+        "label": "1 cup (240 ml)",
+        "g": 240
+      },
+      "micros": {
+        "estimate": false,
+        "fiber": 0,
+        "sodium": 110.39,
+        "calcium": 249.61,
+        "iron": 0,
+        "vitA": 90,
+        "vitC": 1.2
+      }
+    },
+    {
+      "name": "Oikos Pro yogurt",
+      "amount": 1,
+      "unit": "container",
+      "macros": {
+        "kcal": 130,
+        "protein": 20,
+        "carbs": 6,
+        "fat": 3,
+        "estimate": false
+      },
+      "micros": {
+        "fiber": 0,
+        "sodium": 45,
+        "potassium": 210,
+        "calcium": 220,
+        "iron": 0,
+        "vitD": 2,
+        "b12": 1.2,
+        "estimate": false
+      }
+    },
+    {
+      "name": "Member's Mark Original beef sticks",
+      "amount": 1,
+      "unit": "Stick (28 g)",
+      "macros": {
+        "estimate": false,
+        "kcal": 90,
+        "protein": 9,
+        "carbs": 1,
+        "fat": 6
+      },
+      "micros": {
+        "estimate": false,
+        "fiber": 0,
+        "sodium": 350,
+        "potassium": 117,
+        "calcium": null,
+        "iron": null,
+        "magnesium": null,
+        "zinc": null,
+        "vitA": null,
+        "vitC": null,
+        "vitD": 0,
+        "vitK": null
+      },
+      "barcode": "0193968449018",
+      "per100": {
+        "kcal": 321.4,
+        "protein": 32.1,
+        "carbs": 3.6,
+        "fat": 21.4
+      },
+      "serving": {
+        "label": "1 Stick (28 g)",
+        "g": 28
+      }
+    },
+    {
+      "name": "Banana, medium",
+      "amount": 1,
+      "unit": "",
+      "macros": {
+        "estimate": true,
+        "kcal": 105,
+        "protein": 1.3,
+        "carbs": 27,
+        "fat": 0.4
+      },
+      "micros": {
+        "fiber": 3.1,
+        "sodium": 1,
+        "potassium": 422,
+        "calcium": 6,
+        "iron": 0.3,
+        "magnesium": 32,
+        "zinc": 0.2,
+        "vitA": 4,
+        "vitC": 10.3,
+        "vitD": 0,
+        "b12": 0,
+        "folate": 24,
+        "estimate": true
+      }
+    },
+    {
+      "name": "Apple",
+      "amount": 1,
+      "unit": "",
+      "macros": {
+        "estimate": true,
+        "kcal": 95,
+        "protein": 0.5,
+        "carbs": 25,
+        "fat": 0.3
+      },
+      "micros": {
+        "fiber": 4.4,
+        "sodium": 2,
+        "potassium": 195,
+        "calcium": 11,
+        "iron": 0.2,
+        "magnesium": 9,
+        "zinc": 0.1,
+        "vitA": 5,
+        "vitC": 8.4,
+        "vitD": 0,
+        "b12": 0,
+        "folate": 5,
+        "estimate": true
+      }
+    },
+    {
+      "name": "Member's Mark Rotisserie Chicken Enchiladas",
+      "amount": 251,
+      "unit": "g",
+      "macros": {
+        "kcal": 520,
+        "protein": 40.9,
+        "carbs": 28.8,
+        "fat": 27.7,
+        "estimate": true
+      },
+      "micros": {
+        "fiber": 1.1,
+        "sodium": 1738,
+        "potassium": 651,
+        "calcium": 387,
+        "iron": 2.2,
+        "magnesium": null,
+        "zinc": null,
+        "vitA": null,
+        "vitC": null,
+        "vitD": null,
+        "vitK": null,
+        "b12": null,
+        "folate": null,
+        "estimate": true
+      }
+    },
+    {
+      "name": "Oikos Mixed Berry Triple Zero",
+      "amount": 1,
+      "unit": "cup",
+      "macros": {
+        "kcal": 100,
+        "protein": 15,
+        "carbs": 7,
+        "fat": 0,
+        "estimate": true
+      }
+    }
+  ],
+  "targets": {
+    "kcal": 2200,
+    "protein": 175
+  },
+  "cookSteps": [],
+  "upgrades": {
+    "start": "2027-01-01",
+    "steps": [
+      {
+        "week": 1,
+        "from": "2027-01-01",
+        "through": "2027-01-07",
+        "title": "Spinach in the eggs",
+        "short": "spinach in the eggs",
+        "detail": "Fold a handful of frozen spinach into your eggs and cook until its water is gone. It mostly disappears."
+      },
+      {
+        "week": 2,
+        "from": "2027-01-08",
+        "through": "2027-01-14",
+        "title": "Onions in the taco beef",
+        "short": "onions in the taco beef",
+        "detail": "Slice about half an onion and cook it with the beef on Tue and Sat until soft. No peppers."
+      },
+      {
+        "week": 3,
+        "from": "2027-01-15",
+        "through": "2027-01-21",
+        "title": "Try flax and almonds",
+        "short": "flax in the yogurt and almonds",
+        "detail": "You've never had these, so treat it as a try: stir 1 tbsp ground flax into the yogurt, and have ½ oz almonds (about a small handful) as a snack."
+      }
+    ],
+    "later": {
+      "from": "2027-01-22",
+      "title": "Later: oats in the yogurt or sweet potato at dinner",
+      "short": "oats or sweet potato",
+      "detail": "Pick one when the first three feel normal: stir about 40 g oats into the yogurt, or swap part of the potatoes for sweet potato at dinner."
+    },
+    "optional": {
+      "title": "Optional: berries.",
+      "detail": "You buy them and never use them. The night before, dump a handful of frozen berries into tomorrow's yogurt cup; they'll be thawed by the time you eat it."
+    }
+  }
+}

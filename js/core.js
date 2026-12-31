@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const Opus = (window.Opus = window.Opus || {});
-  Opus.VERSION = '1.55.1';
+  Opus.VERSION = '1.56.0';
 
   /* ---------- utilities ---------- */
   const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -217,12 +217,51 @@
     foodDays() { const ds = (this.p.food || {}).days; return Array.isArray(ds) && ds.length && ds.every(x => U.DAYS.includes(x)) ? ds : null; },
     foodOff(d) { const ds = this.foodDays(); return !!ds && !ds.includes(U.dayKey(d || new Date())); },
     meal(id) { const m = ((this.p.food || {}).meals || {})[id]; return m ? Object.assign({ id }, m) : null; },
-    mealFor(d, slot) { const rw = this.rotationWeek(d); if (!rw) return null; return this.meal(rw.week[slot]); },
+    /* a rotation week can swap a slot on some weekdays with keys like "dinnerTue" or "lunchSat" (Opus 1.56.0) */
+    DAYCAP: { sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' },
+    daySlotKey(k) { const m = /^(breakfast|lunch|snack|dinner)(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/.exec(k); return m ? { slot: m[1], day: m[2] } : null; },
+    mealFor(d, slot) {
+      const rw = this.rotationWeek(d); if (!rw) return null;
+      const alt = rw.week[slot + this.DAYCAP[U.dayKey(d)]];
+      if (typeof alt === 'string' && this.meal(alt)) return this.meal(alt);
+      return this.meal(rw.week[slot]);
+    },
+    /* the rotation week as rows for Food › The rotation: one row per slot, plus a row for each weekday swap */
+    rotationRows(d) {
+      const rw = this.rotationWeek(d); if (!rw) return [];
+      const w = rw.week, out = [];
+      const ORDER = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      for (const slot of ['breakfast', 'lunch', 'snack', 'dinner']) {
+        const swaps = Object.keys(w).map(k => [k, this.daySlotKey(k)]).filter(([k, x]) => x && x.slot === slot && typeof w[k] === 'string' && this.meal(w[k]));
+        const base = this.meal(w[slot]);
+        if (base) {
+          const swapped = swaps.map(([, x]) => x.day);
+          const days = ORDER.filter(x => !swapped.includes(x));
+          out.push(Object.assign({ slotKey: slot, daysLabel: swaps.length ? this.daysLabel(days) : '' }, base));
+        }
+        // group swaps that point to the same meal
+        const byId = new Map();
+        for (const [k, x] of swaps) { if (!byId.has(w[k])) byId.set(w[k], []); byId.get(w[k]).push(x.day); }
+        for (const [id, days] of byId) out.push(Object.assign({ slotKey: slot, daysLabel: this.daysLabel(days) }, this.meal(id)));
+      }
+      for (const k of Object.keys(w)) if (!['name', 'breakfast', 'lunch', 'snack', 'dinner'].includes(k) && !this.daySlotKey(k)) { const m = this.meal(w[k]); if (m) out.push(Object.assign({ slotKey: k }, m)); }
+      return out;
+    },
+    daysLabel(days) {
+      const N = { Sun: 'Sun', Mon: 'Mon', Tue: 'Tue', Wed: 'Wed', Thu: 'Thu', Fri: 'Fri', Sat: 'Sat' };
+      if (!days.length) return '';
+      if (days.length === 1) return N[days[0]];
+      return days.slice(0, -1).map(x => N[x]).join(', ') + ' & ' + N[days[days.length - 1]];
+    },
     weekMeals(d) {
       const rw = this.rotationWeek(d); if (!rw) return [];
       const out = [];
       for (const slot of ['breakfast', 'lunch', 'snack', 'dinner']) { const m = this.meal(rw.week[slot]); if (m) out.push(Object.assign({ slotKey: slot }, m)); }
-      for (const k of Object.keys(rw.week)) if (!['name', 'breakfast', 'lunch', 'snack', 'dinner'].includes(k)) { const m = this.meal(rw.week[k]); if (m) out.push(Object.assign({ slotKey: k }, m)); }
+      for (const k of Object.keys(rw.week)) if (!['name', 'breakfast', 'lunch', 'snack', 'dinner'].includes(k)) {
+        const m = this.meal(rw.week[k]); if (!m) continue;
+        if (this.daySlotKey(k) && out.some(x => x.id === m.id)) continue; // a weekday swap already listed (groceries count it once)
+        out.push(Object.assign({ slotKey: k }, m));
+      }
       return out;
     },
     groceryList(d) {

@@ -162,6 +162,52 @@
     return el;
   }
 
+
+  /* Mind · Spirit · Body daily check (mind.dailyCheck), on Today from its start date (Opus 1.56.0).
+     Three one-tap check-offs stored in the same checks as the rest of Today, so chat check-offs (outbox "checks") tick them too.
+     The week line counts days with all three done ("x of 7 this week"), never a streak. */
+  function dailyCheckData(d) {
+    const dc = ((Plan.p.mind || {}).dailyCheck);
+    if (!dc || !Array.isArray(dc.items) || !dc.items.length) return null;
+    d = d || new Date();
+    const k = U.key(d);
+    if (dc.start && k < dc.start) return null;
+    const train = !!Plan.workoutFor(d);
+    const items = dc.items.map(it => ({
+      id: it.id, label: it.label || it.id,
+      detail: it.id === 'msb-body' || it.body ? (train ? (it.trainingDetail || it.detail || '') : (it.restDetail || it.detail || '')) : (it.detail || ''),
+      done: Plan.isChecked(d, it.id)
+    }));
+    const ws = U.weekStart(d);
+    let full = 0, counted = 0;
+    for (let i = 0; i < 7; i++) {
+      const dd = U.addDays(ws, i), dk = U.key(dd);
+      if (dc.start && dk < dc.start) continue;
+      counted++;
+      if (dc.items.every(it => Plan.isChecked(dd, it.id))) full++;
+    }
+    return { title: dc.title || 'Mind · Spirit · Body', note: dc.note || '', items, full, counted, doneToday: items.filter(x => x.done).length };
+  }
+
+  function dailyCheckCard(d) {
+    const c = dailyCheckData(d);
+    if (!c) return null;
+    const el = h('<div class="msb card"><div class="msb-h"><b>' + esc(c.title) + '</b><span class="small num">' + c.full + ' of 7 this week</span></div>' +
+      (c.note ? '<div class="small msb-n">' + esc(c.note) + '</div>' : '') + '<div class="msb-l"></div></div>');
+    const list = el.querySelector('.msb-l');
+    for (const it of c.items) {
+      const r = h('<button class="msb-i' + (it.done ? ' done' : '') + '" type="button" aria-pressed="' + it.done + '" data-id="' + esc(it.id) + '"><span class="ck sq">' + ui.CK + '</span><span class="tx"><b>' + esc(it.label) + '</b><small>' + esc(it.detail) + '</small></span></button>');
+      r.onclick = () => { Plan.setChecked(d, it.id, !Plan.isChecked(d, it.id)); ui.buzz(10); Opus.refresh(); };
+      list.appendChild(r);
+    }
+    return el;
+  }
+
+  /* this week's food upgrade, same card as Food */
+  function foodUpgradeLine(d) {
+    return Opus.food && Opus.food.upgradeCard ? Opus.food.upgradeCard(d) : null;
+  }
+
   function render(v) {
     const d = new Date(), p = Plan.p, items = Plan.itemsFor(d);
     const dateLine = U.DAY_NAMES[d.getDay()] + ' · ' + U.roman(d.getDate()) + ' ' + U.MONTHS[d.getMonth()];
@@ -184,6 +230,8 @@
     const hero = h('<div class="hero">' + ui.arch(liveItems.length, filled) + '<div class="big"><div class="n num">' + filled + '</div><div class="l">OF ' + liveItems.length + ' DONE</div></div><div class="lede"></div></div>');
     v.appendChild(hero);
     v.appendChild(weekGlanceStrip(d));
+    { const dc = dailyCheckCard(d); if (dc) v.appendChild(dc); }
+    { const fu = foodUpgradeLine(d); if (fu) v.appendChild(fu); }
     if (Opus.daysOff) {
       const probe = document.createElement('div');
       Opus.daysOff.todayLine(probe, d);
@@ -1162,4 +1210,6 @@
 
   Opus.today = { reviewSheet, writeSheet, trendsSheet, openFlow, routineSheet, annals, augurSheet, liftPage, dayPage, _: { weekGlanceData, fuelGaugeData, moneyGlanceData } };
   Opus.tab({ id: 'today', title: 'Today', icon: 'today', render });
+
+  Opus.today = Object.assign(Opus.today || {}, { dailyCheckData, dailyCheckCard });
 })();
