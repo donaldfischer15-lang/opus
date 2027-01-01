@@ -29,6 +29,13 @@
   }
   function go(id, opts) {
     opts = opts || {};
+    // 1.58.0: Money moved into Today — old links, hashes, and notifications open Today + the full Money sheet
+    if (id === 'money' && Opus.money && Opus.money.openSheet) {
+      if (!current || !enabledTabs().includes(current)) go('today');
+      else if (location.hash.slice(1) !== current) { try { history.replaceState(null, '', '#' + current); } catch (e) {} }
+      Opus.money.openSheet();
+      return;
+    }
     if (!registry[id] || !enabledTabs().includes(id)) id = 'today';
     const changed = id !== current;
     // 1.55.0: Growth remembers where he was, so coming back from another tab lands in the same place

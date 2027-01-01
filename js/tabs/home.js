@@ -182,7 +182,7 @@
         const r = h('<div class="row tap' + (on ? ' done' : '') + '" role="checkbox" aria-checked="' + on + '" tabindex="0"><button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button><span class="tx"><b>' + U.esc(it.title) + '</b>' + (it.note ? '<small>' + U.esc(it.note) + '</small>' : '') + '</span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
         const toggle = () => {
           const n = !Plan.isChecked(d, id); Plan.setChecked(d, id, n);
-          if (n && ui.complete) ui.complete({ kind: 'home', label: it.title });
+          ui.buzz(n ? 10 : 6);
           Opus.refresh();
         };
         r.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };
@@ -194,7 +194,7 @@
         const r = h('<div class="row tap' + (on ? ' done' : '') + '" role="checkbox" aria-checked="' + on + '" tabindex="0"><button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button><span class="tx"><b>' + U.esc(it.title) + '</b><small>' + U.esc(it.detail) + '</small></span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
         const toggle = () => {
           const n = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, n);
-          if (n && ui.complete) ui.complete({ kind: 'pet', label: it.title });
+          ui.buzz(n ? 10 : 6);
           Opus.refresh();
         };
         r.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };

@@ -17,7 +17,7 @@
   const Opus = window.Opus, U = Opus.util, Plan = Opus.plan, Store = Opus.store;
   const CKEY = 'opus.sync', BKEY = 'opus.syncbase';
   const API = 'https://api.github.com';
-  const F = { plan: 'plan.json', logs: 'logs.json', grok: 'grok.json', guide: 'GUIDE.md', growth: 'growth.json', helper: 'helper.json' };
+  const F = { plan: 'plan.json', logs: 'logs.json', grok: 'grok.json', guide: 'GUIDE.md', growth: 'growth.json', skills: 'skills.json', helper: 'helper.json' };
   const HELPER = '1.29.0'; // the Grok helper version this Opus expects (helper/worker.js VERSION)
   const vnum = v => String(v || '0').split('.').map(n => parseInt(n, 10) || 0).reduce((a, n) => a * 1000 + n, 0);
 
@@ -454,7 +454,7 @@
   async function run(opts) {
     opts = opts || {};
     const local = Store.data;
-    const [rp, rl, rg, rgw, rh] = await Promise.all([getFile(F.plan), getFile(F.logs), getFile(F.grok), getFile(F.growth), getFile(F.helper).catch(() => ({ missing: true }))]);
+    const [rp, rl, rg, rgw, rsk, rh] = await Promise.all([getFile(F.plan), getFile(F.logs), getFile(F.grok), getFile(F.growth), getFile(F.skills).catch(() => ({ missing: true })), getFile(F.helper).catch(() => ({ missing: true }))]);
     const notes = [];
 
     // which helper is live (it writes helper.json when it starts a new version)
@@ -476,6 +476,27 @@
           }
         }
       }
+    }
+
+    // Jarvis's skills ratings (read only: only the judge writes skills.json; never written to logs.json)
+    if (rsk && !rsk.missing) {
+      let sk = null;
+      try { sk = parseJSON(rsk.text); } catch (e) { problem('skills', 'skills.json is not valid JSON, so Skills kept what it had.'); }
+      if (sk) {
+        const valid = isObj(sk) && isObj(sk.skills) && (!sk.format || sk.format === 'opus-skills');
+        if (!valid) problem('skills', 'skills.json is missing a valid "skills" object, so Skills kept what it had.');
+        else {
+          problem('skills', null);
+          if (!eq(sk, local.skills)) {
+            local.skills = sk; applying = true; Store.save(true); applying = false;
+            S.refreshLater = true;
+          }
+        }
+      }
+    } else if (rsk && rsk.missing && local.skills) {
+      problem('skills', null);
+      local.skills = null; applying = true; Store.save(true); applying = false;
+      S.refreshLater = true;
     }
 
     // plan

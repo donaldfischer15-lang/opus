@@ -475,7 +475,7 @@
     return card;
   }
   function checkIn() {
-    ui.sheet({ title: 'Money check-in', kicker: 'Week ending ' + U.fmtDateShort(weekEnding()), full: true, onClose: () => Opus.refresh(), render(api) {
+    ui.sheet({ title: 'Money check-in', kicker: 'Week ending ' + U.fmtDateShort(weekEnding()), full: true, onClose: () => refreshMoney(), render(api) {
       const b = api.body, c = calc(), we = c.we, ck = checkinOf(we);
       const w = c.cur || weeks().pop() || null; // this week once it's logged, the last logged week until then
       const head = h('<p class="note">Your week against the plan, where it went, the bills that came out, then the week ahead.</p>');
@@ -675,7 +675,7 @@
   }
   const noteEdit = (where, before, after) => { Opus.sync && Opus.sync.noteEdit && Opus.sync.noteEdit(where, before, after); };
   function billsSheet(after) {
-    ui.sheet({ title: 'Bills', kicker: 'Money', onClose: () => { after && after(); Opus.refresh(); }, render(api) {
+    ui.sheet({ title: 'Bills', kicker: 'Money', onClose: () => { after && after(); refreshMoney(); }, render(api) {
       const b = api.body, m = Plan.p.money = Plan.p.money || {}, bills = m.bills = m.bills || [];
       b.appendChild(h('<p class="muted v3-help">Tap a bill to change its name, amount or the day it comes out. Blank means unknown; nothing is guessed.</p>'));
       const card = h('<div class="card"></div>');
@@ -719,7 +719,7 @@
       };
       if (del) del.onclick = () => ui.ask({ title: 'Remove ' + it.name + '?', text: 'It comes off your bills and your free cash. You can add it back any time.', yes: 'Remove', danger: true }).then(ok => {
         if (!ok) return; bills.splice(idx, 1); noteEdit('bills', before, null); Store.save(); api.close(); after && after();
-        ui.toast('Removed ' + it.name, { label: 'Undo', run: () => { bills.splice(idx, 0, before); noteEdit('bills', null, before); Store.save(); Opus.refresh(); } });
+        ui.toast('Removed ' + it.name, { label: 'Undo', run: () => { bills.splice(idx, 0, before); noteEdit('bills', null, before); Store.save(); refreshMoney(); } });
       });
       b.appendChild(btns);
     } });
@@ -795,7 +795,7 @@
       tr.forEach(x => {
         kv('On its way' + ' <span class="muted">· ' + U.esc((x.from || 'your account') + (x.to ? ' \u2192 ' + x.to : '') + sinceLabel(x, c)) + '</span>', '+ ' + U.money(x.amount, { cents: true }));
         const r = h('<div class="row m-row-end"><button class="btn sm quiet" type="button">It landed</button></div>');
-        r.querySelector('button').onclick = () => markLanded(x, () => { api.close(true); cashSheet(); Opus.refresh && Opus.refresh(); });
+        r.querySelector('button').onclick = () => markLanded(x, () => { api.close(true); cashSheet(); Opus.refresh && refreshMoney(); });
         card.appendChild(r);
       });
       if (cash != null) kv('<b>' + (ac.length ? 'Total cash' : 'Cash') + '</b>', '<b>' + U.money(cash, { cents: true }) + '</b>');
@@ -868,7 +868,7 @@
         const v = amt(b.querySelector('#cash-now').value); if (v == null) { ui.toast('Enter the cash you have now'); return; }
         const entry = { date: today, at: new Date().toISOString(), cash: v, held, free: Math.round((v - U.sum(held.map(x => x.amount))) * 100) / 100 };
         Store.data.money.cash = (Store.data.money.cash || []).filter(x => x.date !== today).concat([entry]);
-        Store.save(); api.close(); ui.toast('Saved. Grok can see it.'); Opus.refresh();
+        Store.save(); api.close(); ui.toast('Saved. Grok can see it.'); refreshMoney();
       };
       api.foot.appendChild(sv);
     } });
@@ -902,7 +902,7 @@
       const late = x.due && /^\d{4}-\d{2}-\d{2}$/.test(x.due) && x.due < today;
       const sub = [x.due ? dueLabel(x.due) + (late ? ', not out yet' : '') : '', x.account ? 'from ' + x.account : ''].filter(Boolean).join(' · ');
       const rw = card.appendChild(h('<div class="row"><span class="tag m-tag-w44' + (soon ? ' m-warn' : late ? ' m-late' : '') + '">' + (x.due && /^\d{4}-\d{2}-\d{2}$/.test(x.due) ? U.esc(U.DAY_NAMES[U.parseKey(x.due).getDay()].slice(0, 3)) : '—') + '</span><span class="tx"><b>' + U.esc(x.name || 'Held back') + '</b>' + (sub ? '<small' + (sf ? ' class="m-warn"' : '') + '>' + U.esc(sub) + (sf ? ' · short' : '') + '</small>' : '') + '</span><span class="num">' + U.money(x.amount, { cents: true }) + '</span></div>'));
-      if (fromReading) { rw.setAttribute('role', 'button'); rw.tabIndex = 0; rw.style.cursor = 'pointer'; rw.onclick = () => paidSheet(x, () => Opus.refresh && Opus.refresh()); }
+      if (fromReading) { rw.setAttribute('role', 'button'); rw.tabIndex = 0; rw.style.cursor = 'pointer'; rw.onclick = () => paidSheet(x, () => Opus.refresh && refreshMoney()); }
     });
     if (src) card.appendChild(h('<div class="row m-row-foot"><span class="tx"><small>' + U.esc(src) + (fromReading ? ' · tap one that already came out' : '') + '</small></span></div>'));
     return sec;
@@ -1013,7 +1013,7 @@
 
   /* ---------- one week: where it went, by group; tap a store to sort it or mark it one-off ---------- */
   function weekSheet(we) {
-    ui.sheet({ title: 'Where it went', kicker: 'Week ending ' + U.fmtDateShort(we), full: true, onClose: () => Opus.refresh(), render(api) {
+    ui.sheet({ title: 'Where it went', kicker: 'Week ending ' + U.fmtDateShort(we), full: true, onClose: () => refreshMoney(), render(api) {
       const b = api.body, w = (Store.data.money.weeks || []).find(x => x.weekEnding === we); if (!w) return;
       const spent = weekSpent(w), every = weekEveryday(w);
       b.appendChild(h('<div class="figure"><div class="v num">' + U.money(spent) + '</div><div class="k">Spent</div><div class="sub">' + (spent - every > .005 ? U.money(every) + ' everyday · ' + U.money(spent - every) + ' one-off' : 'Tap a store to sort it or mark it one-off') + '</div></div>'));
@@ -1175,9 +1175,34 @@
     return card;
   }
 
-  function render(v) {
+  let activeRedraw = null;
+  function refreshMoney() { if (activeRedraw) activeRedraw(); else Opus.refresh(); }
+
+  function openSheet() {
+    const top = ui.topSheet && ui.topSheet();
+    if (top && top.dataset && top.dataset.moneySheet === '1') return;
+    const we = weekEnding();
+    ui.sheet({
+      title: 'Money',
+      kicker: 'Week ending ' + U.DAY_NAMES[we.getDay()].slice(0, 3) + ', ' + U.fmtDateShort(we),
+      full: true,
+      onClose: () => { activeRedraw = null; if (Opus.todayRefresh) Opus.todayRefresh(); },
+      render(api) {
+        if (api.el && api.el.dataset) api.el.dataset.moneySheet = '1';
+        const draw = () => {
+          api.body.innerHTML = '';
+          render(api.body, { inSheet: true, onRedraw: draw });
+        };
+        activeRedraw = draw;
+        draw();
+      }
+    });
+  }
+
+  function render(v, opts) {
+    opts = opts || {};
     const c = calc(), m = M();
-    v.appendChild(ui.tabHeader({ eyebrow: 'Week ending ' + U.DAY_NAMES[weekEnding().getDay()].slice(0, 3) + ', ' + U.fmtDateShort(weekEnding()), title: 'Money' }));
+    if (!opts.inSheet) v.appendChild(ui.tabHeader({ eyebrow: 'Week ending ' + U.DAY_NAMES[weekEnding().getDay()].slice(0, 3) + ', ' + U.fmtDateShort(weekEnding()), title: 'Money' }));
 
     const seg = h('<div class="seg" role="tablist" aria-label="Money view">' +
       '<button type="button" role="tab" data-v="now" aria-selected="' + (moneyView === 'now') + '">Now</button>' +
@@ -1186,7 +1211,7 @@
       if (moneyView === b.dataset.v) return;
       moneyView = b.dataset.v;
       ui.buzz(4);
-      Opus.refresh();
+      if (opts.onRedraw) opts.onRedraw(); else refreshMoney();
     });
     v.appendChild(seg);
 
@@ -1196,7 +1221,7 @@
       v.appendChild(beforePayday());
 
       const wk = h('<div class="sec"><div class="sh"><span class="r">II</span><span class="t">Your week</span><button class="c" type="button">Edit numbers</button></div></div>');
-      wk.querySelector('button').onclick = () => editNumbers(() => Opus.refresh());
+      wk.querySelector('button').onclick = () => editNumbers(() => refreshMoney());
       wk.appendChild(weekCard());
       if (Opus.receipts) { const gc = Opus.receipts.groceriesCard(); gc.style.marginTop = '12px'; wk.appendChild(gc); }
       v.appendChild(wk);
@@ -1218,7 +1243,7 @@
         (dh.length > 1 ? '<div class="spk">' + ui.spark(dh.slice(-20), { w: 110, h: 34 }) + '</div>' : '') + '</div>');
       ds.appendChild(top);
     }
-    ds.appendChild(debtCard(() => Opus.refresh())); v.appendChild(ds);
+    ds.appendChild(debtCard(() => refreshMoney())); v.appendChild(ds);
     if (m.notes) {
       const nt = h('<details class="fold"><summary class="link m-fold-sum">Your money rules</summary><p class="small m-fold-note"></p></details>');
       nt.querySelector('p').textContent = m.notes; v.appendChild(nt);
@@ -1246,7 +1271,7 @@
     v.appendChild(h('<p class="small m-foot-note">Everything you enter here is saved for Grok to read.</p>'));
   }
 
-  Opus.money = { thisWeek, importBox, checkIn, calc, debtFree, debtHistory, parseWeek, saveWeek, grokPrompt, TEMPLATE, latestCash, freeOf, updateCash, nextPayday };
+  Opus.money = { thisWeek, importBox, checkIn, calc, debtFree, debtHistory, parseWeek, saveWeek, grokPrompt, TEMPLATE, latestCash, freeOf, updateCash, nextPayday, openSheet };
   Opus.onBoot(() => {
     const m = M(), d = new Date(), k = U.key(d);
     if (m.checkInDay !== U.dayKey(d) || Store.data.seen.moneyAuto === k) return;
@@ -1256,5 +1281,5 @@
     Store.data.seen.moneyAuto = k; Store.save();
     setTimeout(() => { if (!ui.topSheet()) checkIn(); else Store.data.seen.moneyAuto = null; }, 700);
   });
-  Opus.tab({ id: 'money', title: 'Money', icon: 'money', render });
+  Opus.tab({ id: 'money', title: 'Money', icon: 'money', inBar: false, render: () => { Opus.go('today'); openSheet(); } });
 })();

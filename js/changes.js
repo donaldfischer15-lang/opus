@@ -253,6 +253,7 @@
 
   /* what's new in an Opus update, shown once on the tabs it touches */
   const RELEASES = {
+    '1.58.0': [['skills', 'Skills tab added: 9 core skills on the RuneScape XP table with custom SVG emblems, 1–99 milestone guides, dispute buttons, a collapsed Locked shelf, and a Total level bar anchored to 9 × the RS table. Every tile shows "–" until judged in skills.json.'], ['today', 'Money moved into Today: tap the Money card to open the full Money view. The Money tab left the bar, and the 1.57.0 completion pill and "Done today" bar were removed.']],
     '1.55.0': [['growth', 'Growth is easier to get around. The sitting comes first, above the Lamp, with Listen and Answer in writing right on its card. A row of section links stays at the top: tap one to jump there. The Ledger, the Scroll, the Course tiles and the Library fold down to one line, and Growth remembers which ones you opened and where you were when you come back from another tab.']],
     '1.48.0': [['train', 'Exercise library: Add an exercise and Swap now search about 370 lifts and their variations, each already set up. Type close grip, db row or calves and pick. Browse by muscle, and Swap shows other ways to do the same lift first. Your own exercises keep their history.']],
     '1.47.0': [['train', 'Custom workouts: start one of your own from Body, name it and pick the exercises. It saves as its own session and leaves your plan, its targets and the arch alone. Do one again from Recent sessions.']],

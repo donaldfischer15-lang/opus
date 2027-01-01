@@ -655,8 +655,7 @@
       delete drafts[q.ref];
       saveWriting({ date: today(), kind: 'reply', on: q.ref, prompt: q.question.slice(0, 160), text: t, words: words(t), sentences: sentences(t) });
       if (ta) ta.blur();
-      if (ui.complete) ui.complete({ kind: 'growth', label: 'Saved for Cassius', detail: q.question.slice(0, 56) });
-      else { ui.buzz(10); ui.toast('Saved for Cassius.'); }
+      ui.buzz(10); ui.toast('Saved for Cassius.');
       Opus.refresh();
     };
     s.appendChild(c);
