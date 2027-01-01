@@ -1937,3 +1937,72 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .msb-i .tx small { font-size: 13px; opacity: .85; }
 .msb-i.done .tx b { opacity: .7; }
 .upg .card.pad { padding: 12px 14px; }
+
+
+/* ---------- Opus 1.57.0: Pursuits, Reading guide, Growth readability 2nd pass, Split/Reference view, Completion feedback ---------- */
+.pr-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.pr-book{align-items:center;gap:12px}
+.pr-book .tag{display:inline-block;margin-bottom:3px}
+.pr-plus{flex:0 0 auto;min-width:54px;font-variant-numeric:tabular-nums}
+.pr-hobby{margin-bottom:12px;display:flex;flex-direction:column;gap:6px}
+.pr-line{margin:4px 0 0;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.pr-line b{color:var(--ink-2);font-weight:600;margin-right:4px}
+.pr-step{color:var(--gold-2)}
+.pr-hbtns{display:flex;gap:8px;margin-top:8px}
+.pr-st.active{color:var(--gold-2)}
+.pr-st.maybe{color:var(--ink-2)}
+.pr-st.later{color:var(--ink-3)}
+.pr-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pr-sub{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:12px 0 6px}
+.pr-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.55;color:var(--ink)}
+.pr-q{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.pr-q:first-of-type{border-top:0;padding-top:8px}
+.pr-qt{margin:0;font-family:var(--serif);font-size:17px;line-height:1.5;color:var(--ink)}
+
+/* Dictate button */
+.mic-btn.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:600}
+.mic-btn.unsupported{opacity:.62}
+.g-gtk-draft{flex:1;color:var(--ink-3);font-size:12px}
+
+/* Growth readability: second pass (cleaner hierarchy, higher-contrast prose, breathing room) */
+.g-prose{font-size:16.5px;line-height:1.68;color:var(--ink);letter-spacing:.005em}
+.g-prose p{margin:0 0 14px}
+.g-prose p:last-child{margin-bottom:0}
+.g-lh{font-size:11.5px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;color:var(--gold-2);margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.g-task{padding:16px 18px;border-left:3px solid var(--gold);background:rgba(212,175,95,.07);border-radius:12px;margin-bottom:16px}
+.g-task .gt-q{font-family:var(--serif);font-size:20px;line-height:1.38;margin:8px 0 8px;color:var(--ink)}
+.g-task .gt-how{font-size:14.5px;line-height:1.55;color:var(--ink-2);margin:0}
+.g-take{padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin:16px 0;font-size:15.5px;line-height:1.58}
+.g-take .tag{margin-bottom:6px;display:inline-block}
+.g-gtk-q{font-family:var(--serif);font-size:19px;line-height:1.4;margin:6px 0 10px}
+.g-gtk-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+
+/* Split / Reference view in writeSheet (collapsible pinned panel on phones, side-by-side >= 720px) */
+.wr-split{display:flex;flex-direction:column;gap:14px}
+.wr-ref{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);overflow:hidden}
+.wr-ref summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid transparent}
+.wr-ref[open] summary{border-bottom-color:var(--line)}
+.wr-ref summary::-webkit-details-marker{display:none}
+.wr-ref summary b{flex:1;font-size:14.5px;font-weight:600;color:var(--ink)}
+.wr-ref-body{padding:12px 14px;max-height:28vh;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:var(--serif);font-size:16px;line-height:1.62;color:var(--ink-2)}
+.wr-ref-body p{margin:0 0 10px}
+.wr-ref-body p:last-child{margin-bottom:0}
+.wr-ref-take{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-family:var(--sans);font-size:14px;color:var(--ink)}
+.wr-edit{display:flex;flex-direction:column;gap:12px}
+.wr-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+@media (min-width: 720px){
+  .wr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:18px}
+  .wr-ref-body{max-height:58vh}
+}
+
+/* Completion feedback pill + Done today record pill */
+.cmp-pill{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:95;display:flex;align-items:center;gap:10px;max-width:min(92vw,380px);padding:10px 15px;border-radius:999px;background:rgba(24,22,19,.96);border:1px solid var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.45);transition:opacity .2s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.cmp-pill.in,.cmp-pill.show{opacity:1;transform:translate(-50%,0)}
+.cmp-dot,.cmp-ck{width:22px;height:22px;border-radius:50%;background:var(--gold);color:#111;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:0 0 auto}
+.cmp-tx{display:flex;flex-direction:column;min-width:0}
+.cmp-tx b{font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-tx small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.done-pill{width:100%;display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 12px;border-radius:14px;border:1px solid var(--line);background:rgba(212,175,95,.07);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.done-pill span:nth-child(2){flex:1}
+
+.cmp-ck svg{width:13px;height:13px;stroke:#111;stroke-width:2.5;fill:none}

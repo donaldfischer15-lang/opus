@@ -10,6 +10,7 @@
 
   let current = null;
   let growthY = 0;
+  let pendingRefresh = false;
   const view = () => document.getElementById('view');
 
   function enabledTabs() {
@@ -48,7 +49,25 @@
     }
     renderBar();
   }
-  function refresh() { if (current && !Opus.ui.topSheet()) { const y = window.scrollY; go(current, { refresh: true }); window.scrollTo(0, y); } }
+  function isEditingInView() {
+    if (Opus.ui && Opus.ui.dictating && Opus.ui.dictating()) return true;
+    const ae = document.activeElement, v = view();
+    if (!ae || !v || !v.contains(ae)) return false;
+    return !!(ae.matches && ae.matches('input, textarea, select, [contenteditable]'));
+  }
+  function refresh() {
+    if (!current || (Opus.ui.topSheet && Opus.ui.topSheet())) return;
+    if (isEditingInView()) { pendingRefresh = true; return; }
+    pendingRefresh = false;
+    const y = window.scrollY; go(current, { refresh: true }); window.scrollTo(0, y);
+  }
+  function flushRefresh() {
+    if (pendingRefresh && !isEditingInView() && !(Opus.ui.topSheet && Opus.ui.topSheet())) refresh();
+  }
+  document.addEventListener('focusout', () => {
+    if (!pendingRefresh) return;
+    setTimeout(flushRefresh, 180);
+  });
   /* swipe left or right on the page to move to the next or previous tab */
   function swipeable(t) {
     const v = view();
@@ -81,6 +100,8 @@
   }
   Opus.go = go;
   Opus.refresh = refresh;
+  Opus.flushRefresh = flushRefresh;
+  Opus.isEditingInView = isEditingInView;
   Opus.current = () => current;
   Opus.renderBar = renderBar;
 

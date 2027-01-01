@@ -25,7 +25,10 @@
     laurel: '<path d="M12 21c-4-2-7-6-7-11M12 21c4-2 7-6 7-11M5 10c1.5 0 2.5 1 3 2.5M5 14c1.5-.3 3 .3 3.8 1.6M19 10c-1.5 0-2.5 1-3 2.5M19 14c-1.5-.3-3 .3-3.8 1.6M5 6c1.2.4 2 1.4 2.2 2.6M19 6c-1.2.4-2 1.4-2.2 2.6"/>',
     pen: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/>',
     off: '<path d="M3 17h18M6 17a6 6 0 0 1 12 0M12 5v2M5.2 8.2l1.4 1.4M18.8 8.2l-1.4 1.4M2 13h2M20 13h2"/>',
-    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>'
+    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+    pursuits: '<circle cx="12" cy="12" r="8"/><path d="M16.2 7.8l-2.6 6.4-6.4 2.6 2.6-6.4z"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>'
   };
   const icon = (n, cls) => '<svg class="' + (cls || 'ico') + '" viewBox="0 0 24 24" aria-hidden="true">' + (I[n] || '') + '</svg>';
   const CK = '<svg viewBox="0 0 12 12"><path d="M2 6.5 5 9 10 3" fill="none" stroke="#1b120a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -86,6 +89,7 @@
   /* ---------- toast ---------- */
   let toastEl = null, toastT = null;
   function toast(text, action) {
+    if (typeof document === 'undefined' || !document.body || !document.createElement('template').content) return;
     if (!toastEl) { toastEl = h('<div class="toast" role="status" aria-live="polite"></div>'); document.body.appendChild(toastEl); }
     toastEl.innerHTML = '<span>' + U.esc(text) + '</span>' + (action ? '<button type="button">' + U.esc(action.label) + '</button>' : '');
     if (action) toastEl.querySelector('button').onclick = () => { action.run(); toastEl.classList.remove('show'); };
@@ -350,7 +354,203 @@
     return el;
   }
 
-  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, tabHeader, savedLine, light, goHome, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake };
+
+  /* ---------- 1.57.0 Dictate helper (reliable iOS Safari / PWA Web Speech API) ---------- */
+  let activeDict = null;
+  function insertTextAtCursor(el, text) {
+    if (!el || !text) return;
+    const val = String(el.value || '');
+    const add = String(text).trim();
+    if (!add) return;
+    const s = typeof el.selectionStart === 'number' ? el.selectionStart : val.length;
+    const e = typeof el.selectionEnd === 'number' ? el.selectionEnd : val.length;
+    const before = val.slice(0, s), after = val.slice(e);
+    const padL = before && !/s$/.test(before) ? ' ' : '';
+    const padR = after && !/^s/.test(after) ? ' ' : '';
+    el.value = before + padL + add + padR + after;
+    const pos = (before + padL + add).length;
+    try { el.selectionStart = el.selectionEnd = pos; } catch (_) {}
+    try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
+  }
+  function stopDictate() {
+    if (!activeDict) return;
+    const d = activeDict;
+    activeDict = null;
+    d.stop();
+  }
+  function dictating() { return !!activeDict; }
+  function dictate(btn, targetOrFn, opts) {
+    if (!btn) return;
+    opts = opts || {};
+    const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+    const idleLabel = opts.label || 'Dictate';
+    const liveLabel = opts.liveLabel || 'Stop';
+    btn.hidden = false;
+    if (!SR) {
+      btn.classList.add('unsupported');
+      btn.setAttribute('aria-label', 'Dictation unavailable in this browser');
+      btn.onclick = ev => {
+        if (ev) ev.stopPropagation();
+        toast('Voice dictation isn’t supported here. Tap the mic on your iPhone keyboard instead.');
+      };
+      return;
+    }
+    const resolveTarget = () => {
+      const ae = document.activeElement;
+      if (ae && ae.matches && ae.matches('textarea, input[type="text"], input:not([type])') && ae.isConnected) return ae;
+      return typeof targetOrFn === 'function' ? targetOrFn() : targetOrFn;
+    };
+    let rec = null, listening = false, stopTimer = null, committed = '', lastInterim = '';
+    const resetUi = () => {
+      listening = false;
+      clearTimeout(stopTimer); stopTimer = null;
+      btn.classList.remove('on');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = idleLabel;
+      if (Opus.flushRefresh) setTimeout(() => Opus.flushRefresh(), 120);
+    };
+    const cleanup = (abortNow) => {
+      const r = rec; rec = null;
+      if (r) {
+        r.onresult = r.onerror = r.onend = null;
+        try { if (abortNow) r.abort(); else r.stop(); } catch (_) {}
+        if (!abortNow) setTimeout(() => { try { r.abort(); } catch (_) {} }, 180);
+      }
+      if (activeDict && activeDict.btn === btn) activeDict = null;
+      resetUi();
+    };
+    btn.setAttribute('aria-pressed', 'false');
+    btn.onclick = ev => {
+      if (ev) ev.stopPropagation();
+      if (listening) {
+        const ta = resolveTarget();
+        if (lastInterim && ta) { insertTextAtCursor(ta, lastInterim); lastInterim = ''; }
+        cleanup(false);
+        return;
+      }
+      stopDictate();
+      const ta = resolveTarget();
+      if (ta && ta.focus) { try { ta.focus(); } catch (_) {} }
+      try {
+        rec = new SR();
+        rec.lang = opts.lang || 'en-US';
+        rec.interimResults = true;
+        rec.continuous = false;
+        rec.maxAlternatives = 1;
+        listening = true;
+        committed = '';
+        lastInterim = '';
+        btn.classList.add('on');
+        btn.setAttribute('aria-pressed', 'true');
+        btn.textContent = liveLabel;
+        activeDict = { btn, stop: () => cleanup(true) };
+        rec.onresult = e => {
+          if (!listening || !e || !e.results) return;
+          let finals = '', interim = '';
+          for (let i = e.resultIndex || 0; i < e.results.length; i++) {
+            const res = e.results[i];
+            const tx = res && res[0] && res[0].transcript ? String(res[0].transcript).trim() : '';
+            if (!tx) continue;
+            if (res.isFinal) finals = (finals ? finals + ' ' : '') + tx;
+            else interim = (interim ? interim + ' ' : '') + tx;
+          }
+          const t = resolveTarget();
+          if (finals && t) {
+            committed = (committed ? committed + ' ' : '') + finals;
+            lastInterim = '';
+            insertTextAtCursor(t, finals); if (opts.onInput) opts.onInput(t);
+          } else {
+            lastInterim = interim;
+          }
+        };
+        rec.onerror = e => {
+          const code = e && e.error ? String(e.error) : '';
+          cleanup(true);
+          if (code === 'aborted') return;
+          if (code === 'not-allowed' || code === 'service-not-allowed') {
+            toast('Mic access isn’t available here. Use the mic on your iPhone keyboard.');
+          } else if (code === 'no-speech') {
+            toast('No speech heard. Tap Dictate and try again.');
+          } else {
+            toast('Could not hear that. Type or use your keyboard mic instead.');
+          }
+        };
+        rec.onend = () => {
+          if (!listening) return;
+          const t = resolveTarget();
+          if (!committed && lastInterim && t) insertTextAtCursor(t, lastInterim);
+          lastInterim = '';
+          cleanup(false);
+        };
+        stopTimer = setTimeout(() => { if (listening) cleanup(true); }, 45000);
+        rec.start();
+      } catch (e) {
+        cleanup(true);
+        toast('Voice dictation could not start. Use the mic on your iPhone keyboard.');
+      }
+    };
+  }
+
+  /* ---------- 1.57.0 Completion feedback: reusable confirmation + visible record ---------- */
+  const completeHooks = [];
+  function onComplete(fn) { if (typeof fn !== 'function') return () => {}; completeHooks.push(fn); return () => { const i = completeHooks.indexOf(fn); if (i >= 0) completeHooks.splice(i, 1); }; }
+  function completionsToday(d) {
+    const k = U.key(d || new Date());
+    return ((Store.data && Store.data.completions) || []).filter(c => c && c.date === k);
+  }
+  let cmpEl = null, cmpTimer = null;
+  function complete(opts) {
+    opts = opts || {};
+    const label = String(opts.label || 'Done').trim();
+    const detail = opts.detail ? String(opts.detail).trim() : '';
+    const kind = opts.kind || 'check';
+    const now = new Date();
+    const rec = { id: U.uid(), kind, label, detail, date: U.key(now), at: now.toISOString() };
+    if (Store.data) {
+      const list = Store.data.completions = Array.isArray(Store.data.completions) ? Store.data.completions : [];
+      const dup = list.length && list[list.length - 1].label === label && list[list.length - 1].kind === kind && (Date.now() - Date.parse(list[list.length - 1].at || 0)) < 2500;
+      if (!dup) {
+        list.push(rec);
+        if (list.length > 60) Store.data.completions = list.slice(-60);
+        Store.save();
+      }
+    }
+    buzz(14);
+    if (opts.chime) chime();
+    if (typeof document !== 'undefined' && document.body && document.createElement('template').content) {
+      if (!cmpEl) { cmpEl = h('<div class="cmp-pill" role="status" aria-live="polite"></div>'); document.body.appendChild(cmpEl); }
+      cmpEl.innerHTML = '<span class="cmp-ck">' + CK + '</span><span class="cmp-tx"><b>' + U.esc(label) + '</b>' + (detail ? '<small>' + U.esc(detail) + '</small>' : '') + '</span>';
+      cmpEl.classList.remove('show');
+      void cmpEl.offsetWidth;
+      cmpEl.classList.add('show');
+      clearTimeout(cmpTimer);
+      cmpTimer = setTimeout(() => { if (cmpEl) cmpEl.classList.remove('show'); }, 2400);
+    }
+    for (const fn of completeHooks) { try { fn(rec); } catch (e) { console.warn('opus: onComplete', e); } }
+    return rec;
+  }
+  function completionsSheet(d) {
+    const list = completionsToday(d).slice().reverse();
+    sheet({
+      title: 'Done today',
+      kicker: list.length + ' completed',
+      render(api) {
+        if (!list.length) {
+          api.body.appendChild(h('<p class="empty">Things you finish today land here as a record.</p>'));
+          return;
+        }
+        const card = h('<div class="card"></div>');
+        list.forEach(c => {
+          const dt = c.at ? new Date(c.at) : null;
+          const tm = dt && !isNaN(dt) ? U.fmtTimeAP(U.pad(dt.getHours()) + ':' + U.pad(dt.getMinutes())) : '';
+          card.appendChild(h('<div class="row"><span class="ck on" aria-hidden="true">' + CK + '</span><span class="tx"><b>' + U.esc(c.label) + '</b>' + (c.detail ? '<small>' + U.esc(c.detail) + '</small>' : '') + '</span><span class="tm num">' + U.esc(tm) + '</span></div>'));
+        });
+        api.body.appendChild(card);
+      }
+    });
+  }
+
+  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, tabHeader, savedLine, light, goHome, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake, dictate, stopDictate, dictating, insertTextAtCursor, complete, onComplete, completionsToday, completionsSheet };
 
   /* ---------- rest timer ---------- */
   const R = {

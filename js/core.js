@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const Opus = (window.Opus = window.Opus || {});
-  Opus.VERSION = '1.56.0';
+  Opus.VERSION = '1.57.0';
 
   /* ---------- utilities ---------- */
   const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -98,10 +98,13 @@
       glimpses: [],        // Growth's night sky, one line when a moment comes together: [{ id, date, line, who: [names], at }]
       remember: [],        // Memory: [{ id, text, date, time, yearly, born, tag, pinned, at }] notes, plans and yearly dates
       receipts: [],        // store receipts with their lines: [{ id, date, time, store, items: [{ name, text, amount, qty, for }], total, paid, group, at }]
-      deleted: { workouts: {}, eaten: {}, labs: {}, pets: {}, supps: {}, ledger: {}, glimpses: {}, remember: {}, receipts: {} }, // { id: when } removed on purpose, so a sync doesn't bring them back
+      pursuits: [],        // hobbies and session logs (Opus 1.57.0)
+      readingBooks: [],    // custom books added by the owner (Opus 1.57.0)
+      completions: [],     // lightweight completion record (Opus 1.57.0)
+      deleted: { workouts: {}, eaten: {}, labs: {}, pets: {}, supps: {}, ledger: {}, glimpses: {}, remember: {}, receipts: {}, pursuits: {}, readingBooks: {} }, // { id: when } removed on purpose, so a sync doesn't bring them back
       seen: {},            // small UI memory, e.g. { moneyAutoOpen: '2026-11-27' }
       settings: {
-        tabs: ['today', 'food', 'train', 'money', 'home', 'growth'],
+        tabs: ['today', 'food', 'train', 'money', 'pursuits', 'growth'],
         hidden: [],
         rest: {},          // overrides by type, seconds
         sound: true,
@@ -136,7 +139,11 @@
       for (const k of Object.keys(base)) if (d[k] === undefined) d[k] = base[k];
       for (const k of Object.keys(base.settings)) if (d.settings[k] === undefined) d.settings[k] = base.settings[k];
       if (!d.money.weeks) d.money.weeks = []; if (!d.money.balances) d.money.balances = [];
-      if (!d.deleted) d.deleted = {}; for (const k of ['workouts', 'eaten', 'labs', 'pets', 'supps', 'ledger', 'glimpses', 'remember', 'receipts']) if (!d.deleted[k]) d.deleted[k] = {};
+      if (!d.deleted) d.deleted = {}; for (const k of ['workouts', 'eaten', 'labs', 'pets', 'supps', 'ledger', 'glimpses', 'remember', 'receipts', 'pursuits', 'readingBooks']) if (!d.deleted[k]) d.deleted[k] = {};
+      // 1.57.0: Home folds into Today, and Pursuits takes Home's slot on the bar
+      if (Array.isArray(d.settings.tabs) && d.settings.tabs.includes('home') && !d.settings.tabs.includes('pursuits')) {
+        d.settings.tabs = d.settings.tabs.map(t => (t === 'home' ? 'pursuits' : t));
+      }
       const shipped = window.OPUS_PRELOADED_PLAN || window.OPUS_EXAMPLE_PLAN;
       if (!d.plan) d.plan = U.clone(shipped);
       else if (shipped && d.plan.name === shipped.name && (Number(shipped.rev) || 1) > (Number(d.plan.rev) || 1)) d.plan = upgradePlan(d.plan, shipped);
@@ -390,10 +397,12 @@
       return null;
     },
     /* home */
+    isHiddenHomeItem(it) { return !!(it && (it.hidden === true || it.id === 'walk-cooper')); },
     homeDue(d) {
       const items = ((this.p.home || {}).items) || [];
       const dk = U.dayKey(d), isW = this.isWorkday(d);
       return items.filter(it => {
+        if (this.isHiddenHomeItem(it)) return false;
         if (it.monthDay) return d.getDate() === Number(it.monthDay);
         return U.matchDays(it.days, dk, isW);
       });

@@ -63,6 +63,8 @@
     ['reviews', r => r.weekOf],
     ['writing', w => (w.kind ? w.date + ':' + w.kind + (w.unit || w.on ? ':' + (w.unit || w.on) : '') : w.date)], // a unit's piece or a reply is one a day per unit or note
     ['reading', r => r.id],
+    ['readingBooks', b => b.id],
+    ['pursuits', p => p.id],
     ['kept', k => k.id || k.date], // Lamps you kept and lines from your books; older entries have no id and are one per day
     ['glimpses', g => g.id],
     ['eaten', e => e.id],
@@ -77,7 +79,7 @@
     ['hair.photos', e => e.date + ':' + e.angle],
     ['hair.compares', e => e.id]
   ];
-  const TOMBS = ['workouts', 'money.landed', 'money.cleared', 'eaten', 'labs', 'pets', 'supps', 'ledger', 'glimpses', 'remember', 'receipts']; // lists where a removal on purpose is remembered, so a sync doesn't bring it back
+  const TOMBS = ['workouts', 'money.landed', 'money.cleared', 'eaten', 'labs', 'pets', 'supps', 'ledger', 'glimpses', 'remember', 'receipts', 'pursuits', 'readingBooks']; // lists where a removal on purpose is remembered, so a sync doesn't bring it back
   const tombsOf = d => { const o = {}; for (const t of TOMBS) o[t] = ((d && d.deleted) || {})[t] || {}; return o; };
   /* removed on purpose, unless it was written again after that (an entry with a newer "at") */
   const buried = (tomb, k, x) => !!(tomb && tomb[k]) && !(x && x.at && String(x.at) > String(tomb[k]));

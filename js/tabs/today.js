@@ -118,6 +118,19 @@
     const nfg = fuelGaugeCard(d);
     if (fg && nfg) fg.replaceWith(nfg);
     else if (fg && !nfg) fg.remove();
+    if (ui.completionsToday) {
+      const n = ui.completionsToday(d).length;
+      let dp = root.querySelector('.done-pill');
+      if (n && !dp) {
+        dp = h('<button class="done-pill" type="button"><span class="cmp-dot" aria-hidden="true">✓</span><span><b>Done today</b> · ' + n + (n === 1 ? ' thing' : ' things') + '</span>' + ui.icon('chev', 'chev ico') + '</button>');
+        dp.onclick = () => ui.completionsSheet(d);
+        const anchor = root.querySelector('.mg-pill, .fg-card, .next');
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(dp, anchor.nextSibling);
+      } else if (n && dp) {
+        const sp = dp.querySelector('span:nth-child(2)');
+        if (sp) sp.innerHTML = '<b>Done today</b> · ' + n + (n === 1 ? ' thing' : ' things');
+      }
+    }
   }
   Opus.todayRefresh = () => { if (Opus.current() === 'today') { const v = document.getElementById('view'); if (v.querySelector('.hero')) refreshInPlace(v); } };
 
@@ -197,7 +210,15 @@
     const list = el.querySelector('.msb-l');
     for (const it of c.items) {
       const r = h('<button class="msb-i' + (it.done ? ' done' : '') + '" type="button" aria-pressed="' + it.done + '" data-id="' + esc(it.id) + '"><span class="ck sq">' + ui.CK + '</span><span class="tx"><b>' + esc(it.label) + '</b><small>' + esc(it.detail) + '</small></span></button>');
-      r.onclick = () => { Plan.setChecked(d, it.id, !Plan.isChecked(d, it.id)); ui.buzz(10); Opus.refresh(); };
+      r.onclick = () => {
+        const next = !Plan.isChecked(d, it.id);
+        Plan.setChecked(d, it.id, next);
+        if (next && ui.complete) {
+          const allDone = c.items.every(x => Plan.isChecked(d, x.id));
+          ui.complete({ kind: 'msb', label: allDone ? 'Mind · Spirit · Body done' : it.label + ' done', detail: allDone ? 'All three checked for today' : it.detail, chime: allDone });
+        } else ui.buzz(8);
+        Opus.refresh();
+      };
       list.appendChild(r);
     }
     return el;
@@ -256,6 +277,12 @@
     if (!welcomeOpen() && S().welcomeShownOn !== todayKey()) afterNext(v, d);
     { const fg = fuelGaugeCard(d); if (fg) v.appendChild(fg); }
     { const mg = moneyGlancePill(d); if (mg) v.appendChild(mg); }
+    if (ui.completionsToday && ui.completionsToday(d).length) {
+      const n = ui.completionsToday(d).length;
+      const dp = h('<button class="done-pill" type="button"><span class="cmp-dot" aria-hidden="true">✓</span><span><b>Done today</b> · ' + n + (n === 1 ? ' thing' : ' things') + '</span>' + ui.icon('chev', 'chev ico') + '</button>');
+      dp.onclick = () => ui.completionsSheet(d);
+      v.appendChild(dp);
+    }
     if (Opus.oneoffs) Opus.oneoffs.todayCard(v, d);
 
     const workoutPreview = w => {
@@ -287,7 +314,10 @@
           '<span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span>' + (flow ? ui.icon('chev', 'chev ico') : '<span class="chev-gap" aria-hidden="true"></span>') + '</div>');
         const toggle = () => {
           const on = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, on);
-          row.setAttribute('aria-checked', on); ui.buzz(on ? 12 : 6); refreshInPlace(v);
+          row.setAttribute('aria-checked', on);
+          if (on && ui.complete) ui.complete({ kind: it.kind || 'check', label: it.title });
+          else ui.buzz(6);
+          refreshInPlace(v);
         };
         row.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };
         row.onclick = () => (meal ? Opus.food.eatSheet(d, it) : multi ? Opus.supps.takeSheet(d, it, () => refreshInPlace(v)) : it.open ? it.open(() => refreshInPlace(v)) : flow ? openFlow(it, () => refreshInPlace(v)) : toggle());
@@ -299,6 +329,7 @@
     }
     if (!items.length) v.appendChild(h('<div class="card pad empty"><div class="serif-h">A clear day</div>Nothing is planned for today. Add routine items in your plan file.</div>'));
 
+    if (Opus.home && Opus.home.compactSection) v.appendChild(Opus.home.compactSection(d));
     tomorrow(v, d);
     augur(v);
     // the week
@@ -503,32 +534,72 @@
     const same = w => w.date === today && (w.kind || '') === kind && (w.unit || w.on || '') === ref;
     const existing = (Store.data.writing || []).find(same);
     if (!opts.prompt && existing && existing.prompt && prompts.includes(existing.prompt)) pi = prompts.indexOf(existing.prompt);
+    const draftKey = [today, kind || 'free', ref || opts.lessonId || 'main'].join(':');
+    const stObj = Store.data.settings = Store.data.settings || {};
+    const wDrafts = stObj.writeDrafts = stObj.writeDrafts || {};
+    const hasRef = !!(opts.reference && (opts.reference.body || opts.reference.takeaway));
     ui.sheet({
-      title: opts.title || 'Write', kicker: opts.kicker || wr.goal || 'Writing practice', foot: true,
+      title: opts.title || 'Write', kicker: opts.kicker || wr.goal || 'Writing practice', foot: true, full: hasRef,
+      onClose: () => { if (ui.stopDictate) ui.stopDictate(); },
       render(api) {
         const b = api.body;
-        const pr = h('<div class="card pad" style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1"><div class="tag">' + U.esc(opts.tag || (kind === 'lesson' ? 'Cassius asks' : 'Today’s prompt')) + '</div><div class="serif-h" style="font-size:22px;margin-top:6px"></div></div><button class="mini" type="button" aria-label="Another prompt">' + ui.I.spark.replace(/^/, '<svg viewBox="0 0 24 24">') + '</svg></button></div>');
+        const wrap = h('<div class="' + (hasRef ? 'wr-split' : 'wr-single') + '"></div>');
+        if (hasRef) {
+          const rf = opts.reference;
+          const refEl = h('<details class="wr-ref" open><summary><span class="tag">' + U.esc(rf.form || 'Reference') + '</span><b>' + U.esc(rf.title || 'Source text') + '</b><span class="small">Hide / show</span></summary><div class="wr-ref-body"></div></details>');
+          const rb = refEl.querySelector('.wr-ref-body');
+          String(rf.body || '').split(/\n\s*\n/).filter(Boolean).forEach(par => {
+            const p = h('<p></p>'); p.textContent = par.trim(); rb.appendChild(p);
+          });
+          if (rf.takeaway) {
+            const tk = h('<div class="wr-ref-take"><div class="tag">Take with you</div><p></p></div>');
+            tk.querySelector('p').textContent = rf.takeaway;
+            rb.appendChild(tk);
+          }
+          wrap.appendChild(refEl);
+        }
+        const ed = h('<div class="wr-edit"></div>');
+        const pr = h('<div class="card pad" style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1"><div class="tag">' + U.esc(opts.tag || (kind === 'lesson' ? 'Cassius asks' : 'Today’s prompt')) + '</div><div class="serif-h" style="font-size:21px;margin-top:6px;line-height:1.3"></div></div><button class="mini" type="button" aria-label="Another prompt">' + ui.I.spark.replace(/^/, '<svg viewBox="0 0 24 24">') + '</svg></button></div>');
         const setP = () => { pr.querySelector('.serif-h').textContent = prompts[pi] || 'Write about anything from today.'; };
         if (prompts.length < 2) pr.querySelector('button').style.display = 'none';
         setP(); pr.querySelector('button').onclick = () => { pi = (pi + 1) % Math.max(1, prompts.length); setP(); };
-        b.appendChild(pr);
-        const ta = h('<textarea class="input" id="write-text" style="min-height:40vh;font-family:var(--serif);font-size:19px;line-height:1.5" placeholder="' + U.esc(opts.placeholder || 'Start with one plain sentence.') + '"></textarea>');
-        ta.value = existing ? existing.text : '';
-        b.appendChild(ta);
-        const cnt = h('<div class="small num"></div>'); b.appendChild(cnt);
-        b.appendChild(h('<p class="note">Clear writing: one idea per sentence, the point first, plain words. Read it once out loud before you save.</p>'));
+        ed.appendChild(pr);
+        const ta = h('<textarea class="input" id="write-text" style="min-height:' + (hasRef ? '28vh' : '38vh') + ';font-family:var(--serif);font-size:18px;line-height:1.55" placeholder="' + U.esc(opts.placeholder || 'Start with one plain sentence.') + '"></textarea>');
+        ta.value = existing ? existing.text : (wDrafts[draftKey] || '');
+        ed.appendChild(ta);
+        const bar = h('<div class="wr-bar"><div class="small num" data-cnt></div><button class="btn quiet sm mic-btn" type="button" data-mic>Dictate</button></div>');
+        const cnt = bar.querySelector('[data-cnt]');
+        const micBtn = bar.querySelector('[data-mic]');
+        ed.appendChild(bar);
+        ed.appendChild(h('<p class="note">Clear writing: one idea per sentence, the point first, plain words. Read it once out loud before you save.</p>'));
+        wrap.appendChild(ed);
+        b.appendChild(wrap);
         const save = h('<button class="btn block" type="button">Save</button>');
-        const upd = () => { const n = countSentences(ta.value), w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0; cnt.textContent = opts.free ? w + ' words' : n + ' of ' + need + ' sentences · ' + w + ' words'; cnt.style.color = n >= need ? 'var(--gold-2)' : ''; };
+        let dt = null;
+        const upd = () => {
+          const n = countSentences(ta.value), w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
+          cnt.textContent = opts.free ? w + ' words' : n + ' of ' + need + ' sentences · ' + w + ' words';
+          cnt.style.color = n >= need ? 'var(--gold-2)' : '';
+          if (ta.value) wDrafts[draftKey] = ta.value; else delete wDrafts[draftKey];
+          clearTimeout(dt); dt = setTimeout(() => { try { Store.save(false); } catch (e) {} }, 300);
+        };
         ta.addEventListener('input', upd); upd();
+        if (micBtn && ui.dictate) ui.dictate(micBtn, ta, { onInput: upd });
         save.onclick = () => {
+          if (ui.stopDictate) ui.stopDictate();
           const text = ta.value.trim(); if (!text) { api.close(); return; }
+          delete wDrafts[draftKey];
           const entry = { id: (existing && existing.id) || opts.id || U.uid(), date: today, text, words: text.split(/\s+/).length, sentences: countSentences(text), prompt: prompts[pi] || '' };
           if (kind) entry.kind = kind;
           if (opts.unit) entry.unit = opts.unit; else if (opts.on) entry.on = opts.on;
           if (opts.lessonId || (existing && existing.lessonId)) entry.lessonId = opts.lessonId || existing.lessonId;
           Store.data.writing = (Store.data.writing || []).filter(w => !same(w)).concat([entry]);
           if (!opts.free && entry.sentences >= need && Plan.kindId('writing')) Plan.setChecked(new Date(), Plan.kindId('writing'), true);
-          Store.save(); api.close(); ui.toast(opts.free ? (opts.saved || 'Saved') : entry.sentences >= need ? 'Saved. Writing is done for today.' : 'Saved. ' + (need - entry.sentences) + ' more sentences to finish.'); after && after();
+          Store.save(); api.close();
+          const msg = opts.free ? (opts.saved || 'Saved') : entry.sentences >= need ? 'Writing done for today' : 'Saved (' + (need - entry.sentences) + ' more sentences to finish)';
+          if (ui.complete) ui.complete({ kind: kind === 'reading' ? 'reading' : kind ? 'growth' : 'writing', label: msg, detail: (opts.title || 'Writing') + ' · ' + entry.words + ' words' });
+          else ui.toast(msg);
+          after && after();
         };
         api.foot.appendChild(save);
       }
