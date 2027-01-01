@@ -97,14 +97,28 @@
 
   function moneyGlancePill(d) {
     const m = moneyGlanceData(d);
-    if (!m) return null;
-    const payTxt = m.daysToPay === 0 ? 'Payday today' : m.daysToPay === 1 ? 'Payday tomorrow' : m.daysToPay != null ? 'Payday in ' + m.daysToPay + 'd' : '';
-    const el = h('<button class="mg-pill" type="button" aria-label="Open Money">' +
-      '<span class="mg-k">Free cash</span>' +
-      '<b class="num">' + U.money(m.free) + '</b>' +
-      (payTxt ? '<span class="small mg-p">' + U.esc(payTxt) + '</span>' : '') +
-      ui.icon('chev', 'chev ico') + '</button>');
-    el.onclick = () => Opus.go && Opus.go('money');
+    const payTxt = m ? (m.daysToPay === 0 ? 'Payday today' : m.daysToPay === 1 ? 'Payday tomorrow' : m.daysToPay != null ? 'Payday in ' + m.daysToPay + 'd' : '') : '';
+    const subParts = [];
+    if (m) {
+      if (payTxt) subParts.push(payTxt);
+      if (m.heldCount) subParts.push(m.heldCount + ' held');
+    }
+    const el = h(
+      '<button class="mg-pill money-card" type="button" aria-label="Open Money">' +
+        '<span class="mc-ico" aria-hidden="true">' + ui.icon('money', 'ico') + '</span>' +
+        '<span class="mc-tx">' +
+          '<span class="mg-k">Money</span>' +
+          (m
+            ? '<span class="mc-val"><b class="num">' + U.money(m.free) + '</b><span class="mc-sub">free cash' + (subParts.length ? ' · ' + U.esc(subParts.join(' · ')) : '') + '</span></span>'
+            : '<span class="mc-val"><span class="mc-sub">Bills, spending &amp; debt</span></span>') +
+        '</span>' +
+        ui.icon('chev', 'chev ico') +
+      '</button>'
+    );
+    el.onclick = () => {
+      if (Opus.money && Opus.money.openSheet) Opus.money.openSheet();
+      else if (Opus.go) Opus.go('money');
+    };
     return el;
   }
 
@@ -118,19 +132,8 @@
     const nfg = fuelGaugeCard(d);
     if (fg && nfg) fg.replaceWith(nfg);
     else if (fg && !nfg) fg.remove();
-    if (ui.completionsToday) {
-      const n = ui.completionsToday(d).length;
-      let dp = root.querySelector('.done-pill');
-      if (n && !dp) {
-        dp = h('<button class="done-pill" type="button"><span class="cmp-dot" aria-hidden="true">✓</span><span><b>Done today</b> · ' + n + (n === 1 ? ' thing' : ' things') + '</span>' + ui.icon('chev', 'chev ico') + '</button>');
-        dp.onclick = () => ui.completionsSheet(d);
-        const anchor = root.querySelector('.mg-pill, .fg-card, .next');
-        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(dp, anchor.nextSibling);
-      } else if (n && dp) {
-        const sp = dp.querySelector('span:nth-child(2)');
-        if (sp) sp.innerHTML = '<b>Done today</b> · ' + n + (n === 1 ? ' thing' : ' things');
-      }
-    }
+    const mc = root.querySelector('.money-card');
+    if (mc) mc.replaceWith(moneyGlancePill(d));
   }
   Opus.todayRefresh = () => { if (Opus.current() === 'today') { const v = document.getElementById('view'); if (v.querySelector('.hero')) refreshInPlace(v); } };
 
@@ -213,10 +216,9 @@
       r.onclick = () => {
         const next = !Plan.isChecked(d, it.id);
         Plan.setChecked(d, it.id, next);
-        if (next && ui.complete) {
-          const allDone = c.items.every(x => Plan.isChecked(d, x.id));
-          ui.complete({ kind: 'msb', label: allDone ? 'Mind · Spirit · Body done' : it.label + ' done', detail: allDone ? 'All three checked for today' : it.detail, chime: allDone });
-        } else ui.buzz(8);
+        const allDone = next && c.items.every(x => Plan.isChecked(d, x.id));
+        ui.buzz(allDone ? 14 : next ? 10 : 6);
+        if (allDone) ui.chime();
         Opus.refresh();
       };
       list.appendChild(r);
@@ -277,12 +279,6 @@
     if (!welcomeOpen() && S().welcomeShownOn !== todayKey()) afterNext(v, d);
     { const fg = fuelGaugeCard(d); if (fg) v.appendChild(fg); }
     { const mg = moneyGlancePill(d); if (mg) v.appendChild(mg); }
-    if (ui.completionsToday && ui.completionsToday(d).length) {
-      const n = ui.completionsToday(d).length;
-      const dp = h('<button class="done-pill" type="button"><span class="cmp-dot" aria-hidden="true">✓</span><span><b>Done today</b> · ' + n + (n === 1 ? ' thing' : ' things') + '</span>' + ui.icon('chev', 'chev ico') + '</button>');
-      dp.onclick = () => ui.completionsSheet(d);
-      v.appendChild(dp);
-    }
     if (Opus.oneoffs) Opus.oneoffs.todayCard(v, d);
 
     const workoutPreview = w => {
@@ -315,8 +311,7 @@
         const toggle = () => {
           const on = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, on);
           row.setAttribute('aria-checked', on);
-          if (on && ui.complete) ui.complete({ kind: it.kind || 'check', label: it.title });
-          else ui.buzz(6);
+          ui.buzz(on ? 10 : 6);
           refreshInPlace(v);
         };
         row.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };
@@ -589,7 +584,14 @@
           if (ui.stopDictate) ui.stopDictate();
           const text = ta.value.trim(); if (!text) { api.close(); return; }
           delete wDrafts[draftKey];
+          const nowIso = new Date().toISOString();
           const entry = { id: (existing && existing.id) || opts.id || U.uid(), date: today, text, words: text.split(/\s+/).length, sentences: countSentences(text), prompt: prompts[pi] || '' };
+          if (existing) {
+            if (existing.at) entry.at = existing.at;
+            entry.editedAt = nowIso;
+          } else {
+            entry.at = opts.at || nowIso;
+          }
           if (kind) entry.kind = kind;
           if (opts.unit) entry.unit = opts.unit; else if (opts.on) entry.on = opts.on;
           if (opts.lessonId || (existing && existing.lessonId)) entry.lessonId = opts.lessonId || existing.lessonId;
@@ -597,8 +599,7 @@
           if (!opts.free && entry.sentences >= need && Plan.kindId('writing')) Plan.setChecked(new Date(), Plan.kindId('writing'), true);
           Store.save(); api.close();
           const msg = opts.free ? (opts.saved || 'Saved') : entry.sentences >= need ? 'Writing done for today' : 'Saved (' + (need - entry.sentences) + ' more sentences to finish)';
-          if (ui.complete) ui.complete({ kind: kind === 'reading' ? 'reading' : kind ? 'growth' : 'writing', label: msg, detail: (opts.title || 'Writing') + ' · ' + entry.words + ' words' });
-          else ui.toast(msg);
+          ui.buzz(10); ui.toast(msg);
           after && after();
         };
         api.foot.appendChild(save);

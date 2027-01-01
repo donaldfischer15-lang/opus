@@ -130,6 +130,8 @@
       });
     }
     const capped = sessions.slice(-40);
+    const nowAt = input.at || new Date().toISOString();
+    const nextDone = input.done != null ? !!input.done : !!p.done;
     const rec = {
       id: p.id,
       title: input.title || p.title || undefined,
@@ -137,8 +139,11 @@
       page: nextPage,
       totalPages: input.totalPages || p.totalPages || undefined,
       chapter: input.chapter != null ? (String(input.chapter).trim() || undefined) : p.chapter,
-      done: input.done != null ? !!input.done : !!p.done,
+      done: nextDone,
+      doneDate: nextDone ? (p.done ? (p.doneDate || p.date || undefined) : (input.date || today())) : undefined,
+      doneAt: nextDone ? (p.done ? (p.doneAt || undefined) : nowAt) : undefined,
       date: input.date || today(),
+      at: nowAt,
       sessions: capped,
       avgPages: averageSessionPages({ sessions: capped })
     };
@@ -153,13 +158,14 @@
     }, input));
     Store.data.reading = arr(Store.data.reading).filter(r => r && r.id !== bk.id).concat([rec]);
     Store.save();
-    const detail = rec.done
-      ? bk.title + ' · finished'
+    const msg = rec.done
+      ? 'Finished ' + bk.title
       : deltaPages > 0
-        ? bk.title + ' · +' + deltaPages + ' pages (p. ' + rec.page + ')'
-        : bk.title + (rec.chapter ? ' · ' + rec.chapter : ' · p. ' + rec.page);
-    if (ui.complete) ui.complete({ kind: 'reading', label: rec.done ? 'Book finished' : 'Reading logged', detail, chime: !!rec.done });
-    else ui.toast('Saved');
+        ? 'Saved · +' + deltaPages + ' pages (p. ' + rec.page + ')'
+        : 'Saved · ' + (rec.chapter || 'p. ' + rec.page);
+    ui.buzz(rec.done ? 14 : 10);
+    if (rec.done) ui.chime();
+    ui.toast(msg);
     return { rec, deltaPages };
   }
 
@@ -267,10 +273,9 @@
         f2.querySelector('button').onclick = () => {
           const ta = f2.querySelector('textarea'), t = ta.value.trim();
           if (!t) { ta.focus(); return; }
-          Store.data.kept = arr(Store.data.kept).concat([{ id: 'line:' + Date.now().toString(36), date: today(), text: t, from: bk.title + (bk.author ? ', ' + bk.author : '') + (curPage ? ', p. ' + curPage : '') }]);
+          Store.data.kept = arr(Store.data.kept).concat([{ id: 'line:' + Date.now().toString(36), date: today(), text: t, from: bk.title + (bk.author ? ', ' + bk.author : '') + (curPage ? ', p. ' + curPage : ''), at: new Date().toISOString() }]);
           Store.save(); ta.value = '';
-          if (ui.complete) ui.complete({ kind: 'reading', label: 'Kept in Commonplace', detail: bk.title });
-          else ui.toast('Kept in Commonplace');
+          ui.buzz(10); ui.toast('Kept in Commonplace');
         };
         b.appendChild(f2);
       }
@@ -298,7 +303,7 @@
             watch: watch ? [watch] : undefined, added: today(), at: new Date().toISOString()
           }]);
           Store.save(); api.close();
-          if (ui.complete) ui.complete({ kind: 'reading', label: 'Book added', detail: title });
+          ui.buzz(10); ui.toast('Added ' + title);
           after && after();
         };
         b.appendChild(sv);
@@ -375,7 +380,7 @@
           const sessions = arr(hb.sessions).concat([{ id: U.uid(), date: dt, minutes: mins, note: note || 'Practice session', at: new Date().toISOString() }]).slice(-60);
           saveHobby(Object.assign({}, hb, { sessions }));
           api.close();
-          if (ui.complete) ui.complete({ kind: 'hobby', label: hb.name + ' logged', detail: mins + ' min' + (note ? ' · ' + note.slice(0, 48) : '') });
+          ui.buzz(10); ui.toast('Logged ' + mins + ' min · ' + hb.name);
           after && after();
         };
         b.appendChild(sv);
@@ -435,7 +440,7 @@
           const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || U.uid();
           saveHobby({ id, name, status: 'active', next: b.querySelector('#ah-next').value.trim(), firstStep: b.querySelector('#ah-step').value.trim(), sessions: [] });
           api.close();
-          if (ui.complete) ui.complete({ kind: 'hobby', label: 'Hobby added', detail: name });
+          ui.buzz(10); ui.toast('Added ' + name);
           after && after();
         };
         b.appendChild(sv);

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const Opus = (window.Opus = window.Opus || {});
-  Opus.VERSION = '1.57.0';
+  Opus.VERSION = '1.58.0';
 
   /* ---------- utilities ---------- */
   const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -100,17 +100,36 @@
       receipts: [],        // store receipts with their lines: [{ id, date, time, store, items: [{ name, text, amount, qty, for }], total, paid, group, at }]
       pursuits: [],        // hobbies and session logs (Opus 1.57.0)
       readingBooks: [],    // custom books added by the owner (Opus 1.57.0)
-      completions: [],     // lightweight completion record (Opus 1.57.0)
+      completions: [],     // kept read-only/unused (retired in Opus 1.58.0)
+      skills: null,        // read-only cache of skills.json from private opus-data (never written to logs.json)
       deleted: { workouts: {}, eaten: {}, labs: {}, pets: {}, supps: {}, ledger: {}, glimpses: {}, remember: {}, receipts: {}, pursuits: {}, readingBooks: {} }, // { id: when } removed on purpose, so a sync doesn't bring them back
       seen: {},            // small UI memory, e.g. { moneyAutoOpen: '2026-11-27' }
       settings: {
-        tabs: ['today', 'food', 'train', 'money', 'pursuits', 'growth'],
+        tabs: ['today', 'food', 'train', 'pursuits', 'growth', 'skills'],
         hidden: [],
         rest: {},          // overrides by type, seconds
         sound: true,
         lastBackup: null
       }
     };
+  }
+
+  /* pure tab migration helper: 1.57.0 home -> pursuits; 1.58.0 remove money, append skills */
+  function migrateTabs(tabs) {
+    if (!Array.isArray(tabs)) return ['today', 'food', 'train', 'pursuits', 'growth', 'skills'];
+    let out = tabs.slice();
+    if (out.includes('home') && !out.includes('pursuits')) {
+      out = out.map(t => (t === 'home' ? 'pursuits' : t));
+    }
+    const seen = new Set();
+    out = out.filter(t => {
+      if (!t || t === 'money' || t === 'home' || seen.has(t)) return false;
+      seen.add(t);
+      return true;
+    });
+    if (!out.includes('today')) out.unshift('today');
+    if (!out.includes('skills')) out.push('skills');
+    return out;
   }
 
   /* a newer copy of the same shipped plan replaces the saved one, keeping what was changed in the app */
@@ -127,6 +146,7 @@
   const Store = {
     ok: () => storageOK,
     data: null,
+    migrateTabs,
     load() {
       let raw = null;
       if (storageOK) { try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; } }
@@ -140,10 +160,9 @@
       for (const k of Object.keys(base.settings)) if (d.settings[k] === undefined) d.settings[k] = base.settings[k];
       if (!d.money.weeks) d.money.weeks = []; if (!d.money.balances) d.money.balances = [];
       if (!d.deleted) d.deleted = {}; for (const k of ['workouts', 'eaten', 'labs', 'pets', 'supps', 'ledger', 'glimpses', 'remember', 'receipts', 'pursuits', 'readingBooks']) if (!d.deleted[k]) d.deleted[k] = {};
-      // 1.57.0: Home folds into Today, and Pursuits takes Home's slot on the bar
-      if (Array.isArray(d.settings.tabs) && d.settings.tabs.includes('home') && !d.settings.tabs.includes('pursuits')) {
-        d.settings.tabs = d.settings.tabs.map(t => (t === 'home' ? 'pursuits' : t));
-      }
+      // 1.57.0 + 1.58.0 tab migrations (home -> pursuits; remove money; append skills)
+      d.settings.tabs = migrateTabs(d.settings.tabs);
+      if (Array.isArray(d.settings.hidden)) d.settings.hidden = d.settings.hidden.filter(t => t !== 'money' && t !== 'home');
       const shipped = window.OPUS_PRELOADED_PLAN || window.OPUS_EXAMPLE_PLAN;
       if (!d.plan) d.plan = U.clone(shipped);
       else if (shipped && d.plan.name === shipped.name && (Number(shipped.rev) || 1) > (Number(d.plan.rev) || 1)) d.plan = upgradePlan(d.plan, shipped);
@@ -500,8 +519,15 @@
       if (m) { m.set(d, id, on); Store.save(); return; }
       const k = U.key(d); const a = Store.data.checks[k] = Store.data.checks[k] || [];
       const i = a.indexOf(id);
-      if (on && i < 0) a.push(id);
-      if (!on && i >= 0) a.splice(i, 1);
+      const ca = Store.data.checkAt = Store.data.checkAt || {};
+      if (on && i < 0) {
+        a.push(id);
+        (ca[k] = ca[k] || {})[id] = new Date().toISOString();
+      }
+      if (!on && i >= 0) {
+        a.splice(i, 1);
+        if (ca[k]) { delete ca[k][id]; if (!Object.keys(ca[k]).length) delete ca[k]; }
+      }
       // Track phone ownership so chat check-off sync never overwrites an app check or uncheck
       const gk = Store.data.grokChecks && Store.data.grokChecks[k];
       if (Array.isArray(gk)) { const gi = gk.indexOf(id); if (gi >= 0) { gk.splice(gi, 1); if (!gk.length) delete Store.data.grokChecks[k]; } }

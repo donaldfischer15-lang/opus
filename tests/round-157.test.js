@@ -22,14 +22,14 @@ test('Cooper: walk-cooper is hidden from daily homeDue while other items stay vi
   assert.deepEqual(Array.from(due.map(x => x.id)), ['litter']);
 });
 
-test('Tabs migration: saved home tab migrates to pursuits in Home slot', () => {
+test('Tabs migration: saved home tab migrates to pursuits in Home slot, money leaves, skills appended', () => {
   const { Opus, win, storage } = makeCoreEnv();
-  assert.deepEqual(Array.from(Opus.store.data.settings.tabs), ['today', 'food', 'train', 'money', 'pursuits', 'growth']);
+  assert.deepEqual(Array.from(Opus.store.data.settings.tabs), ['today', 'food', 'train', 'pursuits', 'growth', 'skills']);
   storage.setItem('opus.v1', JSON.stringify({
     settings: { tabs: ['today', 'food', 'train', 'money', 'home', 'growth'] }
   }));
   Opus.store.load();
-  assert.deepEqual(Array.from(Opus.store.data.settings.tabs), ['today', 'food', 'train', 'money', 'pursuits', 'growth']);
+  assert.deepEqual(Array.from(Opus.store.data.settings.tabs), ['today', 'food', 'train', 'pursuits', 'growth', 'skills']);
 });
 
 test('Pursuits reading: mergeBooks combines Q1 texts, Cassius reading, and custom books', () => {
@@ -143,14 +143,11 @@ test('Dictate helper: inserts at cursor, toggles off cleanly, and handles unsupp
   assert.equal(btn2.textContent, 'Dictate');
 });
 
-test('Completion feedback: ui.complete records entry, fires onComplete hook, and lists completionsToday', () => {
-  const { Opus, win, storage } = makeCoreEnv();
-  const seen = [];
-  const off = Opus.ui.onComplete(e => seen.push(e));
-  const rec = Opus.ui.complete({ kind: 'reading', label: 'Reading logged', detail: 'Meditations · +10p' });
-  assert.equal(rec.kind, 'reading');
-  assert.equal(seen.length, 1);
-  assert.equal(Opus.ui.completionsToday().length, 1);
-  assert.equal(Opus.ui.completionsToday()[0].label, 'Reading logged');
-  off();
+test('Completion feedback retired in 1.58.0: ui.complete and Done today helpers are removed', () => {
+  const { Opus } = makeCoreEnv();
+  assert.equal(Opus.ui.complete, undefined);
+  assert.equal(Opus.ui.onComplete, undefined);
+  assert.equal(Opus.ui.completionsToday, undefined);
+  assert.equal(Opus.ui.completionsSheet, undefined);
+  assert.ok(Array.isArray(Opus.store.data.completions));
 });

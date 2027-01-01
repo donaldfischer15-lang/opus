@@ -17,7 +17,7 @@
   const Opus = window.Opus, U = Opus.util, Plan = Opus.plan, Store = Opus.store;
   const CKEY = 'opus.sync', BKEY = 'opus.syncbase';
   const API = 'https://api.github.com';
-  const F = { plan: 'plan.json', logs: 'logs.json', grok: 'grok.json', guide: 'GUIDE.md', growth: 'growth.json', helper: 'helper.json' };
+  const F = { plan: 'plan.json', logs: 'logs.json', grok: 'grok.json', guide: 'GUIDE.md', growth: 'growth.json', skills: 'skills.json', helper: 'helper.json' };
   const HELPER = '1.29.0'; // the Grok helper version this Opus expects (helper/worker.js VERSION)
   const vnum = v => String(v || '0').split('.').map(n => parseInt(n, 10) || 0).reduce((a, n) => a * 1000 + n, 0);
 
@@ -87,6 +87,7 @@
   function logsOf(d) {
     const o = { format: 'opus-logs', version: 1 };
     for (const k of SETS) o[k] = d[k] || {};
+    if (isObj(d.checkAt) && Object.keys(d.checkAt).length) o.checkAt = d.checkAt;
     o.money = {};
     for (const [p] of KEYED) setp(o, p, getp(d, p) || []);
     o.deleted = tombsOf(d);
@@ -112,6 +113,23 @@
     }
     return out;
   }
+  function mergeCheckAt(lAt, rAt, checks) {
+    const out = {};
+    const dates = new Set([...Object.keys(lAt || {}), ...Object.keys(rAt || {})]);
+    for (const dt of dates) {
+      const keep = new Set((checks && checks[dt]) || []);
+      if (!keep.size) continue;
+      const lm = isObj(lAt && lAt[dt]) ? lAt[dt] : {};
+      const rm = isObj(rAt && rAt[dt]) ? rAt[dt] : {};
+      const day = {};
+      for (const id of keep) {
+        const v = lm[id] || rm[id];
+        if (typeof v === 'string' && v) day[id] = v;
+      }
+      if (Object.keys(day).length) out[dt] = day;
+    }
+    return out;
+  }
   /* keyed lists: same rule. Both changed the same entry: this phone wins. */
   function mergeKeyed(b, l, r, key, tomb) {
     const mb = new Map((b || []).map(x => [key(x), x])), ml = new Map(), out = [];
@@ -134,11 +152,13 @@
       o.deleted[t] = m;
     }
     for (const k of SETS) o[k] = mergeSetMap(B && B[k], L[k], R && R[k]);
+    const ca = mergeCheckAt(L && L.checkAt, R && R.checkAt, o.checks);
+    if (Object.keys(ca).length) o.checkAt = ca;
     for (const [p, key] of KEYED) setp(o, p, mergeKeyed(B && getp(B, p), getp(L, p), R && getp(R, p), key, TOMBS.includes(p) ? o.deleted[p] : null));
     o.prefs = (L && L.prefs) || (R && R.prefs) || {};
     // lists this version doesn't know yet (from a newer Opus, Grok or Claude) pass through as GitHub has them, so nothing is dropped
     if (R) {
-      for (const k of Object.keys(R)) if (!(k in o) && k !== 'sync') o[k] = R[k];
+      for (const k of Object.keys(R)) if (!(k in o) && k !== 'sync' && k !== 'checkAt') o[k] = R[k];
       if (isObj(R.money)) for (const k of Object.keys(R.money)) if (!(k in o.money)) o.money[k] = R.money[k];
       if (isObj(R.deleted)) for (const k of Object.keys(R.deleted)) if (!(k in o.deleted)) o.deleted[k] = R.deleted[k];
     }
@@ -239,6 +259,10 @@
         if (!has) {
           day.push(item); if (!botOwned) gDay.push(item);
           d.checks[date] = day; d.grokChecks[date] = gDay;
+          if (x.at && typeof x.at === 'string' && !isNaN(Date.parse(x.at))) {
+            d.checkAt = isObj(d.checkAt) ? d.checkAt : {};
+            (d.checkAt[date] = isObj(d.checkAt[date]) ? d.checkAt[date] : {})[item] = x.at;
+          }
           r.added++;
         }
       } else if (has && botOwned) {
@@ -246,6 +270,10 @@
         const gi = gDay.indexOf(item); if (gi >= 0) gDay.splice(gi, 1);
         if (day.length) d.checks[date] = day; else delete d.checks[date];
         if (gDay.length) d.grokChecks[date] = gDay; else delete d.grokChecks[date];
+        if (isObj(d.checkAt) && isObj(d.checkAt[date])) {
+          delete d.checkAt[date][item];
+          if (!Object.keys(d.checkAt[date]).length) delete d.checkAt[date];
+        }
         if (x.delete === true) r.removed++; else r.changed++;
       }
     }
@@ -444,6 +472,7 @@
       // check-off tombstones (items the owner unchecked) stay on this phone and aren't part of logs.json, so a sync must not drop them
       const checkTombs = d.deleted && d.deleted.checks;
       for (const k of SETS) d[k] = logs[k]; for (const [p] of KEYED) setp(d, p, getp(logs, p)); d.deleted = logs.deleted || {};
+      d.checkAt = isObj(logs.checkAt) ? logs.checkAt : {};
       if (checkTombs) d.deleted.checks = checkTombs;
     }
     Store.save(true);
@@ -454,7 +483,7 @@
   async function run(opts) {
     opts = opts || {};
     const local = Store.data;
-    const [rp, rl, rg, rgw, rh] = await Promise.all([getFile(F.plan), getFile(F.logs), getFile(F.grok), getFile(F.growth), getFile(F.helper).catch(() => ({ missing: true }))]);
+    const [rp, rl, rg, rgw, rsk, rh] = await Promise.all([getFile(F.plan), getFile(F.logs), getFile(F.grok), getFile(F.growth), getFile(F.skills).catch(() => ({ missing: true })), getFile(F.helper).catch(() => ({ missing: true }))]);
     const notes = [];
 
     // which helper is live (it writes helper.json when it starts a new version)
@@ -476,6 +505,27 @@
           }
         }
       }
+    }
+
+    // Jarvis's skills ratings (read only: only the judge writes skills.json; never written to logs.json)
+    if (rsk && !rsk.missing) {
+      let sk = null;
+      try { sk = parseJSON(rsk.text); } catch (e) { problem('skills', 'skills.json is not valid JSON, so Skills kept what it had.'); }
+      if (sk) {
+        const valid = isObj(sk) && isObj(sk.skills) && (!sk.format || sk.format === 'opus-skills');
+        if (!valid) problem('skills', 'skills.json is missing a valid "skills" object, so Skills kept what it had.');
+        else {
+          problem('skills', null);
+          if (!eq(sk, local.skills)) {
+            local.skills = sk; applying = true; Store.save(true); applying = false;
+            S.refreshLater = true;
+          }
+        }
+      }
+    } else if (rsk && rsk.missing && local.skills) {
+      problem('skills', null);
+      local.skills = null; applying = true; Store.save(true); applying = false;
+      S.refreshLater = true;
     }
 
     // plan

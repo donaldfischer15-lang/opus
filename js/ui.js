@@ -28,7 +28,8 @@
     timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
     pursuits: '<circle cx="12" cy="12" r="8"/><path d="M16.2 7.8l-2.6 6.4-6.4 2.6 2.6-6.4z"/>',
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',
-    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>'
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
+    skills: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"/><path d="M16.5 13l1.1 2.4 2.6.3-1.9 1.8.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.9-1.8 2.6-.3z"/>'
   };
   const icon = (n, cls) => '<svg class="' + (cls || 'ico') + '" viewBox="0 0 24 24" aria-hidden="true">' + (I[n] || '') + '</svg>';
   const CK = '<svg viewBox="0 0 12 12"><path d="M2 6.5 5 9 10 3" fill="none" stroke="#1b120a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -491,66 +492,7 @@
     };
   }
 
-  /* ---------- 1.57.0 Completion feedback: reusable confirmation + visible record ---------- */
-  const completeHooks = [];
-  function onComplete(fn) { if (typeof fn !== 'function') return () => {}; completeHooks.push(fn); return () => { const i = completeHooks.indexOf(fn); if (i >= 0) completeHooks.splice(i, 1); }; }
-  function completionsToday(d) {
-    const k = U.key(d || new Date());
-    return ((Store.data && Store.data.completions) || []).filter(c => c && c.date === k);
-  }
-  let cmpEl = null, cmpTimer = null;
-  function complete(opts) {
-    opts = opts || {};
-    const label = String(opts.label || 'Done').trim();
-    const detail = opts.detail ? String(opts.detail).trim() : '';
-    const kind = opts.kind || 'check';
-    const now = new Date();
-    const rec = { id: U.uid(), kind, label, detail, date: U.key(now), at: now.toISOString() };
-    if (Store.data) {
-      const list = Store.data.completions = Array.isArray(Store.data.completions) ? Store.data.completions : [];
-      const dup = list.length && list[list.length - 1].label === label && list[list.length - 1].kind === kind && (Date.now() - Date.parse(list[list.length - 1].at || 0)) < 2500;
-      if (!dup) {
-        list.push(rec);
-        if (list.length > 60) Store.data.completions = list.slice(-60);
-        Store.save();
-      }
-    }
-    buzz(14);
-    if (opts.chime) chime();
-    if (typeof document !== 'undefined' && document.body && document.createElement('template').content) {
-      if (!cmpEl) { cmpEl = h('<div class="cmp-pill" role="status" aria-live="polite"></div>'); document.body.appendChild(cmpEl); }
-      cmpEl.innerHTML = '<span class="cmp-ck">' + CK + '</span><span class="cmp-tx"><b>' + U.esc(label) + '</b>' + (detail ? '<small>' + U.esc(detail) + '</small>' : '') + '</span>';
-      cmpEl.classList.remove('show');
-      void cmpEl.offsetWidth;
-      cmpEl.classList.add('show');
-      clearTimeout(cmpTimer);
-      cmpTimer = setTimeout(() => { if (cmpEl) cmpEl.classList.remove('show'); }, 2400);
-    }
-    for (const fn of completeHooks) { try { fn(rec); } catch (e) { console.warn('opus: onComplete', e); } }
-    return rec;
-  }
-  function completionsSheet(d) {
-    const list = completionsToday(d).slice().reverse();
-    sheet({
-      title: 'Done today',
-      kicker: list.length + ' completed',
-      render(api) {
-        if (!list.length) {
-          api.body.appendChild(h('<p class="empty">Things you finish today land here as a record.</p>'));
-          return;
-        }
-        const card = h('<div class="card"></div>');
-        list.forEach(c => {
-          const dt = c.at ? new Date(c.at) : null;
-          const tm = dt && !isNaN(dt) ? U.fmtTimeAP(U.pad(dt.getHours()) + ':' + U.pad(dt.getMinutes())) : '';
-          card.appendChild(h('<div class="row"><span class="ck on" aria-hidden="true">' + CK + '</span><span class="tx"><b>' + U.esc(c.label) + '</b>' + (c.detail ? '<small>' + U.esc(c.detail) + '</small>' : '') + '</span><span class="tm num">' + U.esc(tm) + '</span></div>'));
-        });
-        api.body.appendChild(card);
-      }
-    });
-  }
-
-  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, tabHeader, savedLine, light, goHome, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake, dictate, stopDictate, dictating, insertTextAtCursor, complete, onComplete, completionsToday, completionsSheet };
+  Opus.ui = { icon, I, CK, h, $, $$, stagger, sheet, topSheet, ask, toast, placeDocks, tabHeader, savedLine, light, goHome, arch, chart, spark, stepper, copy, saveFile, pickFile, chime, buzz, wake, dictate, stopDictate, dictating, insertTextAtCursor };
 
   /* ---------- rest timer ---------- */
   const R = {
