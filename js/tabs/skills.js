@@ -231,7 +231,7 @@
     if (!def) return;
     ui.sheet({
       title: def.name,
-      kicker: SK.LOCKED_SKILLS.some(s => s.id === def.id) ? 'Locked · preview' : 'Level guide · 1–99',
+      kicker: SK.LOCKED_SKILLS.some(s => s.id === def.id) ? 'Locked hobby' : 'Level guide · 1–99',
       full: true,
       render(api) {
         const draw = () => {

@@ -556,12 +556,27 @@
     return { primary: 'writing', xp: 10 };
   }
 
+  const SKILL_TZ = 'America/New_York';
+  function dateKeyInTz(ms, tz) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz || SKILL_TZ,
+        year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date(ms));
+      const get = t => (parts.find(p => p.type === t) || {}).value || '';
+      const y = get('year'), m = get('month'), d = get('day');
+      if (y && m && d) return y + '-' + m + '-' + d;
+    } catch (e) {}
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+
   function afterCutoffOf(doc) {
     const raw = doc && typeof doc.updated === 'string' ? doc.updated.trim() : '';
     if (!raw) return dt => typeof dt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dt.slice(0, 10));
-    const datePart = raw.slice(0, 10);
     const hasTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw);
     const cutoffMs = hasTime ? Date.parse(raw) : NaN;
+    // Compare untimestamped local dates (U.key() in America/New_York) against the cutoff date in America/New_York
+    const datePart = (hasTime && isFinite(cutoffMs)) ? dateKeyInTz(cutoffMs, SKILL_TZ) : raw.slice(0, 10);
     return (dt, ts) => {
       if (typeof dt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dt.slice(0, 10))) return false;
       const d = dt.slice(0, 10);
@@ -584,7 +599,7 @@
     const seen = new Set();
     const once = key => { if (seen.has(key)) return false; seen.add(key); return true; };
 
-    // Writing entries (deduplicated per kind/date/unit/on)
+    // Writing entries (deduplicated per kind/date/unit/on; uses creation `at`, never `editedAt`)
     (Array.isArray(d.writing) ? d.writing : []).forEach(w => {
       if (!w || !w.date || !afterCutoff(w.date, w.at || w.saved)) return;
       const key = 'w:' + (w.id || (w.date + ':' + (w.kind || '') + ':' + (w.unit || w.on || '')));
@@ -615,7 +630,7 @@
       if (r.done) {
         const lastSess = sessions.length ? sessions[sessions.length - 1] : null;
         const finDate = r.doneDate || r.date || (lastSess && lastSess.date) || null;
-        const finAt = r.doneAt || r.at || (lastSess && lastSess.at) || null;
+        const finAt = r.doneAt || (!r.doneDate ? (r.at || (lastSess && lastSess.at)) : null) || null;
         if (finDate && afterCutoff(finDate, finAt) && once('rf:' + r.id)) {
           addDailyCapped(out, 'reading', finDate, 25, false);
         }
@@ -632,19 +647,23 @@
 
     // Weekly reviews (+15 Reflection)
     (Array.isArray(d.reviews) ? d.reviews : []).forEach(rv => {
-      const dt = rv && (rv.date || (rv.saved ? String(rv.saved).slice(0, 10) : rv.weekOf));
       const ts = rv && (rv.saved || rv.at);
+      const tsMs = ts ? Date.parse(ts) : NaN;
+      const dt = rv && (rv.date || (isFinite(tsMs) ? dateKeyInTz(tsMs, SKILL_TZ) : (rv.saved ? String(rv.saved).slice(0, 10) : rv.weekOf)));
       if (!rv || !dt || !afterCutoff(dt, ts)) return;
       if (!once('rv:' + (rv.weekOf || dt))) return;
       addDailyCapped(out, 'reflection', dt, 15, false);
     });
 
-    // Daily checks (+2 Follow-Through)
+    // Daily checks (+2 Follow-Through; uses per-check timestamp in checkAt when present)
     if (d.checks && typeof d.checks === 'object') {
+      const checkAt = d.checkAt && typeof d.checkAt === 'object' ? d.checkAt : {};
       Object.keys(d.checks).forEach(dt => {
-        if (!afterCutoff(dt, null)) return;
         const list = Array.isArray(d.checks[dt]) ? d.checks[dt] : [];
+        const tsMap = checkAt[dt] && typeof checkAt[dt] === 'object' ? checkAt[dt] : {};
         list.forEach(id => {
+          const ts = tsMap[id] || null;
+          if (!afterCutoff(dt, ts)) return;
           if (!once('ck:' + dt + ':' + id)) return;
           addDailyCapped(out, 'follow-through', dt, 2, false);
         });

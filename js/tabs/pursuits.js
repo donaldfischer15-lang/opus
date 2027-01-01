@@ -130,6 +130,8 @@
       });
     }
     const capped = sessions.slice(-40);
+    const nowAt = input.at || new Date().toISOString();
+    const nextDone = input.done != null ? !!input.done : !!p.done;
     const rec = {
       id: p.id,
       title: input.title || p.title || undefined,
@@ -137,8 +139,11 @@
       page: nextPage,
       totalPages: input.totalPages || p.totalPages || undefined,
       chapter: input.chapter != null ? (String(input.chapter).trim() || undefined) : p.chapter,
-      done: input.done != null ? !!input.done : !!p.done,
+      done: nextDone,
+      doneDate: nextDone ? (p.done ? (p.doneDate || p.date || undefined) : (input.date || today())) : undefined,
+      doneAt: nextDone ? (p.done ? (p.doneAt || undefined) : nowAt) : undefined,
       date: input.date || today(),
+      at: nowAt,
       sessions: capped,
       avgPages: averageSessionPages({ sessions: capped })
     };
@@ -268,7 +273,7 @@
         f2.querySelector('button').onclick = () => {
           const ta = f2.querySelector('textarea'), t = ta.value.trim();
           if (!t) { ta.focus(); return; }
-          Store.data.kept = arr(Store.data.kept).concat([{ id: 'line:' + Date.now().toString(36), date: today(), text: t, from: bk.title + (bk.author ? ', ' + bk.author : '') + (curPage ? ', p. ' + curPage : '') }]);
+          Store.data.kept = arr(Store.data.kept).concat([{ id: 'line:' + Date.now().toString(36), date: today(), text: t, from: bk.title + (bk.author ? ', ' + bk.author : '') + (curPage ? ', p. ' + curPage : ''), at: new Date().toISOString() }]);
           Store.save(); ta.value = '';
           ui.buzz(10); ui.toast('Kept in Commonplace');
         };

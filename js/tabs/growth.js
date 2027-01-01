@@ -222,7 +222,15 @@
     const list = arr(Store.data.writing);
     const same = w => w.date === entry.date && (w.kind || '') === (entry.kind || '') && ref(w) === ref(entry);
     const prev = list.find(same);
+    const nowIso = new Date().toISOString();
     const saved = Object.assign({}, entry, { id: entry.id || (prev && prev.id) || U.uid() });
+    if (prev) {
+      if (prev.at) saved.at = prev.at;
+      else delete saved.at;
+      saved.editedAt = nowIso;
+    } else {
+      saved.at = entry.at || nowIso;
+    }
     Store.data.writing = list.filter(w => !same(w)).concat([saved]);
     Store.save();
     return saved;
@@ -327,7 +335,7 @@
   function keepLamp(e) {
     const list = kept(), at = list.findIndex(k => k.text === e.text && k.date === today());
     if (at >= 0) { Store.data.kept = list.filter((_, i) => i !== at); ui.toast('Taken out of your Commonplace'); }
-    else { Store.data.kept = list.filter(k => !(k.date === today() && (!k.id || /^lamp:/.test(k.id)))).concat([{ id: 'lamp:' + today(), date: today(), text: e.text, from: e.from || null }]); ui.toast('Kept in your Commonplace.'); }
+    else { Store.data.kept = list.filter(k => !(k.date === today() && (!k.id || /^lamp:/.test(k.id)))).concat([{ id: 'lamp:' + today(), date: today(), text: e.text, from: e.from || null, at: new Date().toISOString() }]); ui.toast('Kept in your Commonplace.'); }
     Store.save(); ui.buzz(14);
   }
   function lamp(g) {
@@ -949,7 +957,14 @@
       const btns = h('<div class="btns" style="margin-top:12px"><button class="btn quiet" type="button">' + (pg && pg.done ? 'Not finished' : 'Finished it') + '</button><button class="btn" type="button">Save page</button></div>');
       const [fin, sv] = btns.children;
       const put = (page, done) => {
-        const rec = { id: bk.id, page: page == null ? null : Math.round(page), date: today() }; if (done) rec.done = true;
+        const nowAt = new Date().toISOString();
+        const rec = { id: bk.id, page: page == null ? null : Math.round(page), date: today(), at: nowAt };
+        if (done) {
+          rec.done = true;
+          rec.doneDate = (pg && pg.done) ? (pg.doneDate || pg.date || today()) : today();
+          if (pg && pg.done) { if (pg.doneAt) rec.doneAt = pg.doneAt; }
+          else rec.doneAt = nowAt;
+        }
         Store.data.reading = arr(Store.data.reading).filter(r => r.id !== bk.id).concat([rec]); Store.save(); api.close(); Opus.refresh();
       };
       sv.onclick = () => { const v = st.get(); put(bk.pages && v > bk.pages ? bk.pages : v, false); ui.toast('Page saved'); };
@@ -959,7 +974,7 @@
       const f2 = h('<div class="field" style="margin-top:22px"><label>A line that struck you</label></div>'); b.appendChild(f2);
       const ta = h('<textarea class="input" style="min-height:84px;font-family:var(--serif);font-size:18px" placeholder="Copy it exactly."></textarea>'); f2.appendChild(ta);
       const kb = h('<button class="btn ghost" type="button" style="margin-top:8px">Keep it in your Commonplace</button>');
-      kb.onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } const p = st.get(); Store.data.kept = kept().concat([{ id: 'line:' + Date.now().toString(36), date: today(), text: t, from: bk.title + (bk.author ? ', ' + bk.author : '') + (p ? ', p. ' + p : '') }]); Store.save(); ta.value = ''; ui.buzz(10); ui.toast('Kept.'); };
+      kb.onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } const p = st.get(); Store.data.kept = kept().concat([{ id: 'line:' + Date.now().toString(36), date: today(), text: t, from: bk.title + (bk.author ? ', ' + bk.author : '') + (p ? ', p. ' + p : ''), at: new Date().toISOString() }]); Store.save(); ta.value = ''; ui.buzz(10); ui.toast('Kept.'); };
       f2.appendChild(kb);
     } });
   }

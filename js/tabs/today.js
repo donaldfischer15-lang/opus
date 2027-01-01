@@ -584,7 +584,14 @@
           if (ui.stopDictate) ui.stopDictate();
           const text = ta.value.trim(); if (!text) { api.close(); return; }
           delete wDrafts[draftKey];
+          const nowIso = new Date().toISOString();
           const entry = { id: (existing && existing.id) || opts.id || U.uid(), date: today, text, words: text.split(/\s+/).length, sentences: countSentences(text), prompt: prompts[pi] || '' };
+          if (existing) {
+            if (existing.at) entry.at = existing.at;
+            entry.editedAt = nowIso;
+          } else {
+            entry.at = opts.at || nowIso;
+          }
           if (kind) entry.kind = kind;
           if (opts.unit) entry.unit = opts.unit; else if (opts.on) entry.on = opts.on;
           if (opts.lessonId || (existing && existing.lessonId)) entry.lessonId = opts.lessonId || existing.lessonId;

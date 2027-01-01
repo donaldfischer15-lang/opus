@@ -312,3 +312,257 @@ test('Tab remap removes money, migrates home -> pursuits, appends skills, and cl
   assert.equal(Opus.store.data.completions[0].id, 'old-1');
   assert.equal(Opus.VERSION, '1.58.0');
 });
+
+function withFakeClock(ctx, isoString, fn) {
+  const vm = require('node:vm');
+  const RealDate = vm.runInContext('Date', ctx);
+  const fixedMs = RealDate.parse(isoString);
+  class FakeDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(fixedMs);
+      else super(...args);
+    }
+    static now() { return fixedMs; }
+  }
+  ctx.Date = FakeDate;
+  try {
+    return fn();
+  } finally {
+    ctx.Date = RealDate;
+  }
+}
+
+test('Real saveWriting() stamps creation `at`, handles same-day cutoff, and never re-awards on edits', () => {
+  const { Opus, ctx } = loadOpus(['js/core.js', 'js/skills.js', 'js/tabs/growth.js'], {
+    data: {
+      writing: [
+        { id: 'legacy-1', date: '2027-01-02', kind: 'lesson', unit: 'u-legacy', text: 'Pre-1.58 legacy answer' }
+      ]
+    }
+  });
+  const SK = Opus.skills;
+  const saveWriting = Opus.growth._.saveWriting;
+  const doc = { format: 'opus-skills', updated: '2027-01-02T14:01:00Z', skills: {} };
+
+  // Pre-cutoff answer saved through real saveWriting()
+  const pre = withFakeClock(ctx, '2027-01-02T14:00:00Z', () =>
+    saveWriting({ date: '2027-01-02', kind: 'lesson', unit: 'u-pre', text: 'Before judge', words: 2, sentences: 1 })
+  );
+  assert.equal(pre.at, '2027-01-02T14:00:00.000Z');
+  assert.equal(SK.computePendingActionXp(Opus.store.data, doc).writing || 0, 0);
+
+  // Post-cutoff answer saved 1 minute after skills.updated (exact R2 reproduction)
+  const post = withFakeClock(ctx, '2027-01-02T14:02:00Z', () =>
+    saveWriting({ date: '2027-01-02', kind: 'lesson', unit: 'u-post', text: 'After judge', words: 2, sentences: 1 })
+  );
+  assert.equal(post.at, '2027-01-02T14:02:00.000Z');
+  assert.equal(SK.computePendingActionXp(Opus.store.data, doc).writing, 10);
+
+  // Editing pre-cutoff answer preserves original `at`, sets `editedAt`, and awards 0
+  const preEdited = withFakeClock(ctx, '2027-01-02T18:00:00Z', () =>
+    saveWriting({ date: '2027-01-02', kind: 'lesson', unit: 'u-pre', text: 'Edited before judge', words: 3, sentences: 1 })
+  );
+  assert.equal(preEdited.at, '2027-01-02T14:00:00.000Z');
+  assert.equal(preEdited.editedAt, '2027-01-02T18:00:00.000Z');
+  assert.equal(SK.computePendingActionXp(Opus.store.data, doc).writing, 10);
+
+  // Editing legacy entry (no `at`) does NOT invent `at`, sets `editedAt`, and awards 0
+  const legEdited = withFakeClock(ctx, '2027-01-02T18:05:00Z', () =>
+    saveWriting({ date: '2027-01-02', kind: 'lesson', unit: 'u-legacy', text: 'Edited legacy answer', words: 3, sentences: 1 })
+  );
+  assert.equal(legEdited.at, undefined);
+  assert.equal(legEdited.editedAt, '2027-01-02T18:05:00.000Z');
+  assert.equal(SK.computePendingActionXp(Opus.store.data, doc).writing, 10);
+
+  // Editing post-cutoff answer keeps original `at` and still counts once
+  const postEdited = withFakeClock(ctx, '2027-01-02T19:00:00Z', () =>
+    saveWriting({ date: '2027-01-02', kind: 'lesson', unit: 'u-post', text: 'Edited after judge', words: 3, sentences: 1 })
+  );
+  assert.equal(postEdited.at, '2027-01-02T14:02:00.000Z');
+  assert.equal(postEdited.editedAt, '2027-01-02T19:00:00.000Z');
+  assert.equal(SK.computePendingActionXp(Opus.store.data, doc).writing, 10);
+});
+
+test('Real Today writeSheet() stamps `at` on new writing and preserves original `at` (or absence) on edits', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const vm = require('node:vm');
+  const { Opus, ctx } = loadOpus(['js/core.js', 'js/skills.js'], {
+    data: {
+      writing: [
+        { id: 'leg-t', date: '2027-01-02', kind: 'lesson', unit: 'old-u', text: 'Legacy today piece' }
+      ],
+      settings: {}
+    }
+  });
+  // Minimal DOM stub installed before today.js captures `const h = ui.h`
+  function makeNode() {
+    const kids = [];
+    return {
+      style: {},
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      children: kids,
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+      setAttribute() {},
+      getAttribute: () => null,
+      addEventListener() {},
+      appendChild(c) { kids.push(c); return c; },
+      insertBefore(c) { kids.unshift(c); return c; },
+      querySelector(sel) {
+        if (sel === '#write-text' || sel === 'textarea') return ta;
+        if (sel === '[data-cnt]') return cnt;
+        if (sel === '.serif-h') return prTitle;
+        if (sel === 'button') return promptBtn;
+        return null;
+      },
+      querySelectorAll: () => []
+    };
+  }
+  const ta = makeNode(), cnt = makeNode(), prTitle = makeNode(), promptBtn = makeNode();
+  const body = makeNode(), foot = makeNode();
+  Opus.ui.I = Object.assign({ spark: '' }, Opus.ui.I);
+  Opus.ui.h = html => {
+    const n = makeNode();
+    if (String(html).includes('id="write-text"')) return ta;
+    if (String(html).includes('>Save<')) n._isSave = true;
+    return n;
+  };
+  Opus.ui.sheet = opts => opts.render({ body, foot, close() {} });
+  const todayAbs = path.resolve(__dirname, '..', 'js', 'tabs', 'today.js');
+  vm.runInContext(fs.readFileSync(todayAbs, 'utf8'), ctx, { filename: todayAbs });
+
+  const runSave = (iso, opts, text) => {
+    foot.children.length = 0;
+    withFakeClock(ctx, iso, () => {
+      Opus.today.writeSheet(null, opts);
+      ta.value = text;
+      const saveBtn = foot.children.find(c => c._isSave);
+      assert.ok(saveBtn, 'Expected Save button in writeSheet footer');
+      saveBtn.onclick();
+    });
+  };
+
+  const doc = { format: 'opus-skills', updated: '2027-01-02T14:01:00Z', skills: {} };
+  runSave('2027-01-02T14:00:00Z', { date: '2027-01-02', kind: 'lesson', unit: 'u1', free: true }, 'Before cutoff');
+  assert.equal(Opus.skills.computePendingActionXp(Opus.store.data, doc).writing || 0, 0);
+
+  runSave('2027-01-02T14:02:00Z', { date: '2027-01-02', kind: 'lesson', unit: 'u2', free: true }, 'After cutoff');
+  const savedU2 = Opus.store.data.writing.find(w => w.unit === 'u2');
+  assert.equal(savedU2.at, '2027-01-02T14:02:00.000Z');
+  assert.equal(Opus.skills.computePendingActionXp(Opus.store.data, doc).writing, 10);
+
+  // Editing legacy entry via writeSheet does NOT invent `at`
+  runSave('2027-01-02T15:00:00Z', { date: '2027-01-02', kind: 'lesson', unit: 'old-u', free: true }, 'Edited legacy');
+  const leg = Opus.store.data.writing.find(w => w.unit === 'old-u');
+  assert.equal(leg.at, undefined);
+  assert.equal(leg.editedAt, '2027-01-02T15:00:00.000Z');
+  assert.equal(Opus.skills.computePendingActionXp(Opus.store.data, doc).writing, 10);
+
+  // Editing pre-cutoff entry keeps its original `at`
+  runSave('2027-01-02T15:05:00Z', { date: '2027-01-02', kind: 'lesson', unit: 'u1', free: true }, 'Edited pre');
+  const u1 = Opus.store.data.writing.find(w => w.unit === 'u1');
+  assert.equal(u1.at, '2027-01-02T14:00:00.000Z');
+  assert.equal(u1.editedAt, '2027-01-02T15:05:00.000Z');
+  assert.equal(Opus.skills.computePendingActionXp(Opus.store.data, doc).writing, 10);
+});
+
+test('Evening ET review (UTC next day) converts fallback cutoff to America/New_York and respects date-only cutoffs', () => {
+  const { Opus } = makeSkillsEnv();
+  const SK = Opus.skills;
+  // 2027-01-03T02:00:00Z is Jan 2, 2027 9:00 PM EST
+  const eveningDoc = { format: 'opus-skills', updated: '2027-01-03T02:00:00Z', skills: {} };
+  const data = {
+    writing: [
+      { id: 'jan2-nots', date: '2027-01-02', kind: 'lesson', text: 'Jan 2 untimestamped' },
+      { id: 'jan2-before', date: '2027-01-02', at: '2027-01-03T01:59:00Z', kind: 'lesson', text: 'Jan 2 8:59 PM ET' },
+      { id: 'jan2-after', date: '2027-01-02', at: '2027-01-03T02:01:00Z', kind: 'lesson', text: 'Jan 2 9:01 PM ET' },
+      { id: 'jan3-nots', date: '2027-01-03', kind: 'lesson', text: 'Jan 3 untimestamped' }
+    ],
+    checks: {
+      '2027-01-02': ['a'],
+      '2027-01-03': ['b']
+    },
+    reviews: [
+      { weekOf: '2026-12-27', saved: '2027-01-03T02:30:00Z', worked: 'Steadiness' }
+    ]
+  };
+  const pend = SK.computePendingActionXp(data, eveningDoc);
+  assert.equal(pend.writing, 20); // jan2-after (10) + jan3-nots (10)
+  assert.equal(pend['follow-through'], 2); // Jan 3 untimestamped check passes because Jan 3 ET > Jan 2 ET
+  assert.equal(pend.reflection, 15); // Jan 2 9:30 PM ET review > Jan 2 9:00 PM ET cutoff
+
+  // Summer EDT: 2027-07-03T02:00:00Z is July 2, 10:00 PM EDT
+  const summerDoc = { format: 'opus-skills', updated: '2027-07-03T02:00:00Z', skills: {} };
+  const summerPend = SK.computePendingActionXp({
+    writing: [
+      { id: 'jul2', date: '2027-07-02', kind: 'lesson', text: 'Jul 2 no ts' },
+      { id: 'jul3', date: '2027-07-03', kind: 'lesson', text: 'Jul 3 no ts' }
+    ]
+  }, summerDoc);
+  assert.equal(summerPend.writing, 10);
+
+  // Date-only cutoff (R3 §9 format) remains supported
+  const dateOnly = SK.computePendingActionXp({
+    writing: [
+      { id: 'same', date: '2027-01-02', kind: 'lesson', text: 'Same day' },
+      { id: 'next', date: '2027-01-03', kind: 'lesson', text: 'Next day' }
+    ]
+  }, { format: 'opus-skills', updated: '2027-01-02', skills: {} });
+  assert.equal(dateOnly.writing, 10);
+});
+
+test('Real Plan.setChecked() checkAt timestamps, sync merge, and recordReadingSession doneDate preservation', () => {
+  const { Opus, ctx } = loadOpus(['js/core.js', 'js/skills.js', 'js/sync.js', 'js/tabs/pursuits.js'], {
+    data: {
+      checks: { '2027-01-02': ['legacy-ck'] },
+      workouts: [],
+      writing: [],
+      reading: []
+    }
+  });
+  const SK = Opus.skills;
+  const doc = { format: 'opus-skills', updated: '2027-01-02T14:01:00Z', skills: {} };
+  const day = new Date(2027, 0, 2, 10, 0, 0);
+
+  // Re-checking an already-checked legacy item does NOT invent a timestamp
+  withFakeClock(ctx, '2027-01-02T14:05:00Z', () => Opus.plan.setChecked(day, 'legacy-ck', true));
+  assert.equal(((Opus.store.data.checkAt || {})['2027-01-02'] || {})['legacy-ck'], undefined);
+
+  // Pre-cutoff check -> 0 XP; post-cutoff check -> +2 Follow-Through
+  withFakeClock(ctx, '2027-01-02T14:00:00Z', () => Opus.plan.setChecked(day, 'early-ck', true));
+  withFakeClock(ctx, '2027-01-02T14:02:00Z', () => Opus.plan.setChecked(day, 'late-ck', true));
+  assert.equal(SK.computePendingActionXp(Opus.store.data, doc)['follow-through'], 2);
+
+  // Unchecking removes checkAt timestamp
+  Opus.plan.setChecked(day, 'late-ck', false);
+  assert.equal(((Opus.store.data.checkAt || {})['2027-01-02'] || {})['late-ck'], undefined);
+  Opus.plan.setChecked(day, 'late-ck', true);
+
+  // Sync logsOf exports checkAt and mergeLogs preserves active check timestamps while dropping unchecked ones
+  const S = Opus.sync._;
+  const localLogs = S.logsOf(Opus.store.data);
+  assert.ok(localLogs.checkAt && localLogs.checkAt['2027-01-02']['late-ck']);
+  const remoteLogs = S.logsOf({
+    checks: { '2027-01-02': ['remote-ck'], '2027-01-03': ['orphan-removed'] },
+    checkAt: { '2027-01-02': { 'remote-ck': '2027-01-02T16:00:00.000Z' }, '2027-01-03': { 'gone': '2027-01-03T10:00:00.000Z' } }
+  });
+  const merged = S.mergeLogs(S.logsOf({ checks: {} }), localLogs, remoteLogs);
+  assert.equal(merged.checkAt['2027-01-02']['remote-ck'], '2027-01-02T16:00:00.000Z');
+  assert.equal((merged.checkAt['2027-01-03'] || {}).gone, undefined);
+
+  // Real recordReadingSession preserves original doneDate/doneAt on later chapter edits (and never invents doneAt for legacy books)
+  const recRead = Opus.pursuits._.recordReadingSession;
+  const firstFin = recRead(null, { id: 'bk1', title: 'Book 1', page: 100, done: true, date: '2027-01-02', at: '2027-01-02T12:00:00Z' }).rec;
+  const editedFin = recRead(firstFin, { id: 'bk1', page: 100, chapter: 'Afterword', date: '2027-01-02', at: '2027-01-02T16:00:00Z' }).rec;
+  assert.equal(editedFin.doneDate, '2027-01-02');
+  assert.equal(editedFin.doneAt, '2027-01-02T12:00:00Z');
+  assert.equal(SK.computePendingActionXp({ reading: [editedFin] }, doc).reading || 0, 0);
+
+  const legacyDone = { id: 'bk2', done: true, date: '2027-01-02', page: 200, sessions: [] };
+  const legacyEdited = recRead(legacyDone, { id: 'bk2', chapter: 'Notes', date: '2027-01-02', at: '2027-01-02T16:00:00Z' }).rec;
+  assert.equal(legacyEdited.doneDate, '2027-01-02');
+  assert.equal(legacyEdited.doneAt, undefined);
+  assert.equal(SK.computePendingActionXp({ reading: [legacyEdited] }, doc).reading || 0, 0);
+});
