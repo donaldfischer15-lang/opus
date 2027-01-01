@@ -86,9 +86,9 @@
   }
   const isRecurring = it => !!(it.monthDay || Array.isArray(it.days) || (typeof it.days === 'string' && it.days !== 'all'));
 
-  function render(v) {
+  function render(v, opts) {
     const d = new Date();
-    v.appendChild(ui.tabHeader({ eyebrow: U.DAY_NAMES[d.getDay()], title: 'Home' }));
+    if (!(opts && opts.inSheet)) v.appendChild(ui.tabHeader({ eyebrow: U.DAY_NAMES[d.getDay()], title: 'Home' }));
 
     const due = Plan.homeDue(d).sort((a, b) => (U.mins(a.time) ?? 2000) - (U.mins(b.time) ?? 2000));
     const now = h('<div class="sec"><div class="sh"><span class="r">I</span><span class="t">Today</span><span class="c num"></span></div><div class="card"></div></div>');
@@ -156,5 +156,55 @@
     v.appendChild(allSec);
   }
 
-  Opus.tab({ id: 'home', title: 'Home', icon: 'home', render });
+  function openSheet() {
+    ui.sheet({
+      title: 'Home & Pets',
+      kicker: 'House, pets & vehicle',
+      render(api) { render(api.body, { inSheet: true }); }
+    });
+  }
+  function compactSection(d) {
+    d = d || new Date();
+    const due = Plan.homeDue(d).sort((a, b) => (U.mins(a.time) ?? 2000) - (U.mins(b.time) ?? 2000));
+    const petDue = Plan.itemsFor(d).filter(it => it.kind === 'pet');
+    const total = due.length + petDue.length;
+    const doneCount = due.filter(it => Plan.isChecked(d, 'home:' + it.id)).length + petDue.filter(it => Plan.isChecked(d, it.id)).length;
+    const sec = h('<div class="sec"><div class="sh"><span class="t">Home & Pets</span><button class="c" type="button">Open all</button></div></div>');
+    sec.querySelector('button.c').onclick = openSheet;
+    const sum = total ? doneCount + ' of ' + total + ' due today' : 'Nothing due today · pets & schedule';
+    const fold = h('<details class="fold g-lib-fold"><summary class="small">' + U.esc(sum) + '</summary><div class="card"></div></details>');
+    const card = fold.querySelector('.card');
+    if (!total) {
+      card.appendChild(h('<p class="empty">Nothing due at home today. Tap Open all for pets, coming up, or all items.</p>'));
+    } else {
+      due.forEach(it => {
+        const id = 'home:' + it.id, on = Plan.isChecked(d, id);
+        const r = h('<div class="row tap' + (on ? ' done' : '') + '" role="checkbox" aria-checked="' + on + '" tabindex="0"><button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button><span class="tx"><b>' + U.esc(it.title) + '</b>' + (it.note ? '<small>' + U.esc(it.note) + '</small>' : '') + '</span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
+        const toggle = () => {
+          const n = !Plan.isChecked(d, id); Plan.setChecked(d, id, n);
+          if (n && ui.complete) ui.complete({ kind: 'home', label: it.title });
+          Opus.refresh();
+        };
+        r.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };
+        r.onclick = toggle;
+        card.appendChild(r);
+      });
+      petDue.forEach(it => {
+        const on = Plan.isChecked(d, it.id);
+        const r = h('<div class="row tap' + (on ? ' done' : '') + '" role="checkbox" aria-checked="' + on + '" tabindex="0"><button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button><span class="tx"><b>' + U.esc(it.title) + '</b><small>' + U.esc(it.detail) + '</small></span><span class="tm num">' + (it.time ? U.fmtTime(it.time) : '') + '</span></div>');
+        const toggle = () => {
+          const n = !Plan.isChecked(d, it.id); Plan.setChecked(d, it.id, n);
+          if (n && ui.complete) ui.complete({ kind: 'pet', label: it.title });
+          Opus.refresh();
+        };
+        r.querySelector('.ck').onclick = e => { e.stopPropagation(); toggle(); };
+        r.onclick = toggle;
+        card.appendChild(r);
+      });
+    }
+    sec.appendChild(fold);
+    return sec;
+  }
+  Opus.home = { openSheet, compactSection };
+  Opus.tab({ id: 'home', title: 'Home', icon: 'home', inBar: false, render });
 })();

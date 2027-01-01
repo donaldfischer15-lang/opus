@@ -937,6 +937,7 @@
     Store.data.workouts.push(rec); Store.data.active = null; Opus.rest.stop();
     const wid = Plan.kindId('workout'); if (wid && s.date === U.key() && !isCustom(s)) Plan.setChecked(new Date(), wid, true);
     Store.save(true); api.close(true); ui.wake(false);
+    if (ui.complete) ui.complete({ kind: 'workout', label: rec.name + ' finished', detail: rec.sets.length + ' sets logged', chime: true });
     summary(rec);
   }
   function summary(rec) {

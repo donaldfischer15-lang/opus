@@ -275,7 +275,7 @@
         const tl = talkLink('btn quiet', 'Talk it through');
         if (tl) btns.insertBefore(tl, btns.firstChild);
         if (Opus.voice && l.body) btns.insertBefore(Opus.voice.button(l, 'btn quiet', 'Listen'), btns.firstChild);
-        if (wb) wb.onclick = () => { api.close(true); writeAnswer(after, { prompt: l.question, kind, lessonId: l.id || undefined, title: KIND_NAME[kind], kicker: l.title || 'The sitting', tag: 'Cassius asks' }); };
+        if (wb) wb.onclick = () => { api.close(true); writeAnswer(after, { prompt: l.question, kind, lessonId: l.id || undefined, title: KIND_NAME[kind], kicker: l.title || 'The sitting', tag: 'Cassius asks', reference: { title: l.title || 'The sitting', form: l.form || 'Cassius’s letter', body: l.body || '', takeaway: l.takeaway || '' } }); };
         if (wb || tl || (Opus.voice && l.body)) api.foot.appendChild(btns);
       }
     });
@@ -455,7 +455,7 @@
     // 1.55.0: the answer button sits on the card itself, so today's action is one tap from the page
     if (ask && !(ans && owe.owed)) {
       const ab = h('<button class="btn sm g-answer" type="button">' + (ans ? 'Read or edit your answer' : 'Answer in writing') + '</button>');
-      ab.onclick = ev => { ev.stopPropagation(); writeAnswer(() => Opus.refresh(), { prompt: l.question, kind, lessonId: l.id || undefined, title: KIND_NAME[kind], kicker: l.title || 'The sitting', tag: 'Cassius asks' }); };
+      ab.onclick = ev => { ev.stopPropagation(); writeAnswer(() => Opus.refresh(), { prompt: l.question, kind, lessonId: l.id || undefined, title: KIND_NAME[kind], kicker: l.title || 'The sitting', tag: 'Cassius asks', reference: { title: l.title || 'The sitting', form: l.form || 'Cassius’s letter', body: l.body || '', takeaway: l.takeaway || '' } }); };
       // sits right under the title so it is on the first screen, above the task and the letter
       const row = h('<div class="g-answerrow"></div>');
       row.appendChild(ab);
@@ -531,13 +531,13 @@
     if (!open) {
       set(body.appendChild(h('<p class="small"></p>')), null, 'It opens ' + (isDate(sl.opens) ? longDay(sl.opens) : 'when you answer') + ', or as soon as you answer, whichever comes first. His answer can’t change once you’ve written yours.');
       const b = h('<button class="btn" type="button">Answer before it opens</button>');
-      b.onclick = () => writeAnswer(() => Opus.refresh(), { prompt: sl.question, kind: 'seal', title: 'Before the seal breaks', kicker: 'The Seal', tag: 'Cassius sealed his answer', saved: 'Saved. The seal is broken.' });
+      b.onclick = () => writeAnswer(() => Opus.refresh(), { prompt: sl.question, kind: 'seal', title: 'Before the seal breaks', kicker: 'The Seal', tag: 'Cassius sealed his answer', saved: 'Saved. The seal is broken.', reference: sl.body ? { title: sl.title || 'The Seal', form: 'Context', body: sl.body } : null });
       body.appendChild(b);
     } else {
       if (mine) { const m = h('<div class="g-mine"><div class="tag"></div><div class="g-prose"></div></div>'); set(m, '.tag', 'You wrote · ' + ago(mine.date)); m.querySelector('.g-prose').innerHTML = prose(mine.text); body.appendChild(m); }
       const his = h('<div class="g-take"><div class="tag"></div><div class="g-prose"></div></div>'); set(his, '.tag', 'His answer, sealed ' + U.fmtDateShort(sl.date)); his.querySelector('.g-prose').innerHTML = prose(sl.answer || 'He left it blank. Ask him why.'); body.appendChild(his);
       const n = noteFor('seal:' + sl.date); if (n) body.appendChild(noteBox(n, 'Cassius, after'));
-      if (!mine) { const b = h('<button class="btn ghost" type="button" style="margin-top:12px">Write yours anyway</button>'); b.onclick = () => writeAnswer(() => Opus.refresh(), { prompt: sl.question, kind: 'seal', title: 'Your answer', kicker: 'The Seal' }); body.appendChild(b); }
+      if (!mine) { const b = h('<button class="btn ghost" type="button" style="margin-top:12px">Write yours anyway</button>'); b.onclick = () => writeAnswer(() => Opus.refresh(), { prompt: sl.question, kind: 'seal', title: 'Your answer', kicker: 'The Seal', reference: sl.body ? { title: sl.title || 'The Seal', form: 'Context', body: sl.body } : null }); body.appendChild(b); }
     }
     s.appendChild(c);
     return s;
@@ -608,47 +608,56 @@
     return null;
   }
 
+  function gtkDrafts() {
+    const st = Store.data.settings = Store.data.settings || {};
+    return (st.gtkDrafts = st.gtkDrafts || {});
+  }
   function getToKnowCard(g, num) {
     const q = pendingGetToKnow(g);
     if (!q) return null;
     const s = sec(num(), 'Get to know');
-    const c = h('<div class="card pad g-gtk"><div class="tag">Optional · skip anytime</div><div class="g-gtk-q"></div><textarea class="input g-gtk-ta" rows="2" placeholder="A quick line in your own words."></textarea><div class="g-gtk-row"><button class="btn quiet sm g-gtk-mic" type="button" hidden>Dictate</button><button class="link" type="button" data-skip>Skip</button><button class="btn sm" type="button" data-save>Save</button></div></div>');
+    const c = h('<div class="card pad g-gtk"><div class="tag">Optional · skip anytime</div><div class="g-gtk-q"></div><textarea class="input g-gtk-ta" rows="3" placeholder="A quick line in your own words."></textarea><div class="g-gtk-row"><button class="btn quiet sm g-gtk-mic mic-btn" type="button">Dictate</button><span class="small g-gtk-draft" aria-live="polite"></span><button class="link" type="button" data-skip>Skip</button><button class="btn sm" type="button" data-save>Save</button></div></div>');
     set(c, '.g-gtk-q', q.question);
     const ta = c.querySelector('textarea');
     const mic = c.querySelector('.g-gtk-mic');
-    const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
-    if (SR && mic) {
-      mic.hidden = false;
-      let rec = null, listening = false;
-      mic.onclick = () => {
-        if (listening && rec) { try { rec.stop(); } catch (e) {} return; }
-        try {
-          rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
-          listening = true; mic.classList.add('on'); mic.textContent = 'Listening…';
-          rec.onresult = ev => {
-            const said = ev && ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript;
-            if (said) { ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + said.trim(); }
-          };
-          rec.onerror = () => { ui.toast('Could not hear that. Type a quick line instead.'); };
-          rec.onend = () => { listening = false; mic.classList.remove('on'); mic.textContent = 'Dictate'; };
-          rec.start();
-        } catch (e) { listening = false; mic.classList.remove('on'); mic.textContent = 'Dictate'; }
-      };
+    const draftNote = c.querySelector('.g-gtk-draft');
+    const drafts = gtkDrafts();
+    if (ta && typeof drafts[q.ref] === 'string' && drafts[q.ref]) {
+      ta.value = drafts[q.ref];
+      if (draftNote) draftNote.textContent = 'Draft saved';
     }
+    let draftTimer = null;
+    const persistDraft = () => {
+      const v = ta ? ta.value : '';
+      if (v) { drafts[q.ref] = v; if (draftNote) draftNote.textContent = 'Draft saved'; }
+      else { delete drafts[q.ref]; if (draftNote) draftNote.textContent = ''; }
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => { try { Store.save(false); } catch (e) {} }, 250);
+    };
+    if (ta && ta.addEventListener) ta.addEventListener('input', persistDraft);
+    if (mic && ui.dictate) ui.dictate(mic, ta, { onInput: persistDraft });
     const skipBtn = c.querySelector('[data-skip]');
     if (skipBtn) skipBtn.onclick = () => {
+      if (ui.stopDictate) ui.stopDictate();
+      delete drafts[q.ref];
       const st = Store.data.settings = Store.data.settings || {};
       const list = st.gtkSkipped = arr(st.gtkSkipped);
       if (!list.includes(q.ref)) list.push(q.ref);
       Store.save(); ui.buzz(6);
       ui.toast('Skipped', { label: 'Undo', run: () => { st.gtkSkipped = arr(st.gtkSkipped).filter(x => x !== q.ref); Store.save(); Opus.refresh(); } });
+      if (ta) ta.blur();
       Opus.refresh();
     };
     const saveBtn = c.querySelector('[data-save]');
     if (saveBtn) saveBtn.onclick = () => {
+      if (ui.stopDictate) ui.stopDictate();
       const t = ta.value.trim(); if (!t) { ta.focus(); return; }
+      delete drafts[q.ref];
       saveWriting({ date: today(), kind: 'reply', on: q.ref, prompt: q.question.slice(0, 160), text: t, words: words(t), sentences: sentences(t) });
-      ui.buzz(10); ui.toast('Saved for Cassius.'); Opus.refresh();
+      if (ta) ta.blur();
+      if (ui.complete) ui.complete({ kind: 'growth', label: 'Saved for Cassius', detail: q.question.slice(0, 56) });
+      else { ui.buzz(10); ui.toast('Saved for Cassius.'); }
+      Opus.refresh();
     };
     s.appendChild(c);
     return s;
@@ -688,7 +697,7 @@
   };
   function writeUnit(u, p, after) {
     const mine = pieceOf(u, p.kind);
-    Opus.today.writeSheet(after || (() => Opus.refresh()), { free: true, prompt: p.ask(u), kind: p.kind, unit: u.id, date: mine ? mine.date : null,
+    Opus.today.writeSheet(after || (() => Opus.refresh()), { free: true, prompt: p.ask(u), kind: p.kind, unit: u.id, date: mine ? mine.date : null, reference: (u.summary || u.note || u.read) ? { title: u.title, form: (u.subject && u.subject.name) || 'Course unit', body: [u.summary, u.note, u.read ? 'Reading: ' + u.read : ''].filter(Boolean).join('\n\n') } : null,
       title: p.name, kicker: u.subject.name + ' ' + U.roman(u.n), tag: p.kind === 'teachback' ? 'Teach it back' : 'The piece',
       placeholder: p.kind === 'teachback' ? 'Explain it as if to someone who wasn’t there. Start at the beginning.' : 'Plain sentences. Say what you think, then why.',
       saved: 'Saved with ' + u.subject.name + ' ' + U.roman(u.n) + '.' });
