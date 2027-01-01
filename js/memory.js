@@ -12,6 +12,8 @@
   'use strict';
   const Opus = window.Opus, U = Opus.util, Plan = Opus.plan, Store = Opus.store, ui = Opus.ui, h = ui.h;
   const list = () => (Store.data.remember = Store.data.remember || []);
+  const DISPUTE_TAG = 'Skill dispute';
+  const visibleList = () => list().filter(e => e && e.tag !== DISPUTE_TAG);
   const lower1 = s => (s && !/^[A-Z]{2}/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
   const day0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
@@ -104,7 +106,7 @@
   /* everything on the calendar from `start` for `days` days: kept plans and yearly dates, and the pets' birthdays */
   function upcoming(start, days) {
     start = day0(start || new Date()); const end = U.addDays(start, (days || 30) - 1), out = [];
-    for (const e of list()) {
+    for (const e of visibleList()) {
       const on = nextOn(e, start); if (!on || on > end) continue;
       out.push({ on, entry: e, title: e.text, time: e.time || null, yearly: !!e.yearly, birthday: !!e.yearly && (e.tag === 'Birthday' || YEARLY.test(e.text)), turns: turns(e, on), tag: e.tag || tagFor(e) });
     }
@@ -151,7 +153,7 @@
     const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return [];
     const hit = s => { s = String(s || '').toLowerCase(); return words.every(w => s.includes(w)); };
     const out = [];
-    for (const e of list()) if (hit(e.text + ' ' + (e.tag || ''))) out.push({ kind: 'kept', entry: e });
+    for (const e of visibleList()) if (hit(e.text + ' ' + (e.tag || ''))) out.push({ kind: 'kept', entry: e });
     const P = Plan.p || {};
     const ex = ((P.training || {}).exercises) || {};
     for (const id of Object.keys(ex)) {
@@ -241,7 +243,7 @@
         }
         return;
       }
-      const cal = upcoming(today, 30), L = list();
+      const cal = upcoming(today, 30), L = visibleList();
       if (!L.length && !cal.length) {
         results.appendChild(h('<div class="mem-empty"><p>Keep anything here: a note, a plan with a day and time, or a birthday. Opus reads the date out of what you type.</p><p class="small">Try “Dentist Tuesday 3pm” or “Sam’s birthday March 14”.</p></div>'));
         return;
@@ -270,7 +272,7 @@
     if (open) return;
     if (ui.topSheet()) return; // something else is open; Memory waits
     query = ''; showAll = false;
-    const sd = Store.data.seen = Store.data.seen || {}; if (!sd.memOpened) { sd.memOpened = new Date().toISOString(); Store.save(); pull && pull.classList.remove('hint'); }
+    const sd = Store.data.seen = Store.data.seen || {}; if (!sd.memOpened) { sd.memOpened = new Date().toISOString(); Store.save(); pull && pull.classList.remove('hint'); document.body.classList.remove('mem-hint-on'); }
     open = ui.sheet({
       top: true, title: 'Memory',
       headExtra: '<button type="button" class="mem-up">Push up to close</button>',
@@ -350,11 +352,15 @@
 
   /* ---------- the handle ---------- */
   let pull = null;
+  function clearHint() {
+    if (pull) pull.classList.remove('hint');
+    document.body.classList.remove('mem-hint-on');
+  }
   function syncScroll() {
     if (!pull) return;
     const sc = window.scrollY > 40;
     pull.classList.toggle('scrolled', sc);
-    if (sc && pull.classList.contains('hint')) pull.classList.remove('hint');
+    if (sc && pull.classList.contains('hint')) clearHint();
   }
   function button() {
     const b = h('<button type="button" class="icon-btn mem-btn" aria-label="Open Memory">' + ui.icon('search') + '</button>');
@@ -364,8 +370,13 @@
   function mountHandle() {
     if (pull) return;
     pull = h('<button type="button" class="mem-pull" aria-label="Open Memory"><i></i><span>Pull down for Memory</span></button>');
-    if (!((Store.data.seen || {}).memOpened)) pull.classList.add('hint');
     document.body.appendChild(pull);
+    if (!((Store.data.seen || {}).memOpened)) {
+      pull.classList.add('hint');
+      document.body.classList.add('mem-hint-on');
+      const sp = pull.querySelector('span');
+      if (sp) sp.addEventListener('animationend', () => clearHint(), { once: true });
+    }
     window.addEventListener('scroll', syncScroll, { passive: true });
     syncScroll();
     let y0 = null, x0 = 0, fired = false;

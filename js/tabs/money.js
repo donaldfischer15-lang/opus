@@ -1180,7 +1180,7 @@
 
   function openSheet() {
     const top = ui.topSheet && ui.topSheet();
-    if (top && top.dataset && top.dataset.moneySheet === '1') return;
+    if (top && top.el && top.el.dataset && top.el.dataset.moneySheet === '1') return;
     const we = weekEnding();
     ui.sheet({
       title: 'Money',

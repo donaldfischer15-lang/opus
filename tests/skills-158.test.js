@@ -170,7 +170,7 @@ test('Total level uses 9x the RuneScape table and tiers match R3 names', () => {
   assert.equal(tot.level, SK.totalLevelForXp(tot.totalXp));
 });
 
-test('Pending action XP respects cutoff date, daily cap 40, reading page cap 15, and bare quotes = 0', () => {
+test('Pending action XP respects cutoff, daily cap 40 (incl. book finish), real reading fields, timestamp cutoff, and excludes free workouts', () => {
   const { Opus } = makeSkillsEnv();
   const SK = Opus.skills;
   const data = {
@@ -184,14 +184,18 @@ test('Pending action XP respects cutoff date, daily cap 40, reading page cap 15,
       { id: 't1', date: '2027-01-02', text: 'Teach', kind: 'teachback' }
     ],
     reading: [
-      { id: 'mark', done: true, doneDate: '2027-01-02', sessions: [{ date: '2027-01-02', pages: 30, fromPage: 1, toPage: 30 }] }
+      // Real pursuits.js record shape: done + date (no doneDate)
+      { id: 'mark', done: true, date: '2027-01-02', sessions: [{ date: '2027-01-02', pages: 30, fromPage: 1, toPage: 30 }] },
+      // Finished book alone on a separate day gives +25
+      { id: 'proverbs', done: true, date: '2027-01-03', sessions: [] }
     ],
     kept: [
       { id: 'k1', date: '2027-01-02', text: 'Bare quote' },
       { id: 'k2', date: '2027-01-02', text: 'Noted quote', note: 'Changed how I think about anger.' }
     ],
     workouts: [
-      { id: 'wk1', date: '2027-01-02', workout: 'upper-a', name: 'Upper A' }
+      { id: 'wk1', date: '2027-01-02', workout: 'upper-a', name: 'Upper A' },
+      { id: 'wk2', date: '2027-01-03', workout: 'free', name: 'Custom arms' }
     ],
     pursuits: [
       { id: 'recurve-bow', sessions: [{ id: 's1', date: '2027-01-02', minutes: 60, note: 'Anchor work' }] }
@@ -200,24 +204,68 @@ test('Pending action XP respects cutoff date, daily cap 40, reading page cap 15,
   const pending = SK.computePendingActionXp(data, { updated: '2027-01-01', skills: {} });
   assert.equal(pending.writing, 40);
   assert.equal(pending.explaining, 15);
-  assert.equal(pending.reading, 15 + 5 + 25); // 15 page cap + 5 noted quote + 25 book finish bypass
-  assert.equal(pending.strength, 10);
-  assert.equal(pending['follow-through'], 10);
+  // Day 2: min(40, 15 pages + 5 noted quote + 25 book finish) = 40; Day 3: +25 finished book = 65 total
+  assert.equal(pending.reading, 40 + 25);
+  assert.equal(pending.strength, 20); // both planned and free workouts count for Strength
+  assert.equal(pending['follow-through'], 10); // only planned workout; workout === 'free' excluded
   assert.equal(pending.archery, 15); // capped at 15/session
+
+  // Same-day ISO timestamp cutoff includes entries after updated time and excludes earlier/un-timestamped ones
+  const tsData = {
+    writing: [
+      { id: 'before', date: '2027-01-02', at: '2027-01-02T09:00:00Z', kind: 'lesson', text: 'Earlier' },
+      { id: 'after', date: '2027-01-02', at: '2027-01-02T18:30:00Z', kind: 'lesson', text: 'Later' },
+      { id: 'nots', date: '2027-01-02', kind: 'lesson', text: 'No timestamp' }
+    ]
+  };
+  const tsPending = SK.computePendingActionXp(tsData, { updated: '2027-01-02T14:00:00Z', skills: {} });
+  assert.equal(tsPending.writing, 10);
 });
 
-test('Disputes save to Store.data.remember and appear in disputesForSkill without touching skills.json', () => {
+test('Malformed cached skills doc is rejected cleanly and core ratedCount excludes promoted locked skills', () => {
   const { Opus } = makeSkillsEnv();
   const SK = Opus.skills;
+  for (const bad of ['corrupt', 42, [], {}, { format: 'wrong', skills: {} }, { skills: [] }]) {
+    assert.equal(SK.validSkillsDoc(bad), null);
+    const t = SK.totalSummary(bad, {});
+    assert.equal(t.updated, null);
+    assert.equal(t.level, null);
+    assert.equal(t.ratedCount, 0);
+  }
+  const withPromoted = {
+    format: 'opus-skills',
+    updated: '2027-01-01',
+    skills: {
+      writing: { status: 'rated', storedXp: SK.xpForLevel(30), judgedLevel: 30 },
+      cooking: { status: 'rated', storedXp: SK.xpForLevel(20), judgedLevel: 20 }
+    }
+  };
+  const tot = SK.totalSummary(withPromoted, {});
+  assert.equal(tot.ratedCount, 1); // core skills only, never 2 of 9
+  assert.equal(tot.ratedExtraCount, 1);
+  assert.equal(tot.totalXp, SK.xpForLevel(30) + SK.xpForLevel(20));
+  assert.equal(tot.sumLevels, 50);
+});
+
+test('Disputes save to Store.data.remember, appear in disputesForSkill, and stay hidden in Memory views', () => {
+  const { Opus } = loadOpus(['js/core.js', 'js/skills.js', 'js/ui.js', 'js/memory.js', 'js/tabs/skills.js']);
+  const SK = Opus.skills;
   Opus.store.data.skills = { version: 1, updated: '2027-01-01', skills: { writing: { status: 'rated', storedXp: SK.xpForLevel(25), judgedLevel: 25 } } };
+  Opus.store.data.remember.push({ id: 'note-1', text: 'Dentist appointment', date: '2027-01-03', tag: 'Plan', at: new Date().toISOString() });
   const rec = SK.fileDispute({ skillId: 'writing', historyId: 'h1', level: 25, note: 'Prompt was dictated.' });
   assert.ok(rec);
   assert.equal(rec.tag, 'Skill dispute');
-  assert.equal(Opus.store.data.remember.length, 1);
+  assert.equal(Opus.store.data.remember.length, 2); // dispute preserved in remember, not deleted
   const found = SK.disputesForSkill(Opus.store.data, Opus.store.data.skills, 'writing');
   assert.equal(found.length, 1);
   assert.equal(found[0].source, 'local');
   assert.equal(Opus.store.data.skills.disputes, undefined);
+  // Hidden from Memory search and upcoming calendar
+  assert.equal(Opus.memory.search('dispute').length, 0);
+  assert.equal(Opus.memory.search('dentist').length, 1);
+  const cal = Opus.memory.upcoming(Opus.util.parseKey('2027-01-01'), 30);
+  assert.equal(cal.some(x => x.tag === 'Skill dispute'), false);
+  assert.equal(cal.some(x => x.title === 'Dentist appointment'), true);
 
   // History sorts newest-first regardless of input array order
   const doc = {

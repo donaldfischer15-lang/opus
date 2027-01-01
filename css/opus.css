@@ -973,9 +973,11 @@ button.row { width: 100%; background: none; border: 0; border-top: 1px solid var
 .mem-pull i { display: block; width: 38px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--bronze, #9a6b3a), var(--gold), var(--gold-2)); opacity: .75; box-shadow: 0 0 12px rgba(214, 163, 94, .35); transition: width .3s var(--ease), opacity .3s; }
 .mem-pull:active i { width: 52px; opacity: 1; }
 .mem-pull span { display: none; }
-.mem-pull.hint { width: auto; height: auto; }
-.mem-pull.hint span { display: block; white-space: nowrap; font-size: var(--fs-xs); color: var(--gold-2); padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line-strong);
-  background: rgba(16, 12, 10, .85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: memhint 7s var(--ease) .8s both; pointer-events: none; }
+.mem-pull.hint { width: auto; height: auto; padding-top: 6px; }
+.mem-pull.hint span { display: block; white-space: nowrap; font-size: var(--fs-xs); color: var(--gold-2); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: rgba(16, 12, 10, .92); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: memhint 7s var(--ease) .8s both; pointer-events: none; }
+.app { transition: padding-top .25s var(--ease); }
+body.mem-hint-on .app { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
 @keyframes memhint { 0% { opacity: 0; transform: translateY(-4px); } 8%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } } /* says what the handle is for a few seconds, until Memory is opened once */
 
 .sheet.top { top: 0; bottom: auto; transform: translateY(-100%); max-height: calc(100dvh - 72px); }
@@ -2024,47 +2026,47 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .mc-sub { font-size: 12.5px; color: var(--dim); }
 
 /* ---------- Skills Tab (1.58.0) — Obsidian & Bronze RuneScape Panel ---------- */
+.sk-svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .sk-frame {
   position: relative;
-  border-radius: 20px;
-  padding: 5px;
+  border-radius: 22px;
+  padding: 6px;
   background:
-    linear-gradient(155deg, rgba(242, 211, 160, .38), rgba(143, 99, 59, .34) 22%, rgba(56, 40, 28, .85) 50%, rgba(143, 99, 59, .38) 82%, rgba(242, 211, 160, .28));
+    linear-gradient(150deg, #e7c589 0%, #9b6c3e 20%, #3d2a1c 48%, #9d6f40 78%, #f0d096 100%);
   box-shadow:
-    0 22px 50px rgba(0, 0, 0, .62),
-    0 4px 16px rgba(0, 0, 0, .4),
-    inset 0 1px 0 rgba(255, 241, 214, .45),
-    inset 0 -1px 0 rgba(0, 0, 0, .7);
+    0 24px 54px rgba(0, 0, 0, .66),
+    0 4px 18px rgba(0, 0, 0, .46),
+    inset 0 1px 0 rgba(255, 245, 224, .58),
+    inset 0 -1px 0 rgba(0, 0, 0, .75);
 }
 .sk-frame-in {
   position: relative;
-  border-radius: 15px;
-  padding: 12px 10px 12px;
-  border: 1px solid rgba(12, 8, 6, .9);
+  border-radius: 16px;
+  padding: 13px 10px 12px;
+  border: 1px solid rgba(10, 7, 5, .92);
   background:
-    radial-gradient(120% 55% at 50% 0%, rgba(214, 163, 94, .11), transparent 62%),
-    radial-gradient(85% 45% at 50% 100%, rgba(143, 99, 59, .10), transparent 70%),
-    repeating-linear-gradient(0deg, rgba(255, 232, 200, .012) 0, rgba(255, 232, 200, .012) 1px, transparent 1px, transparent 4px),
-    linear-gradient(180deg, #191410 0%, #120e0b 48%, #0e0b08 100%);
-  box-shadow: inset 0 2px 14px rgba(0, 0, 0, .68), inset 0 0 0 1px rgba(214, 163, 94, .09);
+    radial-gradient(125% 58% at 50% 0%, rgba(224, 178, 108, .14), transparent 62%),
+    radial-gradient(90% 48% at 50% 100%, rgba(164, 114, 62, .12), transparent 68%),
+    repeating-linear-gradient(0deg, rgba(255, 234, 200, .016) 0, rgba(255, 234, 200, .016) 1px, transparent 1px, transparent 4px),
+    linear-gradient(180deg, #1d1611 0%, #130e0b 48%, #0d0a08 100%);
+  box-shadow: inset 0 2px 16px rgba(0, 0, 0, .72), inset 0 0 0 1px rgba(214, 163, 94, .16);
 }
 .sk-rivet {
-  position: absolute; width: 18px; height: 18px;
-  color: rgba(242, 211, 160, .72);
+  position: absolute; width: 24px; height: 24px;
   pointer-events: none; z-index: 3;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .85));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .9));
 }
-.sk-rivet.tl { top: 6px; left: 6px; }
-.sk-rivet.tr { top: 6px; right: 6px; transform: scaleX(-1); }
-.sk-rivet.bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
-.sk-rivet.br { bottom: 6px; right: 6px; transform: scale(-1, -1); }
+.sk-rivet.tl { top: 4px; left: 4px; }
+.sk-rivet.tr { top: 4px; right: 4px; transform: scaleX(-1); }
+.sk-rivet.bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+.sk-rivet.br { bottom: 4px; right: 4px; transform: scale(-1, -1); }
 
 /* Sunday summary / status rail inside top of tablet */
 .sk-summary-line {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 5px 10px 9px;
+  padding: 5px 12px 10px;
   margin-bottom: 10px;
-  border-bottom: 1px solid rgba(214, 163, 94, .16);
+  border-bottom: 1px solid rgba(214, 163, 94, .22);
   font-size: 11.5px;
   letter-spacing: .04em;
   color: var(--dim);
@@ -2074,13 +2076,13 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   font-size: 10.5px;
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-2);
   white-space: nowrap;
 }
 .sk-sum-vals { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sk-sum-vals .up { color: var(--good); font-weight: 600; }
 .sk-sum-vals .down { color: var(--warn); font-weight: 600; }
-.sk-sum-vals .pend { color: var(--gold-2); }
+.sk-sum-vals .pend { color: var(--gold-2); font-weight: 500; }
 
 /* 3x3 Symmetrical RS Skills Grid */
 .sk-grid {
@@ -2089,13 +2091,13 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   gap: 8px;
 }
 
-/* Skill tone palettes (refined metallic gold / amber / bronze / silver / iron) */
-.tone-gold   { --sk-metal: #e4b873; --sk-accent: #f7e1b5; --sk-glow: rgba(228, 184, 115, .20); }
-.tone-amber  { --sk-metal: #d99f57; --sk-accent: #f3ce96; --sk-glow: rgba(217, 159, 87, .18); }
-.tone-warm   { --sk-metal: #e0ad6e; --sk-accent: #fae0ad; --sk-glow: rgba(242, 200, 132, .22); }
-.tone-bronze { --sk-metal: #c28e5d; --sk-accent: #ecc599; --sk-glow: rgba(194, 142, 93, .17); }
-.tone-silver { --sk-metal: #c8beaf; --sk-accent: #efe7d8; --sk-glow: rgba(200, 190, 175, .15); }
-.tone-iron   { --sk-metal: #b5a795; --sk-accent: #dfd0ba; --sk-glow: rgba(181, 167, 149, .15); }
+/* Skill tone palettes */
+.tone-gold   { --sk-metal: #e4b873; --sk-accent: #f7e1b5; --sk-glow: rgba(228, 184, 115, .24); }
+.tone-amber  { --sk-metal: #d99f57; --sk-accent: #f3ce96; --sk-glow: rgba(217, 159, 87, .22); }
+.tone-warm   { --sk-metal: #e6b46e; --sk-accent: #fae0ad; --sk-glow: rgba(245, 202, 128, .26); }
+.tone-bronze { --sk-metal: #c28e5d; --sk-accent: #ecc599; --sk-glow: rgba(194, 142, 93, .20); }
+.tone-silver { --sk-metal: #cec4b4; --sk-accent: #f2eadc; --sk-glow: rgba(206, 196, 180, .18); }
+.tone-iron   { --sk-metal: #b5a795; --sk-accent: #dfd0ba; --sk-glow: rgba(181, 167, 149, .14); }
 
 /* Individual Stone Cell Tile */
 .sk-tile {
@@ -2105,17 +2107,17 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   justify-content: space-between;
   min-height: 92px;
   padding: 9px 7px 8px;
-  border-radius: 11px;
+  border-radius: 12px;
   text-align: left;
   overflow: hidden;
-  border: 1px solid rgba(214, 163, 94, .18);
+  border: 1px solid rgba(214, 163, 94, .22);
   background:
-    radial-gradient(90% 80% at 24% 26%, var(--sk-glow), transparent 68%),
-    linear-gradient(170deg, #241d17 0%, #17120e 58%, #100c09 100%);
+    radial-gradient(92% 82% at 24% 26%, var(--sk-glow), transparent 68%),
+    linear-gradient(170deg, #271f18 0%, #18130f 58%, #100c09 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 236, 204, .14),
-    inset 0 -2px 5px rgba(0, 0, 0, .55),
-    0 2px 6px rgba(0, 0, 0, .42);
+    inset 0 1px 0 rgba(255, 238, 210, .17),
+    inset 0 -2px 6px rgba(0, 0, 0, .58),
+    0 3px 8px rgba(0, 0, 0, .44);
   transition: transform .15s var(--ease), border-color .22s var(--ease), box-shadow .22s var(--ease);
   animation: skSettle .38s var(--ease) both;
   animation-delay: calc(var(--si, 0) * 32ms);
@@ -2123,34 +2125,36 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .sk-tile::after {
   content: '';
   position: absolute; inset: 0;
-  background: linear-gradient(118deg, transparent 35%, rgba(242, 211, 160, .09) 50%, transparent 65%);
+  background: linear-gradient(118deg, transparent 35%, rgba(242, 211, 160, .10) 50%, transparent 65%);
   transform: translateX(-110%);
   transition: transform .5s var(--ease);
   pointer-events: none;
 }
 .sk-tile:active {
   transform: translateY(1.5px) scale(.975);
-  border-color: rgba(242, 211, 160, .52);
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, .72), 0 0 0 1px rgba(214, 163, 94, .16);
+  border-color: rgba(242, 211, 160, .58);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, .74), 0 0 0 1px rgba(214, 163, 94, .18);
 }
 .sk-tile:hover::after, .sk-tile:focus-visible::after { transform: translateX(110%); }
 .sk-tile.rated {
-  border-color: rgba(214, 163, 94, .34);
+  border-color: rgba(226, 182, 114, .42);
   box-shadow:
-    inset 0 1px 0 rgba(242, 211, 160, .24),
-    inset 0 -2px 6px rgba(0, 0, 0, .56),
-    0 3px 10px rgba(0, 0, 0, .46);
+    inset 0 1px 0 rgba(255, 238, 206, .28),
+    inset 0 -2px 6px rgba(0, 0, 0, .58),
+    0 4px 12px rgba(0, 0, 0, .48);
 }
 .sk-tile.unrated {
   background:
-    radial-gradient(85% 75% at 24% 28%, rgba(214, 163, 94, .06), transparent 68%),
-    linear-gradient(170deg, #1b1612 0%, #14100d 62%, #0e0b08 100%);
-  border-color: rgba(214, 163, 94, .12);
+    radial-gradient(88% 76% at 24% 26%, rgba(214, 163, 94, .09), transparent 68%),
+    linear-gradient(170deg, #1f1914 0%, #15110d 62%, #0e0b08 100%);
+  border-color: rgba(214, 163, 94, .16);
 }
 .sk-tile.locked {
-  min-height: 84px;
-  border-color: rgba(168, 151, 134, .16);
-  background: linear-gradient(170deg, #181513 0%, #110f0d 70%, #0b0908 100%);
+  min-height: 86px;
+  border-color: rgba(168, 151, 134, .22);
+  background:
+    radial-gradient(85% 75% at 25% 28%, rgba(180, 166, 150, .09), transparent 68%),
+    linear-gradient(170deg, #1a1613 0%, #120f0d 68%, #0b0908 100%);
 }
 @keyframes skSettle {
   from { opacity: 0; transform: translateY(7px) scale(.97); }
@@ -2159,35 +2163,66 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 
 .sk-pip {
   position: absolute; top: 4px; right: 6px;
-  font-size: 8px; line-height: 1;
+  font-size: 8px; line-height: 1; z-index: 2;
 }
 .sk-pip.up { color: var(--good); }
 .sk-pip.down { color: var(--warn); }
+.sk-pip.pend {
+  top: 5px; right: 6px;
+  font-size: 9px; font-weight: 600; letter-spacing: .01em;
+  color: var(--gold-2);
+  opacity: .9;
+}
 
 .sk-tile-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 3px;
   margin-bottom: 7px;
 }
 .sk-tile-ico-wrap {
-  width: 34px; height: 34px;
+  position: relative;
+  width: 38px; height: 38px;
   display: grid; place-items: center; flex: none;
-  border-radius: 9px;
-  color: var(--sk-metal);
-  background: radial-gradient(circle at 35% 28%, rgba(255, 232, 195, .09), rgba(0, 0, 0, .28));
-  border: 1px solid rgba(214, 163, 94, .16);
-  box-shadow: inset 0 1px 0 rgba(255, 236, 204, .09);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 236, 200, .18), rgba(16, 11, 8, .72) 72%);
+  border: 1px solid rgba(214, 163, 94, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 212, .20), 0 2px 5px rgba(0, 0, 0, .55);
 }
-.sk-tile.unrated .sk-tile-ico-wrap { color: rgba(199, 179, 155, .64); border-color: rgba(214, 163, 94, .11); }
-.sk-tile.locked .sk-tile-ico-wrap { color: rgba(168, 151, 134, .56); border-color: rgba(168, 151, 134, .14); }
-.sk-tile-ico { width: 28px; height: 28px; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .65)); }
+.sk-tile.rated .sk-tile-ico-wrap {
+  border-color: rgba(235, 192, 122, .44);
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 232, 184, .26), rgba(20, 14, 10, .76) 72%);
+}
+.sk-tile.locked .sk-tile-ico-wrap {
+  border-color: rgba(168, 151, 134, .24);
+  background:
+    radial-gradient(circle at 30% 24%, rgba(200, 188, 174, .12), rgba(12, 10, 9, .8) 72%);
+}
+.sk-tile-ico { width: 29px; height: 29px; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .72)); }
+.sk-tile.unrated .sk-tile-ico { opacity: .88; }
+.sk-tile.locked .sk-tile-ico { opacity: .72; filter: saturate(.62) drop-shadow(0 1px 2px rgba(0, 0, 0, .72)); }
+
+/* Corner padlock seal on locked skill emblems */
+.sk-ico-lock, .sk-med-lock {
+  position: absolute;
+  display: grid; place-items: center;
+  border-radius: 5px;
+  background: #140f0b;
+  border: 1px solid rgba(214, 163, 94, .38);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .78);
+}
+.sk-ico-lock { bottom: -4px; right: -4px; width: 15px; height: 15px; }
+.sk-ico-lock svg { width: 11px; height: 11px; }
+.sk-med-lock { bottom: -4px; right: -4px; width: 20px; height: 20px; border-radius: 6px; }
+.sk-med-lock svg { width: 14px; height: 14px; }
 
 /* Authentic RS diagonal split level readout (current / 99) */
 .sk-lvl {
   position: relative;
-  width: 40px; height: 34px;
+  width: 38px; height: 34px;
   flex: none;
   display: block;
 }
@@ -2196,45 +2231,34 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   font-family: var(--display);
   font-size: 16.5px; font-weight: 600; line-height: 1;
   color: var(--gold-2);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 10px rgba(214, 163, 94, .22);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 10px rgba(214, 163, 94, .26);
 }
 .sk-l-slash {
-  position: absolute; left: 10px; top: 17px; width: 21px; height: 1px;
-  background: linear-gradient(90deg, rgba(214, 163, 94, .18), rgba(214, 163, 94, .82), rgba(214, 163, 94, .18));
+  position: absolute; left: 9px; top: 17px; width: 20px; height: 1px;
+  background: linear-gradient(90deg, rgba(214, 163, 94, .18), rgba(242, 211, 160, .82), rgba(214, 163, 94, .18));
   transform: rotate(-38deg);
 }
 .sk-l-max {
   position: absolute; bottom: 1px; right: 0;
   font-size: 10px; font-weight: 500; line-height: 1;
-  color: rgba(199, 179, 155, .64);
+  color: rgba(199, 179, 155, .66);
 }
 .sk-lvl-empty {
-  position: relative;
-  display: block;
+  display: flex; align-items: center; justify-content: flex-end;
+  padding-right: 4px;
 }
 .sk-l-dash {
-  position: absolute; top: 2px; left: 5px;
   font-family: var(--display);
-  font-size: 17px; line-height: 1; font-weight: 500;
-  color: rgba(214, 163, 94, .46);
+  font-size: 20px; line-height: 1; font-weight: 500;
+  color: rgba(214, 163, 94, .48);
 }
-.sk-l-tag {
-  position: absolute; bottom: 1px; right: 0;
-  font-size: 9.5px; letter-spacing: .02em; font-weight: 500;
-  color: rgba(168, 151, 134, .34);
-}
-.sk-lvl-lock {
-  width: 24px; height: 24px;
-  display: grid; place-items: center;
-  color: rgba(168, 151, 134, .58);
-}
-.sk-lvl-lock svg { width: 15px; height: 15px; }
+.sk-l-dash-lock { color: rgba(168, 151, 134, .34); }
 
 .sk-tile-name {
   display: block;
   font-size: 10.2px;
   font-weight: 500;
-  letter-spacing: -.01em;
+  letter-spacing: -.012em;
   line-height: 1.22;
   color: var(--ink);
   white-space: nowrap;
@@ -2244,25 +2268,27 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .sk-tile.unrated .sk-tile-name { color: var(--ink-2); }
 .sk-tile.locked .sk-tile-name { color: var(--dim); }
 
-/* Thin recessed XP bar along tile floor */
+/* Clean beveled full-track XP bar along tile floor (hidden cleanly when unrated) */
 .sk-tile-bar {
   display: block;
-  height: 3px;
+  height: 4px;
   margin-top: 6px;
   border-radius: 99px;
-  background: rgba(0, 0, 0, .55);
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .75);
+  background: rgba(0, 0, 0, .62);
+  border: 1px solid rgba(214, 163, 94, .14);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .82);
   overflow: hidden;
+}
+.sk-tile-bar.sk-tile-bar-off {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 .sk-tile-bar i {
   display: block; height: 100%; border-radius: 99px;
   background: linear-gradient(90deg, var(--bronze), var(--gold), var(--gold-2));
   transition: width .45s var(--ease);
 }
-.sk-tile-bar i.sk-tb-pending {
-  background: linear-gradient(90deg, rgba(214, 163, 94, .22), rgba(242, 211, 160, .48));
-}
-.sk-tile-bar i.sk-tb-empty { background: transparent; }
 
 /* Total Level Engraved Plaque inside bottom of tablet */
 .sk-total-plaque {
@@ -2382,6 +2408,7 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 .sk-guide-hero.is-unrated { border-color: rgba(214, 163, 94, .18); }
 .sk-hero-top { display: flex; align-items: flex-start; gap: 11px; }
 .sk-medallion {
+  position: relative;
   width: 58px; height: 58px; flex: none;
   border-radius: 16px;
   display: grid; place-items: center;

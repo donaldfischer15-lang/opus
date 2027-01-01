@@ -217,7 +217,7 @@
         { label: 'Reading session logged', xp: '+1 XP / page (max 15)' },
         { label: 'Reading discussion answer', xp: '+10 XP' },
         { label: 'Kept line with your own note', xp: '+5 XP' },
-        { label: 'Book finished (one-time)', xp: '+25 XP' },
+        { label: 'Book finished (within daily cap)', xp: '+25 XP' },
         { label: 'Daily cap', xp: '40 XP / day' }
       ],
       guards: 'Pages alone never raise the level. Closed-book answers weigh more. A bare quote without your own note is not comprehension evidence.',
@@ -556,17 +556,37 @@
     return { primary: 'writing', xp: 10 };
   }
 
+  function afterCutoffOf(doc) {
+    const raw = doc && typeof doc.updated === 'string' ? doc.updated.trim() : '';
+    if (!raw) return dt => typeof dt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dt.slice(0, 10));
+    const datePart = raw.slice(0, 10);
+    const hasTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw);
+    const cutoffMs = hasTime ? Date.parse(raw) : NaN;
+    return (dt, ts) => {
+      if (typeof dt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dt.slice(0, 10))) return false;
+      const d = dt.slice(0, 10);
+      if (hasTime && isFinite(cutoffMs)) {
+        if (ts) {
+          const entryMs = Date.parse(ts);
+          if (isFinite(entryMs)) return entryMs > cutoffMs;
+        }
+        return d > datePart;
+      }
+      return d > datePart;
+    };
+  }
+
   function computePendingActionXp(data, skillsDoc) {
     const d = data || {};
-    const since = skillsDoc && typeof skillsDoc.updated === 'string' ? skillsDoc.updated.slice(0, 10) : '';
-    const afterCutoff = dt => typeof dt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dt.slice(0, 10)) && (!since || dt.slice(0, 10) > since);
+    const doc = validSkillsDoc(skillsDoc);
+    const afterCutoff = afterCutoffOf(doc);
     const out = {};
     const seen = new Set();
     const once = key => { if (seen.has(key)) return false; seen.add(key); return true; };
 
     // Writing entries (deduplicated per kind/date/unit/on)
     (Array.isArray(d.writing) ? d.writing : []).forEach(w => {
-      if (!w || !w.date || !afterCutoff(w.date)) return;
+      if (!w || !w.date || !afterCutoff(w.date, w.at || w.saved)) return;
       const key = 'w:' + (w.id || (w.date + ':' + (w.kind || '') + ':' + (w.unit || w.on || '')));
       if (!once(key)) return;
       const c = classifyWritingSkill(w);
@@ -574,13 +594,13 @@
       if (c.secondary) addDailyCapped(out, c.secondary, w.date, c.secondaryXp, false);
     });
 
-    // Reading sessions (+1/page max 15/day) and book finished (+25 one-time)
+    // Reading sessions (+1/page max 15/day) and book finished (+25, within 40/day cap)
     const readPagesByDay = {};
     (Array.isArray(d.reading) ? d.reading : []).forEach(r => {
       if (!r || !r.id) return;
       const sessions = Array.isArray(r.sessions) ? r.sessions : [];
       sessions.forEach(s => {
-        if (!s || !s.date || !afterCutoff(s.date)) return;
+        if (!s || !s.date || !afterCutoff(s.date, s.at)) return;
         const p = Math.max(0, Math.round(Number(s.pages) || 0));
         if (!p) return;
         const sk = 'rs:' + r.id + ':' + s.date + ':' + (s.fromPage || '') + ':' + (s.toPage || '');
@@ -592,14 +612,19 @@
           addDailyCapped(out, 'reading', s.date, give, false);
         }
       });
-      if (r.done && r.doneDate && afterCutoff(r.doneDate) && once('rf:' + r.id)) {
-        addDailyCapped(out, 'reading', r.doneDate, 25, true);
+      if (r.done) {
+        const lastSess = sessions.length ? sessions[sessions.length - 1] : null;
+        const finDate = r.doneDate || r.date || (lastSess && lastSess.date) || null;
+        const finAt = r.doneAt || r.at || (lastSess && lastSess.at) || null;
+        if (finDate && afterCutoff(finDate, finAt) && once('rf:' + r.id)) {
+          addDailyCapped(out, 'reading', finDate, 25, false);
+        }
       }
     });
 
     // Commonplace kept lines with own note (+5 Reading)
     (Array.isArray(d.kept) ? d.kept : []).forEach(k => {
-      if (!k || !k.date || !afterCutoff(k.date)) return;
+      if (!k || !k.date || !afterCutoff(k.date, k.at)) return;
       if (!k.note || !String(k.note).trim()) return;
       if (!once('k:' + (k.id || k.date + ':' + String(k.text || '').slice(0, 24)))) return;
       addDailyCapped(out, 'reading', k.date, 5, false);
@@ -608,7 +633,8 @@
     // Weekly reviews (+15 Reflection)
     (Array.isArray(d.reviews) ? d.reviews : []).forEach(rv => {
       const dt = rv && (rv.date || (rv.saved ? String(rv.saved).slice(0, 10) : rv.weekOf));
-      if (!rv || !dt || !afterCutoff(dt)) return;
+      const ts = rv && (rv.saved || rv.at);
+      if (!rv || !dt || !afterCutoff(dt, ts)) return;
       if (!once('rv:' + (rv.weekOf || dt))) return;
       addDailyCapped(out, 'reflection', dt, 15, false);
     });
@@ -616,7 +642,7 @@
     // Daily checks (+2 Follow-Through)
     if (d.checks && typeof d.checks === 'object') {
       Object.keys(d.checks).forEach(dt => {
-        if (!afterCutoff(dt)) return;
+        if (!afterCutoff(dt, null)) return;
         const list = Array.isArray(d.checks[dt]) ? d.checks[dt] : [];
         list.forEach(id => {
           if (!once('ck:' + dt + ':' + id)) return;
@@ -625,12 +651,13 @@
       });
     }
 
-    // Workouts (+10 Strength, +10 Follow-Through for planned workout)
+    // Workouts (+10 Strength, +10 Follow-Through for planned workout; excludes custom workout === 'free')
     (Array.isArray(d.workouts) ? d.workouts : []).forEach(wk => {
-      if (!wk || !wk.date || !afterCutoff(wk.date)) return;
+      if (!wk || !wk.date || !afterCutoff(wk.date, wk.finished || wk.at || wk.started)) return;
       if (!once('wk:' + (wk.id || wk.date + ':' + (wk.name || '')))) return;
       addDailyCapped(out, 'strength', wk.date, 10, false);
-      if (wk.workout && wk.workout !== 'custom') addDailyCapped(out, 'follow-through', wk.date, 10, false);
+      const isCustom = !wk.workout || wk.workout === 'free' || wk.workout === 'custom' || (Opus.training && Opus.training.isCustom && Opus.training.isCustom(wk));
+      if (!isCustom) addDailyCapped(out, 'follow-through', wk.date, 10, false);
     });
 
     // Locked hobbies (+5 + floor(minutes/5), max 15 per session)
@@ -649,7 +676,7 @@
       const skillId = hobbyMap[hb.id];
       if (!skillId) return;
       (Array.isArray(hb.sessions) ? hb.sessions : []).forEach(s => {
-        if (!s || !s.date || !afterCutoff(s.date)) return;
+        if (!s || !s.date || !afterCutoff(s.date, s.at)) return;
         if (!once('hb:' + hb.id + ':' + (s.id || s.date + ':' + (s.note || '').slice(0, 16)))) return;
         const mins = Math.max(0, Math.round(Number(s.minutes) || 0));
         const amt = Math.min(15, 5 + Math.floor(mins / 5));
@@ -707,9 +734,12 @@
     return rec;
   }
 
-  /* ---------- View-model helpers (strict: NO made-up levels when skills.json missing) ---------- */
+  /* ---------- View-model helpers (strict: NO made-up levels when skills.json missing or malformed) ---------- */
   function validSkillsDoc(doc) {
-    return doc && typeof doc === 'object' && doc.skills && typeof doc.skills === 'object' ? doc : null;
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return null;
+    if (!doc.skills || typeof doc.skills !== 'object' || Array.isArray(doc.skills)) return null;
+    if (doc.format && doc.format !== 'opus-skills') return null;
+    return doc;
   }
 
   function skillViewState(def, skillsDoc, pendingMap, data) {
@@ -772,7 +802,9 @@
 
   function totalSummary(skillsDoc, pendingMap) {
     const doc = validSkillsDoc(skillsDoc);
-    let ratedCount = 0;
+    const coreIds = new Set(CORE_SKILLS.map(s => s.id));
+    let ratedCount = 0; // core skills only (so eyebrow never reads "10 of 9")
+    let ratedAny = 0;
     let totalXp = 0;
     let sumLevels = 0;
     let pendingTotal = 0;
@@ -782,15 +814,17 @@
       const entry = doc && doc.skills[def.id];
       if (entry && entry.status === 'rated' && entry.judgedLevel != null) {
         const xp = Math.max(0, Math.round(Number(entry.storedXp) || 0));
-        ratedCount++;
+        ratedAny++;
+        if (coreIds.has(def.id)) ratedCount++;
         totalXp += xp;
         sumLevels += levelForXp(xp);
       }
     });
 
-    if (ratedCount === 0) {
+    if (ratedAny === 0) {
       return {
         ratedCount: 0,
+        ratedExtraCount: 0,
         coreCount: CORE_COUNT,
         totalXp: 0,
         sumLevels: 0,
@@ -803,14 +837,15 @@
         pct: 0,
         maxXp: TOTAL_MAX_XP,
         pendingTotal,
-        updated: doc ? doc.updated || null : null,
-        summary: doc && doc.summary ? doc.summary : null
+        updated: doc && typeof doc.updated === 'string' ? doc.updated : null,
+        summary: doc && doc.summary && typeof doc.summary === 'object' ? doc.summary : null
       };
     }
 
     const prog = progressFor(totalXp, true);
     return {
       ratedCount,
+      ratedExtraCount: ratedAny - ratedCount,
       coreCount: CORE_COUNT,
       totalXp,
       sumLevels,
@@ -823,8 +858,8 @@
       pct: prog.pct,
       maxXp: TOTAL_MAX_XP,
       pendingTotal,
-      updated: doc ? doc.updated || null : null,
-      summary: doc && doc.summary ? doc.summary : null
+      updated: doc && typeof doc.updated === 'string' ? doc.updated : null,
+      summary: doc && doc.summary && typeof doc.summary === 'object' ? doc.summary : null
     };
   }
 
@@ -852,6 +887,7 @@
     LOCKED_SKILLS,
     ALL_SKILLS,
     byId,
+    validSkillsDoc,
     xpForLevel,
     totalXpForLevel,
     levelForXp,
