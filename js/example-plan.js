@@ -1073,53 +1073,80 @@ window.OPUS_EXAMPLE_PLAN = {
   }
 };
 
-/* Example Growth page, shown only with the example plan. Cassius writes the real one (growth.json). */
+/* Example Growth page (version 2), shown only with the example plan. Cassius writes the real one (growth.json). */
 window.OPUS_EXAMPLE_GROWTH = (function () {
   const k = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const today = k(0);
+  const tomorrow = k(-1);
   return {
-    format: 'opus-growth', version: 1, updated: new Date().toISOString(),
-    energy: { text: 'You don’t have to feel ready to begin. Start the hard thing small, and let it make you ready.', from: null, date: k(0) },
-    creed: { lines: ['I keep my word, first of all to myself.', 'I do the hard thing before the easy one.', 'I protect the people in my care.'], today: null },
-    ledger: { week: (() => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(), virtue: 'Order', why: 'Let all your things have their places, and each part of your work its time.' },
-    recall: { date: k(0), question: 'What should you ask of every claim you hear?', from: 'lesson:' + k(1) },
-    lesson: {
-      date: k(0), subject: 'Philosophy and how to live', title: 'What is up to you', minutes: 4,
-      body: 'Epictetus opens his handbook with one line: some things are within our power and some are not.\n\nYour judgments, your effort and your choices are yours. Other people’s opinions, the weather and the past are not.\n\nThe whole skill is sorting, quickly and honestly, which pile a worry belongs in. Then you spend your strength only on the first pile.\n\n- **In your power:** what you do next, how you answer, what you practice.\n- **Not in your power:** how others take it, what already happened.',
-      question: 'Name one thing you worried about this week. Which pile does it belong in, and what is the one part of it you can act on?'
+    format: 'opus-growth',
+    version: 2,
+    updated: new Date().toISOString(),
+    energy: {
+      text: 'Some things are in our control and others not.',
+      from: 'Epictetus, Enchiridion 1',
+      date: today,
+      why: 'The first line of the term.'
     },
-    prompt: { date: k(0), text: 'Describe a decision you made this week as if you were explaining it to a younger brother.' },
-    prompts: [
-      { id: 'p1', text: 'Describe a decision you made this week as if you were explaining it to a younger brother.' },
-      { id: 'p2', text: 'Argue for something you believe in five sentences. Then argue against it in five.' },
-      { id: 'p3', text: 'Explain how one everyday machine works, from the first step to the last.' }
-    ],
-    subjects: [
-      { id: 'philosophy', name: 'Philosophy and how to live', now: 'The Stoics: what is up to you', next: 'Aristotle on habits' },
-      { id: 'logic', name: 'Logic and argument', now: 'What makes an argument valid', next: 'Common fallacies' },
-      { id: 'science', name: 'Science and how things work', now: 'Energy: where it comes from', next: 'How engines turn heat into motion' }
-    ],
     reading: [
-      { id: 'enchiridion', title: 'The Enchiridion', author: 'Epictetus', status: 'reading', pages: 60, why: 'Short, plain and practical. It is the base for the lessons this month.' },
-      { id: 'meditations', title: 'Meditations', author: 'Marcus Aurelius', status: 'next', pages: 250, why: 'A ruler’s private notes on doing his duty well.' },
-      { id: 'autobiography', title: 'The Autobiography', author: 'Benjamin Franklin', status: 'next', pages: 200, why: 'Where the virtue ledger comes from, in his own words.' },
-      { id: 'thinking', title: 'How to Think', author: 'Alan Jacobs', status: 'next', why: 'Thinking with other people, not against them.' }
-    ],
-    lessons: [
-      { date: k(1), subject: 'Logic and argument', title: 'Claims need reasons', body: 'An argument is a claim plus the reasons for it. If you can’t say the reasons, you have an opinion, not an argument.', question: 'Write one claim you believe and the two best reasons for it.', takeaway: 'Ask of every claim: what are the reasons?' }
+      { id: 'enchiridion', title: 'The Enchiridion', author: 'Epictetus', status: 'reading', pages: 60, shelf: 'foundation', why: 'Short, plain and practical.' },
+      { id: 'gospel-of-mark', title: 'Gospel of Mark', author: 'Mark', status: 'reading', pages: 80, shelf: 'foundation', why: 'Action first, then explanation.' },
+      { id: 'meditations', title: 'Meditations', author: 'Marcus Aurelius', status: 'next', pages: 250, shelf: 'foundation', why: 'Private notes on duty and attention.' },
+      { id: 'on-writing-well', title: 'On Writing Well', author: 'William Zinsser', status: 'next', pages: 310, shelf: 'workbench', why: 'Clear sentences without clutter.' },
+      { id: 'rulebook-for-arguments', title: 'A Rulebook for Arguments', author: 'Anthony Weston', status: 'next', pages: 120, shelf: 'tribunal', why: 'Short rules for testing claims.' },
+      { id: 'red-rising', title: 'Red Rising', author: 'Pierce Brown', status: 'reading', pages: 382, shelf: 'fire', why: 'Just for the love of the story.' }
     ],
     notes: [
-      { date: k(1), text: 'Good work this week. Your sentences are getting shorter and clearer. Keep the point first.' }
+      { id: 'ex-n1', date: k(1), kind: 'note', text: 'Keep the claim first, then give the two clearest reasons for it.' }
     ],
-    course: { current: 'logic-2', subjects: [
-      { id: 'logic', name: 'Logic', question: 'How do I tell a good reason from a bad one?', units: [
-        { n: 1, title: 'Claims need reasons', state: 'solid', date: k(6), mark: 'You explained it start to finish, in plain words.', covered: 'What an argument is: a claim, and the reasons offered for it.' },
-        { n: 2, title: 'Good and bad evidence', state: 'current', date: k(1) }, { n: 3, title: 'Common traps', state: 'ahead' }] },
-      { id: 'ethics', name: 'Ethics', question: 'What do I owe, and to whom?', units: [{ n: 1, title: 'What makes an act right', state: 'ahead' }, { n: 2, title: 'Character', state: 'ahead' }] },
-      { id: 'people', name: 'People', question: 'Why do people do what they do?', units: [{ n: 1, title: 'Wants and fears', state: 'ahead' }, { n: 2, title: 'Listening', state: 'ahead' }] },
-      { id: 'world', name: 'The world', question: 'How does the world actually run?', units: [{ n: 1, title: 'Money and trade', state: 'ahead' }] },
-      { id: 'why', name: 'The why', question: 'What is a life for?', units: [{ n: 1, title: 'A good life', state: 'ahead' }] }] },
-    changelog: [
-      { date: k(2), kind: 'entry', tried: 'Long letters on the first days.', happened: 'They were read, but the questions got short answers.', changing: 'Shorter sittings, one question each.' }
-    ]
+    lessons: [
+      { date: k(2), subject: 'Logic and argument', title: 'Claims need reasons', body: 'An argument is a claim plus the reasons for it. Without reasons, you have an opinion.', question: 'Write one claim you believe and two reasons for it.' }
+    ],
+    prompts: [
+      { id: 'p1', text: 'Explain how one everyday tool works, from the first step to the last.' }
+    ],
+    course: {
+      state: {
+        seq: 1,
+        term: { name: 'Q1 2027', start: today, question: 'What can I control?' },
+        learningStyle: { start: today, end: k(-20), reviewDate: k(-21) },
+        q1Weeks: [
+          { week: 1, dates: today + ' to ' + k(-6), question: 'What is up to me?', reading: 'Mark 1; Enchiridion 1' },
+          { week: 2, dates: k(-7) + ' to ' + k(-13), question: 'What do I owe my neighbors?', reading: 'Mark 2; Enchiridion 2' },
+          { week: 3, dates: k(-14) + ' to ' + k(-20), question: 'How do I judge a claim?', reading: 'Mark 3; Rulebook for Arguments 1' }
+        ],
+        today: {
+          date: today,
+          week: 1,
+          kind: 'ask',
+          notice: null,
+          morning: {
+            id: today + ':morning',
+            slot: 'morning',
+            passage: { book: 'gospel-of-mark', ref: 'Mark 1' },
+            idea: 'In Mark 1, Jesus calls his first followers and begins teaching with authority.',
+            ask: 'Think today about why Mark shows Jesus acting before explaining who he is.',
+            answerMode: 'voice',
+            recall: 'Which things does Epictetus say are up to us?',
+            listen: 'Which things does Epictetus say are up to us? In Mark 1, Jesus calls his first followers and begins teaching with authority. Think today about why Mark shows Jesus acting before explaining who he is.',
+            full: null,
+            method: 'listen'
+          },
+          evening: {
+            id: today + ':evening',
+            slot: 'evening',
+            passage: { book: 'enchiridion', ref: 'Enchiridion 1' },
+            idea: 'Epictetus separates what is up to us, like our judgments, from what is not.',
+            ask: 'Meditate, then read 5–10 pages of Enchiridion 1.',
+            answerMode: 'done',
+            recall: null,
+            listen: null,
+            full: 'Explain in your own words whether separating these two kinds of things helps when something hurts.',
+            method: 'say-it-back'
+          }
+        },
+        getToKnow: { id: 'gtk-example', question: 'What kind of story keeps you reading past bedtime?', date: tomorrow, skipped: true }
+      }
+    }
   };
 })();

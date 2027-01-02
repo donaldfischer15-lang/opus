@@ -370,6 +370,14 @@
       kicker: [bk.author, bk.q1 ? 'Q1 with Cassius' : bk.source === 'mine' ? 'Your list' : bk.shelf].filter(Boolean).join(' · '),
       render(api) {
         const b = api.body;
+        const gNow = G();
+        const hints = Opus.growth && Opus.growth.pursuitsHints ? Opus.growth.pursuitsHints(gNow) : { byBookId: {}, orderIds: [] };
+        const bkHints = (hints && hints.byBookId && hints.byBookId[bk.id]) || [];
+        if (bkHints.length) {
+          const hb = h('<div class="pr-chint" role="note"></div>');
+          bkHints.forEach(line => { const p = h('<p></p>'); p.textContent = line; hb.appendChild(p); });
+          b.appendChild(hb);
+        }
         const rec = readingRec(bk.id);
         const curPage = rec && rec.page != null ? rec.page : 0;
         const curChap = (rec && rec.chapter) || '';
@@ -785,13 +793,25 @@
     readSec.appendChild(pills);
 
     const isDone = bk => bk.status === 'done' || !!(readingRec(bk.id) || {}).done;
-    const shown = books.filter(bk => {
+    const hints = Opus.growth && Opus.growth.pursuitsHints ? Opus.growth.pursuitsHints(g) : { byBookId: {}, orderIds: [] };
+    const hintOrder = Array.isArray(hints && hints.orderIds) ? hints.orderIds : [];
+    const hintMap = (hints && hints.byBookId) || {};
+    const assignedSet = new Set(hintOrder);
+    const filtered = books.filter(bk => {
       if (bookFilter === 'all') return true;
       if (bookFilter === 'mine') return bk.source === 'mine';
       if (bookFilter === 'cassius') return bk.source !== 'mine';
-      // active: currently reading, Q1 texts, custom books, or anything with logged pages not finished
+      // active: assigned today (even if next or finished), currently reading, Q1 texts, custom books, or logged pages not finished
+      if (assignedSet.has(bk.id)) return true;
       const rec = readingRec(bk.id);
       return !isDone(bk) && (bk.status === 'reading' || bk.q1 || bk.source === 'mine' || (rec && rec.page > 0));
+    });
+    const shown = filtered.slice().sort((a, b) => {
+      const ia = hintOrder.indexOf(a.id), ib = hintOrder.indexOf(b.id);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return 0;
     });
 
     const listCard = h('<div class="card"></div>');
@@ -804,7 +824,9 @@
         const pct = pg != null && bk.pages ? Math.min(100, Math.round((pg / bk.pages) * 100)) : null;
         const tag = bk.q1 ? 'Q1 · With Cassius' : bk.source === 'mine' ? 'Your list' : bk.shelf === 'fire' ? 'Fiction' : (bk.shelf || 'Reading');
         const sub = [bk.author, rec && rec.chapter ? rec.chapter : null, pg != null ? 'p. ' + pg + (bk.pages ? ' / ' + bk.pages : '') : 'Tap to log where you are'].filter(Boolean).join(' · ');
-        const row = h('<div class="row tap pr-book"><span class="tx"><span class="tag">' + U.esc(tag) + '</span><b>' + U.esc(bk.title) + '</b><small>' + U.esc(sub) + '</small>' +
+        const bkHints = hintMap[bk.id] || [];
+        const hintHtml = bkHints.length ? bkHints.map(line => '<span class="pr-rhint">' + U.esc(line) + '</span>').join('') : '';
+        const row = h('<div class="row tap pr-book"><span class="tx"><span class="tag">' + U.esc(tag) + '</span><b>' + U.esc(bk.title) + '</b>' + hintHtml + '<small>' + U.esc(sub) + '</small>' +
           (pct != null ? '<span class="g-prog"><span class="bar"><i style="width:' + pct + '%"></i></span><span class="small num">' + pct + '%</span></span>' : '') +
           '</span><button class="btn quiet sm pr-plus" type="button" aria-label="Add 10 pages">+10p</button></div>');
         row.querySelector('.pr-plus').onclick = ev => {
@@ -842,6 +864,8 @@
 
   Opus.pursuits = {
     bookGuideSheet,
+    mergeBooks,
+    getBooks: () => mergeBooks(G(), Store.data.readingBooks),
     _: { mergeBooks, paceTier, discussionQuestions, recordReadingSession, defaultHobbies, averageSessionPages, correctReadingSession, setReadingPage }
   };
   Opus.tab({ id: 'pursuits', title: 'Pursuits', icon: 'pursuits', render });

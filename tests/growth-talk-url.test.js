@@ -57,18 +57,13 @@ test('talkUrl, talkLink, and talkCard hide cleanly when unconfigured or pointing
   }
 });
 
-test('talkUrl, talkLink, and talkCard render with verified Grok HTTPS URL and increment section numeral', () => {
+test('talkUrl validates verified Grok HTTPS URL while talkLink and talkCard stay hidden in 1.59.0', () => {
   const url = 'https://grok.com/chat/cassius-2027';
   const G = makeGrowth({ talk: { url } });
   let numCalls = 0;
   const num = () => { numCalls++; return 'III'; };
   assert.equal(G.talkUrl(), url);
-  const link = G.talkLink('btn quiet', 'Talk it through');
-  assert.ok(link);
-  assert.equal(link.href, url);
-  assert.equal(link.className, 'btn quiet');
-  assert.equal(link.textContent, 'Talk it through');
-  const card = G.talkCard({ talk: { url } }, num);
-  assert.ok(card);
-  assert.equal(numCalls, 1);
+  assert.equal(G.talkLink('btn quiet', 'Talk it through'), null);
+  assert.equal(G.talkCard({ talk: { url } }, num), null);
+  assert.equal(numCalls, 0);
 });

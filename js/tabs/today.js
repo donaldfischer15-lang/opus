@@ -212,6 +212,26 @@
       (c.note ? '<div class="small msb-n">' + esc(c.note) + '</div>' : '') + '<div class="msb-l"></div></div>');
     const list = el.querySelector('.msb-l');
     for (const it of c.items) {
+      const isMind = it.id === 'msb-mind';
+      const preview = isMind && U.key(d) === U.key() && Opus.growth && Opus.growth.todayPreview ? Opus.growth.todayPreview(d) : null;
+      if (isMind && preview && preview.text) {
+        const wrap = h('<div class="msb-i msb-mind-wrap' + (it.done ? ' done' : '') + '" data-id="' + esc(it.id) + '">' +
+          '<button class="msb-ckbtn" type="button" aria-pressed="' + it.done + '" aria-label="' + esc(it.label) + '"><span class="ck sq">' + ui.CK + '</span></button>' +
+          '<button class="msb-go" type="button" aria-label="' + esc(it.label + '. ' + preview.text + '. Open Growth.') + '"><span class="tx"><b>' + esc(it.label) + '</b><small class="msb-prev">' + esc(preview.text) + '</small></span><span class="msb-chev" aria-hidden="true">›</span></button></div>');
+        wrap.querySelector('.msb-ckbtn').onclick = () => {
+          const next = !Plan.isChecked(d, it.id);
+          Plan.setChecked(d, it.id, next);
+          const allDone = next && c.items.every(x => Plan.isChecked(d, x.id));
+          ui.buzz(allDone ? 14 : next ? 10 : 6);
+          if (allDone) ui.chime();
+          Opus.refresh();
+        };
+        wrap.querySelector('.msb-go').onclick = () => {
+          if (Opus.go) Opus.go('growth');
+        };
+        list.appendChild(wrap);
+        continue;
+      }
       const r = h('<button class="msb-i' + (it.done ? ' done' : '') + '" type="button" aria-pressed="' + it.done + '" data-id="' + esc(it.id) + '"><span class="ck sq">' + ui.CK + '</span><span class="tx"><b>' + esc(it.label) + '</b><small>' + esc(it.detail) + '</small></span></button>');
       r.onclick = () => {
         const next = !Plan.isChecked(d, it.id);
@@ -303,7 +323,8 @@
         const meal = it.kind === 'meal' && it.meal && Opus.food && Opus.food.eatSheet, multi = it.kind === 'supp' && (it.supps || []).length > 1 && Opus.supps, flow = !!FLOW[it.kind] || meal || multi || !!it.open;
         const ate = meal && Plan.isChecked(d, it.id) ? Opus.food.eatenLine(d, it) : null;
         const wkPrev = it.kind === 'workout' && it.workout ? workoutPreview(it.workout) : '';
-        const sub = ate || wkPrev || it.detail || '';
+        const readPrev = it.id === 'reading' && U.key(d) === U.key() && Opus.growth && Opus.growth.eveningDetail ? Opus.growth.eveningDetail(d) : '';
+        const sub = ate || wkPrev || readPrev || it.detail || '';
         const row = h('<div class="row tap' + (Plan.isChecked(d, it.id) ? ' done' : '') + (ate ? ' part' : '') + '" data-id="' + U.esc(it.id) + '" role="checkbox" aria-checked="' + Plan.isChecked(d, it.id) + '" tabindex="0">' +
           '<button class="ck" type="button" aria-label="Mark done">' + ui.CK + '</button>' +
           '<span class="tx"><b>' + U.esc(it.title) + '</b>' + (sub ? '<small>' + U.esc(sub) + '</small>' : '') + '</span>' +
@@ -569,7 +590,8 @@
         ed.appendChild(h('<p class="note">Clear writing: one idea per sentence, the point first, plain words. Read it once out loud before you save.</p>'));
         wrap.appendChild(ed);
         b.appendChild(wrap);
-        const save = h('<button class="btn block" type="button">Save</button>');
+        if (opts.beforeFoot) b.appendChild(opts.beforeFoot);
+        const save = h('<button class="btn block" type="button">' + U.esc(opts.saveLabel || 'Save') + '</button>');
         let dt = null;
         const upd = () => {
           const n = countSentences(ta.value), w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
@@ -589,18 +611,23 @@
           if (existing) {
             if (existing.at) entry.at = existing.at;
             entry.editedAt = nowIso;
+            if (existing.feel && !opts.getFeel) entry.feel = existing.feel;
           } else {
             entry.at = opts.at || nowIso;
           }
           if (kind) entry.kind = kind;
+          if (opts.slot) entry.slot = opts.slot;
           if (opts.unit) entry.unit = opts.unit; else if (opts.on) entry.on = opts.on;
           if (opts.lessonId || (existing && existing.lessonId)) entry.lessonId = opts.lessonId || existing.lessonId;
+          const feel = opts.getFeel ? opts.getFeel() : (opts.feel || null);
+          if (feel) entry.feel = feel;
           Store.data.writing = (Store.data.writing || []).filter(w => !same(w)).concat([entry]);
+          if (opts.onSave) opts.onSave(entry, { existing, wasNew: !existing });
           if (!opts.free && entry.sentences >= need && Plan.kindId('writing')) Plan.setChecked(new Date(), Plan.kindId('writing'), true);
           Store.save(); api.close();
           const msg = opts.free ? (opts.saved || 'Saved') : entry.sentences >= need ? 'Writing done for today' : 'Saved (' + (need - entry.sentences) + ' more sentences to finish)';
           ui.buzz(10); ui.toast(msg);
-          after && after();
+          after && after(entry);
         };
         api.foot.appendChild(save);
       }

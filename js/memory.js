@@ -12,8 +12,8 @@
   'use strict';
   const Opus = window.Opus, U = Opus.util, Plan = Opus.plan, Store = Opus.store, ui = Opus.ui, h = ui.h;
   const list = () => (Store.data.remember = Store.data.remember || []);
-  const DISPUTE_TAG = 'Skill dispute';
-  const visibleList = () => list().filter(e => e && e.tag !== DISPUTE_TAG);
+  const HIDDEN_TAGS = new Set(['Skill dispute', 'Growth done', 'Growth feel']);
+  const visibleList = () => list().filter(e => e && !HIDDEN_TAGS.has(e.tag));
   const lower1 = s => (s && !/^[A-Z]{2}/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
   const day0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 

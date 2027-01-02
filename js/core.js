@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const Opus = (window.Opus = window.Opus || {});
-  Opus.VERSION = '1.58.1';
+  Opus.VERSION = '1.59.0';
 
   /* ---------- utilities ---------- */
   const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -514,18 +514,25 @@
       return out;
     },
     isChecked(d, id) { return this.checked(d).includes(id); },
-    setChecked(d, id, on) {
+    _checkListeners: [],
+    onCheckChange(fn) { if (typeof fn === 'function' && !this._checkListeners.includes(fn)) this._checkListeners.push(fn); },
+    setChecked(d, id, on, opts) {
       const m = this.mod(id);
       if (m) { m.set(d, id, on); Store.save(); return; }
       const k = U.key(d); const a = Store.data.checks[k] = Store.data.checks[k] || [];
       const i = a.indexOf(id);
+      const prevOn = i >= 0;
       const ca = Store.data.checkAt = Store.data.checkAt || {};
+      const prevAt = ca[k] && ca[k][id] !== undefined ? ca[k][id] : null;
+      let nextAt = prevAt;
       if (on && i < 0) {
         a.push(id);
-        (ca[k] = ca[k] || {})[id] = new Date().toISOString();
+        nextAt = new Date().toISOString();
+        (ca[k] = ca[k] || {})[id] = nextAt;
       }
       if (!on && i >= 0) {
         a.splice(i, 1);
+        nextAt = null;
         if (ca[k]) { delete ca[k][id]; if (!Object.keys(ca[k]).length) delete ca[k]; }
       }
       // Track phone ownership so chat check-off sync never overwrites an app check or uncheck
@@ -536,6 +543,11 @@
       const tk = k + ':' + id;
       if (on) delete ct[tk];
       else ct[tk] = new Date().toISOString();
+      const changed = (!!on) !== prevOn;
+      if (this._checkListeners.length && !(opts && opts.silent)) {
+        const meta = { internal: !!(opts && opts.source === 'growth'), changed, prevOn, prevAt, nextAt };
+        this._checkListeners.forEach(fn => { try { fn(k, id, !!on, meta); } catch (e) {} });
+      }
       Store.save();
     },
     effTime(it, d) {

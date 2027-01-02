@@ -253,6 +253,7 @@
 
   /* what's new in an Opus update, shown once on the tabs it touches */
   const RELEASES = {
+    '1.59.0': [['growth', 'Growth now opens on what Cassius is asking you to do today. Tap Done to check it off on Today, or Listen to hear it in your phone\'s voice. Pursuits shows today\'s reading from Cassius.']],
     '1.58.1': [['pursuits', 'You can now edit or delete reading sessions from a book in Pursuits, or use Set page to correct where you are. Your progress and pending Reading XP update to match.']],
     '1.58.0': [['skills', 'New Skills tab: nine core skills framed like a classic dark-and-gold skills panel, each with its own emblem and a level guide from 1 to 99. Skills stay blank until your first review, hobbies wait on a Locked shelf below, and every review includes a Dispute button.'], ['today', 'Money moved into Today: tap the Money card to open your full budget, bills, and debts view. The old Money tab is gone, and the Done today pill was removed.']],
     '1.55.0': [['growth', 'Growth is easier to get around. The sitting comes first, above the Lamp, with Listen and Answer in writing right on its card. A row of section links stays at the top: tap one to jump there. The Ledger, the Scroll, the Course tiles and the Library fold down to one line, and Growth remembers which ones you opened and where you were when you come back from another tab.']],

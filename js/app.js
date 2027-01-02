@@ -125,13 +125,20 @@
     Opus.rest.resume();
     swipes();
     let lastDay = Opus.util.key();
+    let lastPm = new Date().getHours() >= 12;
     setInterval(() => {
       if (Opus.ui && Opus.ui.light) Opus.ui.light();
-      const k = Opus.util.key();
-      if (current === 'today' || k !== lastDay) { lastDay = k; refresh(); }
+      if (Opus.listen && Opus.listen.checkGuard) Opus.listen.checkGuard();
+      const k = Opus.util.key(), pm = new Date().getHours() >= 12;
+      const crossed = k !== lastDay || pm !== lastPm;
+      if (crossed) { lastDay = k; lastPm = pm; }
+      if (current === 'today' || (crossed && ['growth', 'pursuits', 'today'].includes(current))) refresh();
     }, 60000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { refresh(); Opus.rest.resume(); }
+      if (document.visibilityState === 'visible') {
+        if (Opus.listen && Opus.listen.checkGuard) Opus.listen.checkGuard();
+        refresh(); Opus.rest.resume();
+      }
       else Opus.store.flush();
     });
     window.addEventListener('pagehide', () => Opus.store.flush());
