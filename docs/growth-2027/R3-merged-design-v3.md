@@ -3,7 +3,7 @@
 **Date:** 2027-01-01
 **Branch:** `design/growth-2027`. Build on `feat/growth-1.59` from `main` at `e105e90` / Opus `1.58.1`.
 **Status:** Final. Donald approved building this on Jan 1, 2027 at 8:20 PM ET, with the changes below. This is the single build spec and supersedes every earlier Growth redesign draft.
-**Mockups:** `docs/growth-2027/after/`. These were made before the final changes; where a mockup differs from this spec, this spec wins.
+**Mockups:** `docs/growth-2027/after/` (SVG images; personal text in the side-by-side before image is redacted). These were made before the final changes; where a mockup differs from this spec, this spec wins.
 
 ## Final changes approved by Donald
 1. **Done also ticks Mind.** Done on Cassius's card ticks `morning-cassius` (morning) or `reading` (evening), and also `msb-mind`. Undo removes only what that Done set (§4.1).
