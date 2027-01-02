@@ -130,6 +130,11 @@
       });
     }
     const capped = sessions.slice(-40);
+    let startPage = p.startPage;
+    if (startPage != null) {
+      if (sessions.length > 40) startPage = readingRange(sessions[sessions.length - 41]).to;
+      else if (!arr(p.sessions).filter(Boolean).length && sessions.length) startPage = prevPage;
+    }
     const nowAt = input.at || new Date().toISOString();
     const nextDone = input.done != null ? !!input.done : !!p.done;
     const rec = {
@@ -145,6 +150,7 @@
       date: input.date || today(),
       at: nowAt,
       sessions: capped,
+      startPage: startPage,
       avgPages: averageSessionPages({ sessions: capped })
     };
     Object.keys(rec).forEach(k => { if (rec[k] === undefined) delete rec[k]; });
@@ -169,6 +175,174 @@
     return { rec, deltaPages };
   }
 
+  /* ---------- Correcting reading progress ---------- */
+  const hasNum = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+  function readingRange(s, previousEnd) {
+    s = s || {};
+    const pages = Math.max(0, Number(s.pages) || 0);
+    if (hasNum(s.toPage)) {
+      const to = Number(s.toPage);
+      return { from: hasNum(s.fromPage) ? Number(s.fromPage) : Math.max(0, to - pages), to };
+    }
+    const from = hasNum(s.fromPage) ? Number(s.fromPage) : (previousEnd || 0);
+    return { from, to: from + pages };
+  }
+  function readingPageNumber(v, total) {
+    if (!(typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v.trim())))) return null;
+    const n = Number(v);
+    if (!Number.isSafeInteger(n) || n < 0) return null;
+    if (total && n > total) return null;
+    return n;
+  }
+  function validReadingDate(d) {
+    if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+    const t = new Date(d + 'T00:00:00Z');
+    return Number.isFinite(t.getTime()) && t.toISOString().slice(0, 10) === d;
+  }
+  function finishingSessionIndex(rec) {
+    if (!rec || !rec.done) return -1;
+    const ss = arr(rec.sessions);
+    for (let i = ss.length - 1; i >= 0; i--) {
+      if (!ss[i]) continue;
+      if (rec.doneAt ? ss[i].at === rec.doneAt : (rec.doneDate && ss[i].date === rec.doneDate)) return i;
+    }
+    return -1;
+  }
+  function correctedReadingCopy(prev) {
+    const rec = Object.assign({}, prev);
+    const ss = arr(prev.sessions);
+    // Older finished books can rely on the book's date and timestamp for their finish XP.
+    if (prev.done && !prev.doneDate) {
+      const last = ss.filter(Boolean).slice(-1)[0];
+      const finDate = prev.date || (last && last.date);
+      const finAt = prev.doneAt || prev.at || (last && last.at);
+      if (finDate) {
+        rec.doneDate = finDate;
+        if (finAt) rec.doneAt = finAt;
+      }
+    }
+    rec.startPage = hasNum(prev.startPage) ? Number(prev.startPage)
+      : ss.length ? readingRange(ss[0]).from : (Number(prev.page) || 0);
+    rec.at = new Date().toISOString();
+    return rec;
+  }
+  function clearReadingDone(rec) {
+    rec.done = false;
+    delete rec.doneDate;
+    delete rec.doneAt;
+  }
+  function correctReadingSession(prev, index, changes, opts) {
+    opts = opts || {};
+    if (!prev || !Array.isArray(prev.sessions) || !Number.isInteger(index) || !prev.sessions[index])
+      throw new Error('This reading session has changed. Open it again.');
+    const before = prev.sessions;
+    const old = before[index];
+    const total = Number(opts.totalPages || prev.totalPages) || 0;
+    const oldRange = readingRange(old);
+    const sessions = before.slice();
+    const deleting = changes == null;
+    let changedDate = false;
+    if (deleting) sessions.splice(index, 1);
+    else {
+      if (!validReadingDate(changes.date)) throw new Error('Choose a valid date.');
+      if (changes.date > today() && changes.date !== old.date) throw new Error('Choose today or an earlier date.');
+      const sameRange = hasNum(changes.fromPage) && hasNum(changes.toPage) &&
+        Number(changes.fromPage) === oldRange.from && Number(changes.toPage) === oldRange.to;
+      const rangeTotal = sameRange ? 0 : total;
+      const from = readingPageNumber(changes.fromPage, rangeTotal);
+      const to = readingPageNumber(changes.toPage, rangeTotal);
+      if (from == null || to == null)
+        throw new Error(total ? 'Enter whole page numbers from 0 to ' + total + '.' : 'Enter whole page numbers, 0 or higher.');
+      const wasZero = oldRange.from === oldRange.to;
+      if (to < from || (to === from && !wasZero))
+        throw new Error('The ending page must be after the starting page. To remove the session, use Delete.');
+      if (sameRange && changes.date === old.date) return prev;
+      const edited = Object.assign({}, old, { date: changes.date, editedAt: new Date().toISOString() });
+      if (!sameRange) {
+        edited.fromPage = from;
+        edited.toPage = to;
+        edited.pages = to - from;
+      }
+      sessions[index] = edited;
+      changedDate = changes.date !== old.date;
+    }
+
+    const rec = correctedReadingCopy(prev);
+    const finishAt = finishingSessionIndex(prev);
+    const finishChanged = finishAt === index;
+
+    if (changedDate) {
+      sessions.sort((a, b) => String((a && a.date) || '').localeCompare(String((b && b.date) || '')));
+    }
+    const remaining = sessions.filter(Boolean);
+    let last = null;
+    for (let i = sessions.length - 1; i >= 0; i--) if (sessions[i]) { last = sessions[i]; break; }
+
+    if (last) {
+      rec.page = readingRange(last, rec.startPage).to;
+      rec.date = last.date || rec.date || today();
+    } else {
+      rec.page = rec.startPage;
+      delete rec.date;
+    }
+    delete rec.chapter;
+    for (let i = remaining.length - 1; i >= 0; i--) {
+      if (remaining[i].chapter) { rec.chapter = remaining[i].chapter; break; }
+    }
+
+    if (prev.done) {
+      const lostFinish = deleting && (finishChanged || (finishAt < 0 && index === before.length - 1));
+      const movedBack = Number(rec.page) < Number(prev.page || 0);
+      const belowEnd = total && rec.page < total && Number(prev.page || 0) >= total;
+      if (!last || rec.page === 0 || lostFinish || belowEnd || (finishChanged && movedBack)) clearReadingDone(rec);
+      else if (!deleting && finishChanged && changedDate) rec.doneDate = changes.date;
+    }
+    rec.sessions = sessions;
+    rec.avgPages = averageSessionPages(rec);
+    if (total) rec.totalPages = total;
+    return rec;
+  }
+
+  /* Direct correction: moves the bookmark without creating a reading session or awarding XP */
+  function setReadingPage(prev, id, value, opts) {
+    opts = opts || {};
+    const total = Number(opts.totalPages || (prev && prev.totalPages)) || 0;
+    const page = readingPageNumber(value, total);
+    if (page == null)
+      throw new Error(total ? 'Enter a whole page number from 0 to ' + total + '.' : 'Enter a whole page number, 0 or higher.');
+    const p = prev || { id };
+    const rec = prev ? correctedReadingCopy(p) : { id, at: new Date().toISOString() };
+    if (opts.title) rec.title = opts.title;
+    if (opts.author) rec.author = opts.author;
+    if (total) rec.totalPages = total;
+    rec.page = page;
+    if (!arr(p.sessions).filter(Boolean).length) rec.startPage = page;
+    rec.sessions = arr(p.sessions).slice();
+    rec.avgPages = averageSessionPages(rec);
+    if (p.done) {
+      if (page === 0 || page < Number(p.page || 0) || (total && page < total && Number(p.page || 0) >= total)) clearReadingDone(rec);
+    } else rec.done = false;
+    if (page === 0) delete rec.chapter;
+    return rec;
+  }
+
+  function saveReadingCorrection(bk, rec) {
+    const list = arr(Store.data.reading);
+    const exists = list.some(r => r && r.id === bk.id);
+    Store.data.reading = exists ? list.map(r => r && r.id === bk.id ? rec : r) : list.concat([rec]);
+    Store.save(true);
+  }
+
+  function readingSessionLabel(s) {
+    if (!s) return 'Reading session';
+    const rg = readingRange(s);
+    const pageText = rg.from === rg.to ? 'Page ' + rg.to : 'Pages ' + rg.from + '–' + rg.to;
+    return pageText;
+  }
+  function readingDateLabel(d) {
+    return validReadingDate(d) ? U.fmtDateShort(d) + ', ' + d.slice(0, 4) : 'No date';
+  }
+
   function guideFor(bk, g) {
     const bi = BUILTIN_GUIDES[bk.id] || {};
     const watch = arr(bk.watch).length ? arr(bk.watch) : arr(bi.watch).length ? bi.watch : [
@@ -183,10 +357,16 @@
   }
 
   function bookGuideSheet(bk) {
+    let panel = null;
+    let showAllSessions = false;
     const g = G();
     const guide = guideFor(bk, g);
+    const initialReading = JSON.stringify(readingRec(bk.id));
     ui.sheet({
       title: bk.title,
+      onClose() {
+        if (JSON.stringify(readingRec(bk.id)) !== initialReading) setTimeout(() => Opus.refresh(), 0);
+      },
       kicker: [bk.author, bk.q1 ? 'Q1 with Cassius' : bk.source === 'mine' ? 'Your list' : bk.shelf].filter(Boolean).join(' · '),
       render(api) {
         const b = api.body;
@@ -233,6 +413,142 @@
         if (avg) loc.appendChild(h('<p class="small" style="margin-top:8px">Recent pace: ~' + avg + ' pages per session (' + arr(rec.sessions).length + ' logged). Saved so Cassius & Jarvis can read it.</p>'));
         else loc.appendChild(h('<p class="small" style="margin-top:8px">Progress saves to your synced logs so Cassius & Jarvis can tailor lessons and reminders.</p>'));
         b.appendChild(loc);
+
+        // Reading history and corrections
+        function redrawReading(selector) {
+          panel = null;
+          api.rerender();
+          Opus.refresh();
+          const target = selector && b.querySelector(selector);
+          if (target) target.scrollIntoView({ block: 'nearest' });
+        }
+        function openPanel(next) {
+          const top = api.body.scrollTop;
+          panel = next;
+          api.rerender();
+          api.body.scrollTop = top;
+          const active = b.querySelector('.pr-correct');
+          if (active) active.scrollIntoView({ block: 'nearest' });
+        }
+        function correctionForm(fieldsHtml, saveLabel, onSave) {
+          const form = h('<form class="pr-correct" novalidate>' + fieldsHtml + '<p class="pr-error" role="alert" hidden></p><div class="btns"><button class="btn quiet" type="button" data-cancel>Cancel</button><button class="btn" type="submit">' + saveLabel + '</button></div></form>');
+          form.querySelector('[data-cancel]').onclick = () => redrawReading();
+          form.onsubmit = ev => {
+            ev.preventDefault();
+            const err = form.querySelector('.pr-error');
+            try { onSave(form); }
+            catch (e) { err.textContent = e.message || 'Could not save. Try again.'; err.hidden = false; }
+          };
+          return form;
+        }
+        function locateSession(index, snapshot) {
+          const current = readingRec(bk.id);
+          const ss = arr(current && current.sessions);
+          if (ss[index] && JSON.stringify(ss[index]) === snapshot) return index;
+          const matches = [];
+          ss.forEach((s, i) => { if (s && JSON.stringify(s) === snapshot) matches.push(i); });
+          if (matches.length === 1) return matches[0];
+          throw new Error('This reading session has changed since you opened it. Cancel and open it again.');
+        }
+
+        const setRow = h('<div class="pr-setrow"><button class="btn quiet sm" type="button" data-set-page>Set page</button></div>');
+        setRow.querySelector('button').onclick = () => openPanel({ type: 'set' });
+        if (panel && panel.type === 'set') {
+          const total = Number(bk.pages || (rec && rec.totalPages)) || 0;
+          const form = correctionForm(
+            '<label class="field"><span>Current page</span><input class="input num" type="number" inputmode="numeric" min="0" step="1"' + (total ? ' max="' + total + '"' : '') + ' data-current-page></label>' +
+            '<p class="small">Sets where you are without adding a reading session or XP. Use 0 to start over.</p>',
+            'Save page',
+            f => {
+              const current = readingRec(bk.id);
+              const next = setReadingPage(current, bk.id, f.querySelector('[data-current-page]').value, { totalPages: bk.pages, title: bk.title, author: bk.author });
+              saveReadingCorrection(bk, next);
+              redrawReading('.pr-loc');
+              ui.toast('Current page set to ' + next.page);
+            });
+          form.querySelector('[data-current-page]').value = String(curPage || 0);
+          setRow.innerHTML = '';
+          setRow.appendChild(form);
+        }
+        loc.appendChild(setRow);
+
+        const history = arr(rec && rec.sessions);
+        if (history.some(Boolean)) {
+          const hist = h('<div class="card pad pr-history" style="margin-top:12px"><div class="g-meta"><span class="tag">Reading sessions</span><span class="small num">' + history.filter(Boolean).length + '</span></div></div>');
+          const indices = history.map((s, i) => i).filter(i => !!history[i]).reverse();
+          const shownIndices = showAllSessions ? indices : indices.slice(0, 5);
+          if (panel && panel.type === 'edit' && !shownIndices.includes(panel.index) && indices.includes(panel.index)) shownIndices.push(panel.index);
+          shownIndices.forEach(index => {
+            const s = history[index];
+            const snapshot = JSON.stringify(s);
+            const count = Math.max(0, Number(s.pages) || 0);
+            const row = h('<div class="pr-session"><div class="pr-session-info"><b class="num"></b><small></small></div><div class="pr-session-actions"><button class="btn quiet sm" type="button" data-edit-session>Edit</button><button class="btn danger sm" type="button" data-delete-session>Delete</button></div></div>');
+            row.querySelector('b').textContent = readingSessionLabel(s);
+            row.querySelector('small').textContent = [readingDateLabel(s.date), count + (count === 1 ? ' page' : ' pages'), s.chapter || null].filter(Boolean).join(' · ');
+            const editBtn = row.querySelector('[data-edit-session]');
+            const delBtn = row.querySelector('[data-delete-session]');
+            editBtn.setAttribute('aria-label', 'Edit ' + readingSessionLabel(s) + ', ' + readingDateLabel(s.date));
+            delBtn.setAttribute('aria-label', 'Delete ' + readingSessionLabel(s) + ', ' + readingDateLabel(s.date));
+            editBtn.onclick = () => openPanel({ type: 'edit', index, snapshot });
+            delBtn.onclick = async () => {
+              if (delBtn.disabled) return;
+              delBtn.disabled = true;
+              try {
+                const ok = await ui.ask({
+                  title: 'Delete session?',
+                  kicker: bk.title,
+                  text: readingSessionLabel(s) + ' · ' + readingDateLabel(s.date) + '. Your book progress and pending Reading XP will be recalculated.',
+                  yes: 'Delete session', danger: true
+                });
+                if (!ok) return;
+                const current = readingRec(bk.id);
+                const atIndex = locateSession(index, snapshot);
+                const next = correctReadingSession(current, atIndex, null, { totalPages: bk.pages });
+                saveReadingCorrection(bk, next);
+                redrawReading(arr(next.sessions).some(Boolean) ? '.pr-history' : '.pr-loc');
+                ui.toast('Reading session deleted');
+              } catch (e) { ui.toast(e.message || 'Could not delete this session.'); }
+              finally { delBtn.disabled = false; }
+            };
+            hist.appendChild(row);
+            if (panel && panel.type === 'edit' && panel.index === index) {
+              const editState = panel;
+              const original = (() => { try { return JSON.parse(editState.snapshot); } catch (e) { return s; } })();
+              const rg = readingRange(original);
+              const total = Number(bk.pages || (rec && rec.totalPages)) || 0;
+              const max = total ? ' max="' + total + '"' : '';
+              const form = correctionForm(
+                '<div class="pr-editgrid"><label class="field"><span>From page</span><input class="input num" type="number" inputmode="numeric" min="0" step="1"' + max + ' data-edit-from></label>' +
+                '<label class="field"><span>To page</span><input class="input num" type="number" inputmode="numeric" min="0" step="1"' + max + ' data-edit-to></label></div>' +
+                '<label class="field"><span>Date</span><input class="input" type="date" max="' + today() + '" data-edit-date></label>' +
+                '<p class="small">Your current page follows your latest session. Other sessions keep their page ranges; use Set page to adjust your position directly.</p>',
+                'Save changes',
+                f => {
+                  const atIndex = locateSession(editState.index, editState.snapshot);
+                  const current = readingRec(bk.id);
+                  const next = correctReadingSession(current, atIndex, {
+                    fromPage: f.querySelector('[data-edit-from]').value,
+                    toPage: f.querySelector('[data-edit-to]').value,
+                    date: f.querySelector('[data-edit-date]').value
+                  }, { totalPages: bk.pages });
+                  if (next !== current) saveReadingCorrection(bk, next);
+                  redrawReading('.pr-history');
+                  ui.toast(next === current ? 'No changes' : 'Reading session updated');
+                });
+              form.querySelector('[data-edit-from]').value = String(rg.from);
+              form.querySelector('[data-edit-to]').value = String(rg.to);
+              form.querySelector('[data-edit-date]').value = original.date || '';
+              hist.appendChild(form);
+            }
+          });
+          if (indices.length > 5) {
+            const more = h('<button class="btn quiet sm pr-more" type="button"></button>');
+            more.textContent = showAllSessions ? 'Show fewer' : 'Show all ' + indices.length + ' sessions';
+            more.onclick = () => { showAllSessions = !showAllSessions; const top = api.body.scrollTop; api.rerender(); api.body.scrollTop = top; };
+            hist.appendChild(more);
+          }
+          b.appendChild(hist);
+        }
 
         // 2. Reading guide
         const gd = h('<div class="card pad pr-guide" style="margin-top:12px"><div class="tag">Reading guide</div><div class="pr-sub">What to watch for</div><ul class="pr-list"></ul><div class="pr-sub">Suggested chunks</div><p class="small"></p></div>');
@@ -526,7 +842,7 @@
 
   Opus.pursuits = {
     bookGuideSheet,
-    _: { mergeBooks, paceTier, discussionQuestions, recordReadingSession, defaultHobbies, averageSessionPages }
+    _: { mergeBooks, paceTier, discussionQuestions, recordReadingSession, defaultHobbies, averageSessionPages, correctReadingSession, setReadingPage }
   };
   Opus.tab({ id: 'pursuits', title: 'Pursuits', icon: 'pursuits', render });
 })();

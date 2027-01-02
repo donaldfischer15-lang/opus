@@ -2589,3 +2589,24 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 }
 
 
+
+/* ---------- Reading session corrections (1.58.1) ---------- */
+.pr-setrow{margin-top:10px}
+.pr-setrow>.pr-correct{width:100%;margin:0}
+.pr-session{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.pr-session:last-child{border-bottom:0;padding-bottom:0}
+.pr-session-info{display:flex;flex-direction:column;gap:3px;flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
+.pr-session-info b{font-weight:600;color:var(--ink);font-size:15px}
+.pr-session-info small{color:var(--ink-2);font-size:12.5px;line-height:1.4}
+.pr-session-actions{display:flex;gap:6px;margin-left:auto}
+.pr-session-actions .btn,.pr-setrow>.btn,.pr-more{min-height:44px}
+.pr-correct{display:flex;flex-direction:column;gap:10px;margin:12px 0;padding:12px;border:1px solid var(--gold);border-radius:12px;background:rgba(212,175,95,.06);min-width:0}
+.pr-correct .field>span:first-child{font-size:12px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+.pr-correct .field{min-width:0}
+.pr-correct .input{box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-size:16px;min-height:44px}
+.pr-correct input[type="date"]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+.pr-correct p{margin:0;line-height:1.45}
+.pr-editgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pr-correct .pr-error{color:var(--warn,#e39a6b);font-size:13px}
+.pr-more{margin-top:12px;width:100%}
+@media(max-width:340px){.pr-session-actions{width:100%}.pr-session-actions .btn{flex:1}}
