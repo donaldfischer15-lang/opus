@@ -310,7 +310,7 @@ test('Tab remap removes money, migrates home -> pursuits, appends skills, and cl
   // Existing completions data is preserved untouched, never deleted
   assert.equal(Opus.store.data.completions.length, 1);
   assert.equal(Opus.store.data.completions[0].id, 'old-1');
-  assert.equal(Opus.VERSION, '1.58.0');
+  assert.equal(Opus.VERSION, '1.58.1');
 });
 
 function withFakeClock(ctx, isoString, fn) {

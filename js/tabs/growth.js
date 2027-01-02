@@ -959,6 +959,14 @@
       const put = (page, done) => {
         const nowAt = new Date().toISOString();
         const rec = { id: bk.id, page: page == null ? null : Math.round(page), date: today(), at: nowAt };
+        // Keep the reading history recorded in Pursuits.
+        const latest = pageOf(bk.id);
+        if (latest) {
+          for (const k of ['sessions', 'avgPages', 'title', 'author', 'totalPages', 'startPage'])
+            if (latest[k] !== undefined) rec[k] = latest[k];
+          if (latest.startPage !== undefined && !arr(latest.sessions).filter(Boolean).length)
+            rec.startPage = rec.page == null ? 0 : rec.page;
+        }
         if (done) {
           rec.done = true;
           rec.doneDate = (pg && pg.done) ? (pg.doneDate || pg.date || today()) : today();
