@@ -5,8 +5,9 @@
   'use strict';
   const Opus = window.Opus, U = Opus.util, Store = Opus.store;
   const h = s => Opus.ui.h(s);
-  const S = window.speechSynthesis;
-  const ok = !!(S && window.SpeechSynthesisUtterance);
+  const S = () => window.speechSynthesis;
+  const isSupported = () => { const s = S(); return !!(s && window.SpeechSynthesisUtterance); };
+  const ok = isSupported();
   const RATES = [1, 1.15, 1.3, 0.9];
   const I = {
     play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>',
@@ -34,59 +35,130 @@
     });
     return out;
   }
-  /* the best English voice the phone has: a downloaded Enhanced or Premium voice first */
-  function voice() {
-    const vs = (S.getVoices() || []).filter(v => /^en[-_]/i.test(v.lang));
-    const rank = v => (/premium/i.test(v.name) ? 4 : /enhanced|neural|natural/i.test(v.name) ? 3 : 0) + (/^en[-_]US/i.test(v.lang) ? 1 : 0) + (v.localService ? .5 : 0);
-    return vs.sort((a, b) => rank(b) - rank(a))[0] || null;
+  /* Strict English voice ranking (Growth 1.59.0): Premium > Enhanced > other English, checking name and voiceURI;
+     within tier: en-US > browser default > localService. Matches exact 'en' as well as 'en-*' / 'en_*'. */
+  function pickVoice(voices, strict) {
+    const vs = (Array.isArray(voices) ? voices : []).filter(v => v && /^en($|[-_])/i.test(String(v.lang || '')));
+    if (!vs.length) return null;
+    if (!strict) {
+      const rank = v => (/premium/i.test(v.name) ? 4 : /enhanced|neural|natural/i.test(v.name) ? 3 : 0) + (/^en[-_]US/i.test(v.lang) ? 1 : 0) + (v.localService ? .5 : 0);
+      return vs.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
+    }
+    const tuple = v => {
+      const id = String(v.name || '') + ' ' + String(v.voiceURI || '');
+      const tier = /premium/i.test(id) ? 2 : /enhanced/i.test(id) ? 1 : 0;
+      const us = /^en[-_]US$/i.test(String(v.lang || '')) ? 1 : 0;
+      const def = v.default ? 1 : 0;
+      const loc = v.localService ? 1 : 0;
+      return [tier, us, def, loc];
+    };
+    return vs.slice().sort((a, b) => {
+      const ta = tuple(a), tb = tuple(b);
+      for (let i = 0; i < ta.length; i++) if (tb[i] !== ta[i]) return tb[i] - ta[i];
+      return 0;
+    })[0] || null;
+  }
+  function voice(strict) {
+    const s = S();
+    if (!s || !s.getVoices) return null;
+    return pickVoice(s.getVoices() || [], strict);
   }
   const rate = () => { const r = Number((Store.data.settings || {}).listenRate); return RATES.includes(r) ? r : 1; };
+  function notify() {
+    if (st && typeof st.onState === 'function') {
+      try { st.onState(st); } catch (e) {}
+    }
+  }
+  function checkGuard() {
+    if (!st || typeof st.guard !== 'function') return true;
+    let allowed = false;
+    try { allowed = !!st.guard(); } catch (e) { allowed = false; }
+    if (!allowed) { stop(); return false; }
+    return true;
+  }
 
   function speak() {
     if (!st || !st.playing) return;
+    if (!checkGuard()) return;
+    const s = S();
+    if (!s || !window.SpeechSynthesisUtterance) { stop(); return; }
     if (st.i >= st.parts.length) { finish(); return; }
-    const p = st.parts[st.i], u = new SpeechSynthesisUtterance(p.t);
-    u.rate = rate(); const v = voice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    const p = st.parts[st.i], u = new window.SpeechSynthesisUtterance(p.t);
+    u.rate = rate(); const v = voice(st.strictVoice); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
     u.onend = () => {
       if (!st || st.u !== u || !st.playing) return;
-      st.u = null; st.i++; paint();
+      st.u = null; st.i++; paint(); notify();
+      if (!checkGuard()) return;
       st.gapT = setTimeout(speak, p.gap ? 450 : 60);
     };
-    u.onerror = e => { if (st && st.u === u && e.error !== 'interrupted' && e.error !== 'canceled') { st.playing = false; paint(); Opus.ui.toast('The phone’s voice stopped. Tap play to go on.'); } };
-    st.u = u; S.speak(u);
+    u.onerror = e => { if (st && st.u === u && e.error !== 'interrupted' && e.error !== 'canceled') { st.playing = false; paint(); notify(); Opus.ui.toast('The phone’s voice stopped. Tap play to go on.'); } };
+    st.u = u;
+    try { s.speak(u); }
+    catch (e) { stop(); if (Opus.ui && Opus.ui.toast) Opus.ui.toast('The phone’s voice couldn’t start.'); }
   }
-  function halt() { if (!st) return; clearTimeout(st.gapT); st.u = null; try { S.cancel(); } catch (e) {} }
+  function halt() {
+    if (!st) return;
+    clearTimeout(st.gapT);
+    st.u = null;
+    const s = S();
+    if (s && s.cancel) try { s.cancel(); } catch (e) {}
+  }
 
   function play(o) {
-    if (!ok) { Opus.ui.toast('This phone can’t read aloud here.'); return; }
+    o = o || {};
+    if (!isSupported()) { Opus.ui.toast('This phone can’t read aloud here.'); return false; }
+    if (typeof o.guard === 'function') {
+      let allowed = false;
+      try { allowed = !!o.guard(); } catch (e) { allowed = false; }
+      if (!allowed) return false;
+    }
     const ps = parts(o.pieces || [o.text]);
-    if (!ps.length) return;
+    if (!ps.length) return false;
+    const prevCb = st && st.onState && st.onState !== o.onState ? st.onState : null;
     halt();
-    st = { title: o.title || 'Listening', who: o.who || 'Listen', parts: ps, i: 0, playing: true, u: null, gapT: null };
+    st = {
+      title: o.title || 'Listening',
+      who: o.who || 'Listen',
+      tag: o.tag || null,
+      parts: ps,
+      i: 0,
+      playing: true,
+      u: null,
+      gapT: null,
+      strictVoice: !!o.strictVoice,
+      guard: typeof o.guard === 'function' ? o.guard : null,
+      onState: typeof o.onState === 'function' ? o.onState : null
+    };
+    if (prevCb) try { prevCb(null); } catch (e) {}
     Opus.ui.wake(true);
-    build(); paint(); speak();
+    build(); paint(); speak(); notify();
+    return true;
   }
   function toggle() {
     if (!st) return;
+    if (!checkGuard()) return;
     if (st.playing) { st.playing = false; halt(); Opus.ui.wake(false); }
     else { if (st.i >= st.parts.length) st.i = 0; st.playing = true; Opus.ui.wake(true); speak(); }
-    paint();
+    paint(); notify();
   }
   function step(d) {
     if (!st) return;
-    halt(); st.i = Math.max(0, Math.min(st.parts.length - 1, st.i + d)); paint();
+    if (!checkGuard()) return;
+    halt(); st.i = Math.max(0, Math.min(st.parts.length - 1, st.i + d)); paint(); notify();
     if (st.playing) speak();
   }
   function speed() {
     const s = Store.data.settings = Store.data.settings || {};
     s.listenRate = RATES[(RATES.indexOf(rate()) + 1) % RATES.length]; Store.save();
     if (st && st.playing) { halt(); speak(); }
-    paint();
+    paint(); notify();
   }
-  function finish() { if (!st) return; st.playing = false; st.i = st.parts.length; Opus.ui.wake(false); paint(); setTimeout(() => { if (st && !st.playing && st.i >= st.parts.length) stop(); }, 2500); }
+  function finish() { if (!st) return; st.playing = false; st.i = st.parts.length; Opus.ui.wake(false); paint(); notify(); setTimeout(() => { if (st && !st.playing && st.i >= st.parts.length) stop(); }, 2500); }
   function stop() {
+    const cb = st && st.onState;
     halt(); st = null; Opus.ui.wake(false); clearInterval(placeIv);
     if (dock) { dock.classList.remove('show'); if (Opus.ui && Opus.ui.placeDocks) Opus.ui.placeDocks(); const d = dock; setTimeout(() => { if (!st && d.parentNode) d.remove(); if (dock === d && !st) dock = null; }, 500); }
+    if (cb) try { cb(null); } catch (e) {}
   }
 
   function build() {
@@ -123,9 +195,12 @@
   }
   // the phone can drop speech when Opus goes to the background; show it as paused so one tap picks up the same part
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && st && st.playing) { st.playing = false; halt(); paint(); }
+    if (document.visibilityState === 'hidden' && st && st.playing) { st.playing = false; halt(); paint(); notify(); }
+    else if (document.visibilityState === 'visible' && st) checkGuard();
   });
-  if (ok && S.getVoices && !S.getVoices().length) try { S.addEventListener('voiceschanged', () => {}); } catch (e) {}
+  if (isSupported() && S().getVoices) {
+    try { if (!S().getVoices().length) S().addEventListener('voiceschanged', () => {}); } catch (e) {}
+  }
 
   /* a Listen button for any piece */
   function button(o, cls) {
@@ -175,5 +250,5 @@
       })();
     } });
   }
-  Opus.listen = { ok, play, stop, toggle, button, parts, plain, state: () => st, samplesRow, samplesSheet };
+  Opus.listen = { get ok() { return isSupported(); }, isSupported, pickVoice, checkGuard, play, stop, toggle, button, parts, plain, state: () => st, samplesRow, samplesSheet };
 })();

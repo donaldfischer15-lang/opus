@@ -11,7 +11,7 @@ function G() {
 
 test('foldIsOpen: every Growth fold starts closed', () => {
   const g = G();
-  for (const k of ['library', 'ledger', 'scroll', 'course']) {
+  for (const k of ['week', 'past']) {
     assert.equal(g.foldIsOpen(k, undefined), false);
     assert.equal(g.foldIsOpen(k, {}), false);
   }
@@ -19,18 +19,18 @@ test('foldIsOpen: every Growth fold starts closed', () => {
 
 test('foldIsOpen: a fold he opened stays open, and only for that fold', () => {
   const g = G();
-  const saved = { library: true, ledger: false };
-  assert.equal(g.foldIsOpen('library', saved), true);
-  assert.equal(g.foldIsOpen('ledger', saved), false);
-  assert.equal(g.foldIsOpen('scroll', saved), false);
+  const saved = { week: true, past: false };
+  assert.equal(g.foldIsOpen('week', saved), true);
+  assert.equal(g.foldIsOpen('past', saved), false);
+  assert.equal(g.foldIsOpen('library', saved), false);
 });
 
 test('foldIsOpen: unknown keys and odd saved values are treated as closed', () => {
   const g = G();
   assert.equal(g.foldIsOpen('other', { other: true }), false);
-  assert.equal(g.foldIsOpen('library', { library: 'yes' }), false);
-  assert.equal(g.foldIsOpen('library', null), false);
-  assert.equal(Array.from(g.FOLD_KEYS).join(','), 'library,ledger,scroll,course');
+  assert.equal(g.foldIsOpen('week', { week: 'yes' }), false);
+  assert.equal(g.foldIsOpen('week', null), false);
+  assert.equal(Array.from(g.FOLD_KEYS).join(','), 'week,past');
 });
 
 test('scrollToKeep: only Growth keeps a positive scroll position', () => {

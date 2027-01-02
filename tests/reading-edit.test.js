@@ -181,30 +181,25 @@ test('Reading corrections retain the starting point when old sessions are trimme
   assert.equal(rec.page, 2);
 });
 
-test('Growth book view preserves reading sessions when saving or changing completion', () => {
-  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-  const { Opus } = env(), { c } = fixture(Opus);
-  Opus.store.data.reading = [c];
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js/tabs/growth.js'), 'utf8');
-  const start = src.indexOf('const put = (page, done) => {');
-  const end = src.indexOf('sv.onclick = () => { const v = st.get();', start);
-  assert.ok(start >= 0 && end > start);
-  const context = {
-    Store: Opus.store, bk: { id: 'enchiridion' }, pg: c,
-    arr: x => Array.isArray(x) ? x : [], today: () => '2027-01-01',
-    api: { close() {} }, Opus, 
-    pageOf: id => Opus.store.data.reading.find(r => r.id === id) || null
-  };
-  vm.createContext(context);
-  vm.runInContext(src.slice(start, end) + '\nthis.put = put;', context);
-  context.put(12, false);
-  let rec = Opus.store.data.reading[0];
-  assert.equal(rec.page, 12);
-  assert.equal(!!rec.done, false);
-  assert.deepEqual(plain(rec.sessions), plain(c.sessions));
-  context.pg = rec;
-  context.put(60, true);
-  rec = Opus.store.data.reading[0];
-  assert.equal(rec.done, true);
-  assert.deepEqual(plain(rec.sessions), plain(c.sessions));
+test('Pursuits preserves reading sessions when recording progress or changing completion', () => {
+  const { Opus } = env(), P = Opus.pursuits._;
+  const { c } = fixture(Opus);
+  // Updating page via setReadingPage keeps existing sessions intact
+  const updated = P.setReadingPage(c, c.id, 12, { totalPages: 60 });
+  assert.equal(updated.page, 12);
+  assert.equal(!!updated.done, false);
+  assert.deepEqual(plain(updated.sessions), plain(c.sessions));
+  // Recording a finishing session preserves prior sessions and marks done
+  const finished = P.recordReadingSession(updated, {
+    id: c.id, page: 60, totalPages: 60, done: true, date: '2027-01-01'
+  }).rec;
+  assert.equal(finished.done, true);
+  assert.equal(finished.page, 60);
+  assert.deepEqual(plain(finished.sessions.slice(0, c.sessions.length)), plain(c.sessions));
+  // Editing the finishing session keeps earlier sessions and updates page/done cleanly
+  const edited = P.correctReadingSession(finished, finished.sessions.length - 1, {
+    fromPage: 12, toPage: 60, date: '2027-01-01'
+  }, { totalPages: 60 });
+  assert.equal(edited.done, true);
+  assert.deepEqual(plain(edited.sessions.slice(0, c.sessions.length)), plain(c.sessions));
 });
