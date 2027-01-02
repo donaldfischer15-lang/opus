@@ -683,7 +683,107 @@
     };
   }
 
+  /* ---------- 1.59.1: reading comes first ----------
+     A card never asks Donald to discuss or answer something about a passage he has not read yet.
+     "Read" = Pursuits progress on that book (a logged session, a page past the start, or marked finished),
+     or a finished reading (evening) session earlier in the same week. */
+  function bookHasReadingProgress(bookId) {
+    if (!bookId) return false;
+    const rec = arr(Store.data.reading).find(r => r && r.id === bookId);
+    if (!rec) return false;
+    if (rec.done === true) return true;
+    if (Number(rec.page) > (Number(rec.startPage) || 0)) return true;
+    return arr(rec.sessions).some(x => x && ((Number(x.pages) || 0) > 0 || (Number(x.toPage) || 0) > (Number(x.fromPage) || 0)));
+  }
+  function weekRangeFor(weekInfo, dateKey) {
+    const rg = weekInfo && weekInfo.entry ? parseWeekRange(weekInfo.entry) : null;
+    if (rg) return rg;
+    const d = U.parseKey(dateKey);
+    const back = (d.getDay() + 6) % 7; // Monday of this week
+    const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
+    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+    return [U.key(mon), U.key(sun)];
+  }
+  function eveningDoneBetween(fromKey, toKey) {
+    if (!fromKey || !toKey || fromKey > toKey) return false;
+    const dates = new Set(Object.keys(Store.data.checks || {}));
+    rememberList().forEach(r => { if (r && r.tag === DONE_TAG && isDate(r.date)) dates.add(r.date); });
+    for (const d of dates) {
+      if (d >= fromKey && d <= toKey && isSlotComplete(d, 'evening')) return true;
+    }
+    return false;
+  }
+  function weekPassagesRead(weekInfo, dateKey) {
+    const rg = weekRangeFor(weekInfo, dateKey);
+    return eveningDoneBetween(rg[0], dateKey < rg[1] ? dateKey : rg[1]);
+  }
+  function slotPassagesRead(slotObj, weekInfo, dateKey) {
+    if (!slotObj) return true;
+    const withBook = arr(slotObj.passages).filter(p => p && p.book);
+    if (withBook.length && withBook.every(p => bookHasReadingProgress(p.book.id))) return true;
+    if (slotObj.slot === 'evening') return isSlotComplete(dateKey, 'evening');
+    // A morning ask about the passage is fine once this week's reading was done on an earlier day or earlier today
+    return weekPassagesRead(weekInfo, dateKey);
+  }
+  // Does the ask send him to the reading itself ("Meditate, then read 5–10 pages") rather than ask him about it?
+  const isReadingAsk = ask => /\bread(s|ing)?\b/i.test(String(ask || '')) && !/\b(after|once|when) (you('|’)ve |you have )?read/i.test(String(ask || ''));
+  function applyReadingGuard(slotObj, weekInfo, dateKey) {
+    if (!slotObj || !arr(slotObj.passages).length || slotObj.readingFirstCard) return slotObj;
+    slotObj.passagesRead = slotPassagesRead(slotObj, weekInfo, dateKey);
+    slotObj.readingFirst = !slotObj.passagesRead;
+    slotObj.askAfterRead = slotObj.readingFirst && !!slotObj.ask && !isReadingAsk(slotObj.ask);
+    return slotObj;
+  }
+  function cleanRef(ref) {
+    return String(ref || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  }
+  function startRef(ref) {
+    // "Mark 1–2" -> "Mark 1": the first sitting starts at the first chapter named
+    return cleanRef(ref).replace(/(\d+)\s*[–-]\s*\d+/, '$1');
+  }
+  function weekPassageList(weekInfo, books) {
+    const w = weekInfo && weekInfo.entry;
+    const rawRefs = (w && typeof w.reading === 'string') ? w.reading.split(';').map(x => x.trim()).filter(Boolean) : [];
+    return normalizePassages(rawRefs.map(r => ({ book: null, ref: r })), books, { allowAuthorPrefix: true });
+  }
+  function dayBefore(dateKey) {
+    const d = U.parseKey(dateKey);
+    return U.key(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
+  }
+  // Reading done before today: Pursuits progress, or a finished reading session on an earlier day this week.
+  // Today's own Done on the reading card does not count, so tapping Done never swaps in the talk-through card.
+  function weekReadBeforeToday(weekInfo, dateKey, books) {
+    const rg = weekRangeFor(weekInfo, dateKey);
+    if (eveningDoneBetween(rg[0], dayBefore(dateKey))) return true;
+    const ps = weekPassageList(weekInfo, books).filter(p => p.book);
+    return ps.length > 0 && ps.some(p => bookHasReadingProgress(p.book.id));
+  }
+
+  function buildReadingFirstFallback(weekInfo, nowDate, dateKey, books) {
+    const w = weekInfo.entry;
+    const ps = weekPassageList(weekInfo, books);
+    const first = ps[0] || null;
+    const start = first ? startRef(first.ref) : '';
+    const slot = buildSlot({
+      id: dateKey + ':evening',
+      slot: 'evening',
+      passage: ps.length ? ps.map(p => ({ book: p.rawBook, ref: p.ref })) : null,
+      idea: null,
+      ask: null,
+      answerMode: 'done',
+      recall: null, listen: null, full: null, method: null
+    }, 'evening', nowDate, dateKey, books, { isFallback: true, allowAuthorPrefix: true, label: 'Start here', timeLabel: 'about 10 min' });
+    slot.readingFirstCard = true;
+    slot.startLine = start ? 'Start here: read ' + start + ' (about 10 min)' : 'Start here: read 5–10 pages (about 10 min)';
+    slot.afterRead = w && typeof w.question === 'string' && w.question.trim() ? w.question.trim() : null;
+    slot.passagesRead = false;
+    slot.readingFirst = true;
+    slot.askAfterRead = false;
+    return slot;
+  }
+
   function buildFallbackSlot(slotName, weekInfo, nowDate, dateKey, books) {
+
     const w = weekInfo.entry;
     const isWeek7 = weekInfo.weekNum === 7;
     if (slotName === 'morning') {
@@ -712,6 +812,15 @@
 
   /* ---------- canonical shared state selector (§2.1, §2.2, §2.3, §2.4) ---------- */
   function selectGrowthState(g, nowDate) {
+    const st = selectGrowthStateCore(g, nowDate);
+    return guardGrowthState(st);
+  }
+  function guardGrowthState(st) {
+    if (!st) return st;
+    [st.current, st.other].forEach(sl => { if (sl && !sl.isFallback) applyReadingGuard(sl, st.weekInfo, st.dateKey); });
+    return st;
+  }
+  function selectGrowthStateCore(g, nowDate) {
     const now = nowDate || new Date();
     const dateKey = U.key(now);
     const isPm = now.getHours() >= 12;
@@ -741,9 +850,12 @@
     const mRaw = hasToday ? buildSlot(tdRaw.morning, 'morning', now, dateKey, books) : null;
     const eRaw = hasToday ? buildSlot(tdRaw.evening, 'evening', now, dateKey, books) : null;
 
+    // 1.59.1: the card follows the time of day only. Finishing the morning never swaps tonight's card into its place;
+    // the finished card stays, says what's next, and tonight stays folded under it until noon.
     const pickActive = (m, e) => {
       if (m && e) {
-        if (!isPm) return m.done ? { current: e, other: m } : { current: m, other: e };
+        // Before noon tonight's card only comes up once tonight's reading is itself done (so its done state and full evening stay in view).
+        if (!isPm && !e.done) return { current: m, other: e };
         return { current: e, other: m };
       }
       return { current: m || e || null, other: null };
@@ -757,16 +869,20 @@
       } else {
         const w = weekInfo.entry;
         const rawRefs = (w && typeof w.reading === 'string') ? w.reading.split(';').map(x => x.trim()).filter(Boolean) : [];
-        const targetSlot = !isPm ? 'morning' : 'evening';
+        const talkOk = !isPm && weekInfo.weekNum !== 7 && weekReadBeforeToday(weekInfo, dateKey, books);
+        const targetSlot = talkOk ? 'morning' : 'evening';
         current = buildSlot({
           id: dateKey + ':' + targetSlot,
           slot: targetSlot,
           passage: rawRefs.length ? rawRefs.map(r => ({ book: null, ref: r })) : null,
-          idea: null,
-          ask: targetSlot === 'morning' ? 'Talk through this week’s question with Cassius.' : 'Meditate, then read 5–10 pages.',
-          answerMode: targetSlot === 'morning' ? 'voice' : 'done',
+          idea: talkOk && w && w.question ? w.question : null,
+          ask: talkOk ? 'Talk through this week’s question with Cassius.' : 'Meditate, then read 5–10 pages.',
+          answerMode: talkOk ? 'voice' : 'done',
           listen: null, recall: null, full: null, method: null
-        }, targetSlot, now, dateKey, books, { isFallback: true, allowAuthorPrefix: true, label: targetSlot === 'morning' ? 'This morning' : 'Tonight', timeLabel: '' });
+        }, targetSlot, now, dateKey, books, { isFallback: true, allowAuthorPrefix: true, label: talkOk ? 'This morning' : 'Tonight', timeLabel: '' });
+        if (!talkOk && weekInfo.weekNum !== 7) {
+          current = buildReadingFirstFallback(weekInfo, now, dateKey, books);
+        }
       }
       return {
         mode: 'return', dateKey, isPm, weekInfo, current, other,
@@ -831,12 +947,21 @@
           allowListen: false, allowHints: false, discovery: false, quietDays, quietBefore, books
         };
       }
-      const fm = buildFallbackSlot('morning', weekInfo, now, dateKey, books);
-      const fe = buildFallbackSlot('evening', weekInfo, now, dateKey, books);
-      const picked = pickActive(fm, fe);
+      // 1.59.1: until this week's passages have been read, the fallback is one reading-first card at any hour.
+      // Only after reading does the morning offer the week's question to talk through.
+      const read = weekReadBeforeToday(weekInfo, dateKey, books);
+      let picked;
+      if (!read) {
+        picked = { current: buildReadingFirstFallback(weekInfo, now, dateKey, books), other: null };
+      } else if (!isPm) {
+        picked = { current: buildFallbackSlot('morning', weekInfo, now, dateKey, books), other: null };
+      } else {
+        picked = { current: buildFallbackSlot('evening', weekInfo, now, dateKey, books), other: null };
+      }
       return {
         mode: 'fallback', dateKey, isPm, weekInfo,
         current: picked.current, other: picked.other,
+        weekRead: read,
         leadLine: quietBefore >= 1 ? 'Starting from today.' : null,
         allowListen: false, allowHints: false, discovery: false, quietDays, quietBefore, books
       };
@@ -900,9 +1025,16 @@
       const ask = (st.current && st.current.ask) || 'Pick up from today.';
       return { text: 'Starting from today: ' + ask, mode: 'return' };
     }
-    const ask = (st.current && (st.current.ask || st.current.idea)) || '';
+    // 1.59.1: the Growth card stays on a finished session, but Today's preview points at what's next
+    let cur = st.current;
+    if (cur && cur.done && st.other && !st.other.done && !(cur.slot === 'evening')) cur = st.other;
+    if (cur && cur.readingFirstCard) {
+      if (cur.done) return { text: 'Done for today', mode: 'done' };
+      return { text: cur.startLine, mode: st.mode };
+    }
+    const ask = (cur && (cur.ask || cur.idea || cur.startLine)) || '';
     if (!ask) return null;
-    if (st.current && st.current.done) return { text: 'Done · ' + ask, mode: 'done' };
+    if (cur.done) return { text: 'Done · ' + ask, mode: 'done' };
     return { text: ask, mode: st.mode };
   }
 
@@ -1172,6 +1304,30 @@
     });
   }
 
+  /* ---------- 1.59.1 done state: one plain line saying what's next and when ---------- */
+  function shortRef(slotObj) {
+    const p = slotObj && arr(slotObj.passages)[0];
+    return p ? cleanRef(p.ref) : '';
+  }
+  function doneNextLine(slotObj, st) {
+    const other = st.other && st.other !== slotObj ? st.other : null;
+    if (slotObj.slot === 'morning') {
+      if (other && other.slot === 'evening' && !other.done) {
+        const ref = shortRef(other);
+        return 'Done. Next: tonight' + (ref ? ', ' + ref : '');
+      }
+      return 'Done for today';
+    }
+    return 'Done for today';
+  }
+  function otherFoldLabel(other) {
+    const when = other.slot === 'morning' ? 'This morning' : 'Tonight';
+    if (other.done) return when + ', done';
+    const ref = shortRef(other);
+    if (other.slot === 'evening') return ref ? 'Later tonight: ' + ref : 'Later tonight';
+    return ref ? when + ': ' + ref : when;
+  }
+
   /* ---------- render one session card (primary or unfolded secondary) ---------- */
   function buildSlotCard(slotObj, st, isPrimary) {
     const isRest = st.mode === 'rest';
@@ -1181,7 +1337,9 @@
 
     // Top meta row: FROM CASSIUS · SLOT · TIME + Listen (when script exists)
     const meta = h('<div class="g2-meta"><div class="g2-ml"><span class="tag">' + (isPrimary ? 'From Cassius' : '') + '</span><span class="g2-slot"></span></div></div>');
-    const slotText = isRest
+    const slotText = slotObj.readingFirstCard
+      ? ''
+      : isRest
       ? (st.isWeek7Fallback ? 'Week 7 · Rest' : 'Rest day')
       : isReturn
         ? (slotObj.label || 'Welcome back')
@@ -1216,9 +1374,12 @@
     // Done banner for primary Done card
     if (isDone && !isReturn) {
       const ma = mainAnswerFor(slotObj.id);
-      const dTxt = ma ? 'Saved · ' + ma.words + ' words' : (slotObj.passages.length && slotObj.slot === 'evening' ? slotObj.label + ' · Done · ' + slotObj.passages.map(p => p.ref).join(', ') : slotObj.label + ' · Done');
+      const dTxt = isPrimary ? doneNextLine(slotObj, st) : (slotObj.slot === 'morning' ? 'This morning, done' : 'Tonight, done');
       const dLine = h('<div class="g2-doneline"><span class="g2-dcheck" aria-hidden="true">✓</span><b>' + U.esc(dTxt) + '</b></div>');
       card.appendChild(dLine);
+      if (isPrimary && ma) {
+        // keep the saved-answer note below
+      }
       if (ma) {
         const rep = noteFor('writing:' + ma.id);
         if (!rep) {
@@ -1242,24 +1403,8 @@
       card.appendChild(rc);
     }
 
-    // Core idea (foundation first, max 2 sentences)
-    if (slotObj.idea) {
-      const ideaEl = h('<p class="g2-idea serif-h"></p>');
-      ideaEl.textContent = slotObj.idea;
-      card.appendChild(ideaEl);
-    }
-
-    // The one imperative ask
-    if (slotObj.ask) {
-      const askEl = h('<p class="g2-ask"></p>');
-      askEl.textContent = slotObj.ask;
-      card.appendChild(askEl);
-    } else if (isRest && !slotObj.idea && !slotObj.passages.length) {
-      card.appendChild(h('<p class="g2-ask">Rest day. Nothing asked today.</p>'));
-    }
-
-    // Passages (matched → Pursuits bookGuideSheet; unmatched → plain text)
-    if (slotObj.passages.length) {
+    const passagesEl = () => {
+      if (!slotObj.passages.length) return null;
       const pl = h('<div class="g2-passages"></div>');
       slotObj.passages.forEach(p => {
         if (p.book) {
@@ -1271,7 +1416,56 @@
           pl.appendChild(plain);
         }
       });
-      card.appendChild(pl);
+      return pl;
+    };
+    const readingFirst = !!slotObj.readingFirst && slotObj.passages.length > 0;
+
+    // 1.59.1 reading-first fallback: one line saying what to read, the passage to tap, then the question for after
+    if (slotObj.readingFirstCard) {
+      const sl = h('<p class="g2-idea serif-h g2-start"></p>');
+      sl.textContent = slotObj.startLine;
+      card.appendChild(sl);
+      const pl = passagesEl();
+      if (pl) card.appendChild(pl);
+      if (slotObj.afterRead) {
+        const ar = h('<p class="g2-ask g2-after"><span class="g2-after-k">After you read: </span></p>');
+        ar.appendChild(document.createTextNode(slotObj.afterRead));
+        card.appendChild(ar);
+      }
+    } else {
+      // Unread passage: the reading comes first, then the core idea, then the ask under "After you read"
+      if (readingFirst) {
+        const pl = passagesEl();
+        if (pl) card.appendChild(pl);
+      }
+
+      // Core idea (foundation first, max 2 sentences)
+      if (slotObj.idea) {
+        const ideaEl = h('<p class="g2-idea serif-h"></p>');
+        ideaEl.textContent = slotObj.idea;
+        card.appendChild(ideaEl);
+      }
+
+      // The one imperative ask
+      if (slotObj.ask) {
+        if (readingFirst && slotObj.askAfterRead) {
+          const askEl = h('<p class="g2-ask g2-after"><span class="g2-after-k">After you read: </span></p>');
+          askEl.appendChild(document.createTextNode(slotObj.ask));
+          card.appendChild(askEl);
+        } else {
+          const askEl = h('<p class="g2-ask"></p>');
+          askEl.textContent = slotObj.ask;
+          card.appendChild(askEl);
+        }
+      } else if (isRest && !slotObj.idea && !slotObj.passages.length) {
+        card.appendChild(h('<p class="g2-ask">Rest day. Nothing asked today.</p>'));
+      }
+
+      // Passages (matched → Pursuits bookGuideSheet; unmatched → plain text)
+      if (!readingFirst) {
+        const pl = passagesEl();
+        if (pl) card.appendChild(pl);
+      }
     }
 
     // Method caption (ONLY during learning-style discovery window, not frozen/return)
@@ -1605,7 +1799,7 @@
     if (st.current) {
       const card = buildSlotCard(st.current, st, true);
       if (st.other) {
-        const otherDet = h('<details class="g2-other"><summary>' + U.esc(st.other.label + (st.other.done ? ' · Done' : '')) + '</summary></details>');
+        const otherDet = h('<details class="g2-other"><summary>' + U.esc(otherFoldLabel(st.other)) + '</summary></details>');
         otherDet.appendChild(buildSlotCard(st.other, st, false));
         card.appendChild(otherDet);
       }
@@ -1657,7 +1851,7 @@
       validateTalkUrl, talkUrl, talkLink, talkCard, pendingGetToKnow, getToKnowCard, canShowGetToKnow,
       selectGrowthState, resolvePassageBook, normalizePassages, isFictionBook, computeQuietDays, quietDaysBeforeToday, lastGrowthActivityDate,
       completeSlot, undoSlot, isSlotComplete, getDoneRec, handleExternalCheckChange, saveFeel, savedFeelFor,
-      latestGrowthContentDate, expectedListenFor, currentWeekInfo
+      latestGrowthContentDate, expectedListenFor, currentWeekInfo, doneNextLine, otherFoldLabel
     }
   };
   Opus.tab({ id: 'growth', title: 'Growth', icon: 'laurel', render,
