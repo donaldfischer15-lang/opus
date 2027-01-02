@@ -183,7 +183,7 @@ test('1.59.1 unread-passage guard: Cassius morning card puts Mark first and the 
   });
 });
 
-test('1.59.1 version is 1.59.1', () => {
+test('1.60.0 version is 1.60.0', () => {
   const { Opus } = makeEnv();
-  assert.equal(Opus.VERSION, '1.59.1');
+  assert.equal(Opus.VERSION, '1.60.0');
 });

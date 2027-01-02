@@ -379,6 +379,30 @@
           b.appendChild(hb);
         }
         const rec = readingRec(bk.id);
+        const bibleBook = Opus.bible && Opus.bible.bookName(bk);
+        if (bibleBook) {
+          let ref = bibleBook + ' 1';
+          const st = gNow && gNow.course && gNow.course.state;
+          const candidates = [];
+          const day = st && st.today && st.today.date === today() ? st.today : null;
+          if (day) ['morning', 'evening'].forEach(k => {
+            const ps = day[k] && day[k].passage;
+            (Array.isArray(ps) ? ps : ps ? [ps] : []).forEach(x => { if (x && typeof x.ref === 'string') candidates.push(x); });
+          });
+          if (rec && rec.chapter != null && String(rec.chapter).trim()) candidates.push({ book: bk, ref: String(rec.chapter).trim() });
+          if (st && Opus.growth && Opus.growth._ && Opus.growth._.currentWeekInfo) {
+            const wi = Opus.growth._.currentWeekInfo(gNow, new Date());
+            if (wi && wi.entry && typeof wi.entry.reading === 'string') wi.entry.reading.split(';').forEach(x => candidates.push(x.trim()));
+          }
+          for (const c of candidates) {
+            const parsed = Opus.bible.parse(c);
+            if (parsed && parsed.book === bibleBook) { ref = Opus.bible.label(parsed); break; }
+          }
+          const rb = h('<button type="button" class="g2-pass tap"><span class="tx"><b></b></span><span class="g2-pchev" aria-hidden="true">›</span></button>');
+          rb.querySelector('b').textContent = 'Read ' + ref;
+          rb.onclick = () => Opus.bible.open(ref);
+          b.appendChild(rb);
+        }
         const curPage = rec && rec.page != null ? rec.page : 0;
         const curChap = (rec && rec.chapter) || '';
         const avg = averageSessionPages(rec);

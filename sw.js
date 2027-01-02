@@ -1,11 +1,12 @@
 /* Opus service worker: opens Opus from this phone first, so it opens at once even with no signal.
    Bump VERSION when files change: the new version downloads in the background and Opus switches to it. */
-const VERSION = 'opus-1.59.1';
+const VERSION = 'opus-1.60.0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/opus.css',
   'js/core.js', 'js/training.js', 'js/library.js', 'js/skills.js', 'js/ui.js', 'js/example-plan.js', 'js/app.js', 'js/changes.js', 'js/weekahead.js', 'js/notify.js', 'js/desk.js',
-  'js/body.js', 'js/pets.js', 'js/supps.js', 'js/reset.js', 'js/tabs/today.js', 'js/foodsearch.js', 'js/snap.js', 'js/receipts.js', 'js/hair.js', 'js/memory.js', 'js/oneoffs.js', 'js/daysoff.js', 'js/listen.js', 'js/voice.js', 'js/cook.js', 'js/tabs/food.js', 'js/tabs/train.js', 'js/tabs/money.js', 'js/tabs/home.js', 'js/tabs/pursuits.js', 'js/tabs/growth.js', 'js/tabs/skills.js', 'js/tabs/settings.js', 'js/catchup.js', 'js/sync.js',
-  'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/cassius.svg'
+  'js/body.js', 'js/pets.js', 'js/supps.js', 'js/reset.js', 'js/tabs/today.js', 'js/foodsearch.js', 'js/snap.js', 'js/receipts.js', 'js/hair.js', 'js/memory.js', 'js/oneoffs.js', 'js/daysoff.js', 'js/listen.js', 'js/voice.js', 'js/cook.js', 'js/tabs/food.js', 'js/tabs/train.js', 'js/tabs/money.js', 'js/tabs/home.js', 'js/bible.js', 'js/tabs/pursuits.js', 'js/tabs/growth.js', 'js/tabs/skills.js', 'js/tabs/settings.js', 'js/catchup.js', 'js/sync.js',
+  'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/cassius.svg',
+  'data/bible/bsb/mark.json', 'data/bible/bsb/proverbs.json'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

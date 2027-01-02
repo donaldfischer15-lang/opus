@@ -1271,6 +1271,13 @@
   }
 
   function openPassage(p) {
+    if (Opus.bible && p && Opus.bible.parse(p)) {
+      Opus.bible.open(p, p.book ? () => openPassageGuide(p) : undefined);
+      return;
+    }
+    openPassageGuide(p);
+  }
+  function openPassageGuide(p) {
     if (!p || !p.book) return;
     const bk = p.book;
     if (Opus.go) Opus.go('pursuits');
@@ -1407,8 +1414,9 @@
       if (!slotObj.passages.length) return null;
       const pl = h('<div class="g2-passages"></div>');
       slotObj.passages.forEach(p => {
-        if (p.book) {
-          const btn = h('<button type="button" class="g2-pass tap"><span class="tx"><b>' + U.esc(p.ref) + '</b><small>' + U.esc(p.book.title) + '</small></span><span class="g2-pchev" aria-hidden="true">›</span></button>');
+        if (p.book || (Opus.bible && Opus.bible.parse(p))) {
+          const sub = p.book ? '<small>' + U.esc(p.book.title) + '</small>' : '';
+          const btn = h('<button type="button" class="g2-pass tap"><span class="tx"><b>' + U.esc(p.ref) + '</b>' + sub + '</span><span class="g2-pchev" aria-hidden="true">›</span></button>');
           btn.onclick = ev => { ev.stopPropagation(); openPassage(p); };
           pl.appendChild(btn);
         } else {
@@ -1575,8 +1583,9 @@
         const pl = h('<div class="g2-passages"></div>');
         refs.forEach(ref => {
           const bk = resolvePassageBook({ book: null, ref }, st.books, { allowAuthorPrefix: true });
-          if (bk) {
-            const btn = h('<button type="button" class="g2-pass tap"><span class="tx"><b>' + U.esc(ref) + '</b><small>' + U.esc(bk.title) + '</small></span><span class="g2-pchev" aria-hidden="true">›</span></button>');
+          if (bk || (Opus.bible && Opus.bible.parse({ book: null, ref }))) {
+            const sub = bk ? '<small>' + U.esc(bk.title) + '</small>' : '';
+            const btn = h('<button type="button" class="g2-pass tap"><span class="tx"><b>' + U.esc(ref) + '</b>' + sub + '</span><span class="g2-pchev" aria-hidden="true">›</span></button>');
             btn.onclick = () => openPassage({ book: bk, ref });
             pl.appendChild(btn);
           } else {
@@ -1851,7 +1860,7 @@
       validateTalkUrl, talkUrl, talkLink, talkCard, pendingGetToKnow, getToKnowCard, canShowGetToKnow,
       selectGrowthState, resolvePassageBook, normalizePassages, isFictionBook, computeQuietDays, quietDaysBeforeToday, lastGrowthActivityDate,
       completeSlot, undoSlot, isSlotComplete, getDoneRec, handleExternalCheckChange, saveFeel, savedFeelFor,
-      latestGrowthContentDate, expectedListenFor, currentWeekInfo, doneNextLine, otherFoldLabel
+      latestGrowthContentDate, expectedListenFor, currentWeekInfo, doneNextLine, otherFoldLabel, openPassage
     }
   };
   Opus.tab({ id: 'growth', title: 'Growth', icon: 'laurel', render,
