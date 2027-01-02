@@ -571,10 +571,11 @@
     return false;
   }
 
-  function lastGrowthActivityDate(g, nowKey) {
+  function lastGrowthActivityDate(g, nowKey, opts) {
+    const beforeOnly = !!(opts && opts.beforeOnly);
     const st = g && g.course && g.course.state;
     const dates = [];
-    const push = d => { if (isDate(d) && d <= nowKey) dates.push(d); };
+    const push = d => { if (isDate(d) && (beforeOnly ? d < nowKey : d <= nowKey)) dates.push(d); };
     writing().forEach(w => {
       if (GROWTH_WRITING_KINDS.has(String(w.kind || '').toLowerCase()) || !!w.unit) push(w.date);
     });
@@ -594,18 +595,26 @@
     return dates.sort().pop() || null;
   }
 
-  function computeQuietDays(g, nowDate) {
+  /* Fully quiet days strictly before today: last activity Jan 1 -> Jan 4 has 2 (Jan 2, 3), Jan 5 has 3 (Jan 2, 3, 4). */
+  function quietDaysBeforeToday(g, nowDate) {
     const now = nowDate || new Date();
     const nowKey = U.key(now);
     const mind = (Plan.p && Plan.p.mind) || {};
     if (isDate(mind.restart) && mind.restart === nowKey) return 0;
-    const last = lastGrowthActivityDate(g, nowKey);
-    if (last) return Math.max(0, U.daysBetween(U.parseKey(last), now));
+    const last = lastGrowthActivityDate(g, nowKey, { beforeOnly: true });
+    if (last) return Math.max(0, U.daysBetween(U.parseKey(last), now) - 1);
     const termStart = (g && g.course && g.course.state && g.course.state.term && isDate(g.course.state.term.start))
       ? g.course.state.term.start
       : '2027-01-01';
-    if (nowKey < termStart) return 0;
+    if (nowKey <= termStart) return 0;
     return Math.max(0, U.daysBetween(U.parseKey(termStart), now));
+  }
+
+  function computeQuietDays(g, nowDate) {
+    const now = nowDate || new Date();
+    const nowKey = U.key(now);
+    if (hasGrowthActivityOn(nowKey, g)) return 0;
+    return quietDaysBeforeToday(g, now);
   }
 
   function parseWeekRange(w) {
@@ -660,7 +669,7 @@
     const recall = (!hasFiction && typeof raw.recall === 'string' && raw.recall.trim()) ? raw.recall.trim() : null;
     const listen = (typeof raw.listen === 'string' && raw.listen.trim()) ? raw.listen.trim() : null;
     const full = (!hasFiction && slotName === 'evening' && typeof raw.full === 'string' && raw.full.trim()) ? raw.full.trim() : null;
-    const id = (typeof raw.id === 'string' && raw.id.trim()) ? raw.id.trim() : (dateKey + ':' + slotName);
+    const id = dateKey + ':' + slotName;
     const label = opts.label || (isSundayMorning ? 'Sunday' : slotName === 'morning' ? 'This morning' : 'Tonight');
     const timeLabel = opts.timeLabel || (isSundayMorning ? '3–5 min' : slotName === 'morning' ? (['fri', 'sat', 'sun'].includes(dow) ? '15–20 min' : '5–10 min') : '~10 min');
 
@@ -694,7 +703,7 @@
       id: dateKey + ':evening',
       slot: 'evening',
       passage: passageArr.length ? passageArr : null,
-      idea: isWeek7 ? 'Rest and catch-up week' : (w && w.question ? w.question : null),
+      idea: isWeek7 ? 'Rest week' : (w && w.question ? w.question : null),
       ask: isWeek7 ? 'Rest week. Re-read a favorite, or share one spoken summary of Mark when you feel like it.' : 'Floor: meditate, then read 5–10 pages.',
       answerMode: 'done',
       recall: null, listen: null, full: null, method: null
@@ -714,17 +723,18 @@
     const tdKind = hasToday ? (['ask', 'rest', 'return'].includes(tdRaw.kind) ? tdRaw.kind : 'ask') : null;
 
     if (Plan.growthPaused && Plan.growthPaused()) {
-      return { mode: 'paused', dateKey, isPm, weekInfo, current: null, other: null, allowListen: false, allowHints: false, discovery: false, quietDays: 0, books };
+      return { mode: 'paused', dateKey, isPm, weekInfo, current: null, other: null, allowListen: false, allowHints: false, discovery: false, quietDays: 0, quietBefore: 0, books };
     }
     const latestDate = latestGrowthContentDate(g, dateKey);
     if (restartPending(mind, latestDate)) {
-      return { mode: 'restart', dateKey, isPm, weekInfo, current: null, other: null, allowListen: false, allowHints: false, discovery: false, quietDays: 0, books };
+      return { mode: 'restart', dateKey, isPm, weekInfo, current: null, other: null, allowListen: false, allowHints: false, discovery: false, quietDays: 0, quietBefore: 0, books };
     }
 
-    const quietDays = computeQuietDays(g, now);
+    const quietBefore = quietDaysBeforeToday(g, now);
     const engagedToday = hasGrowthActivityOn(dateKey, g);
+    const quietDays = engagedToday ? 0 : quietBefore;
     const isReturnToday = hasToday && tdKind === 'return';
-    const isFrozen = (quietDays >= 3 && !engagedToday) || (isReturnToday && !engagedToday);
+    const isFrozen = (quietBefore >= 3 && !engagedToday) || (isReturnToday && !engagedToday);
     const returnNotice = (hasToday && typeof tdRaw.notice === 'string' && tdRaw.notice.trim()) ? tdRaw.notice.trim() : null;
 
     // Pick slots from today entry if valid
@@ -739,7 +749,7 @@
       return { current: m || e || null, other: null };
     };
 
-    // Frozen / Return (3+ quiet days or today.kind === 'return' before engaging today)
+    // Frozen / Return (3+ full quiet days before today, or today.kind === 'return' before engaging today)
     if (isFrozen) {
       let current = null, other = null;
       if (mRaw || eRaw) {
@@ -766,6 +776,7 @@
         allowHints: false,
         discovery: false,
         quietDays,
+        quietBefore,
         books
       };
     }
@@ -803,6 +814,7 @@
         allowHints: hasPassages,
         discovery: isDiscoveryActive(g, dateKey, false),
         quietDays,
+        quietBefore,
         books,
         rawMorning: mRaw, rawEvening: eRaw
       };
@@ -815,8 +827,8 @@
         return {
           mode: 'rest', dateKey, isPm, weekInfo,
           current: w7, other: null, hasOptional: true, isWeek7Fallback: true,
-          leadLine: quietDays >= 1 ? 'Starting from today.' : null,
-          allowListen: false, allowHints: false, discovery: false, quietDays, books
+          leadLine: quietBefore >= 1 ? 'Starting from today.' : null,
+          allowListen: false, allowHints: false, discovery: false, quietDays, quietBefore, books
         };
       }
       const fm = buildFallbackSlot('morning', weekInfo, now, dateKey, books);
@@ -825,8 +837,8 @@
       return {
         mode: 'fallback', dateKey, isPm, weekInfo,
         current: picked.current, other: picked.other,
-        leadLine: quietDays >= 1 ? 'Starting from today.' : null,
-        allowListen: false, allowHints: false, discovery: false, quietDays, books
+        leadLine: quietBefore >= 1 ? 'Starting from today.' : null,
+        allowListen: false, allowHints: false, discovery: false, quietDays, quietBefore, books
       };
     }
 
@@ -839,7 +851,7 @@
       dateKey, isPm, weekInfo,
       current: picked.current, other: picked.other,
       returnBanner: isReturnToday ? (returnNotice || 'Starting from today.') : null,
-      allowListen: true, allowHints: true, discovery, quietDays, books,
+      allowListen: true, allowHints: true, discovery, quietDays, quietBefore, books,
       rawMorning: mRaw, rawEvening: eRaw
     };
   }
@@ -1030,7 +1042,8 @@
   function canShowGetToKnow(g, st) {
     if (!st) return false;
     if (st.mode === 'paused' || st.mode === 'restart' || st.mode === 'return' || st.returnBanner) return false;
-    if (st.quietDays >= 1) return false;
+    const qb = Number.isFinite(st.quietBefore) ? st.quietBefore : (Number.isFinite(st.quietDays) ? st.quietDays : 0);
+    if (qb >= 1) return false;
     const td = g && g.course && g.course.state && g.course.state.today;
     if (isObj(td) && td.date === st.dateKey && td.kind === 'return') return false;
     const anyDoneToday = isSlotComplete(st.dateKey, 'morning') || isSlotComplete(st.dateKey, 'evening');
@@ -1261,9 +1274,9 @@
       card.appendChild(pl);
     }
 
-    // Method chip (ONLY during learning-style discovery window, not frozen/return)
+    // Method caption (ONLY during learning-style discovery window, not frozen/return)
     if (st.discovery && slotObj.method && METHOD_LABEL[slotObj.method]) {
-      const mEl = h('<div class="g2-method">Method: <b>' + U.esc(METHOD_LABEL[slotObj.method]) + '</b></div>');
+      const mEl = h('<p class="small g2-method">How to take it in: ' + U.esc(METHOD_LABEL[slotObj.method].toLowerCase()) + '</p>');
       card.appendChild(mEl);
     }
 
@@ -1642,7 +1655,7 @@
       foldIsOpen, scrollToKeep, FOLD_KEYS, answerTo, answerForLesson, noteOnWriting, noteFor, proofOf, saveWriting,
       resolvePrompts, courseState, readOnly, effectivePendingTurn, replyOwed, restartPending, coldPieceTeach,
       validateTalkUrl, talkUrl, talkLink, talkCard, pendingGetToKnow, getToKnowCard, canShowGetToKnow,
-      selectGrowthState, resolvePassageBook, normalizePassages, isFictionBook, computeQuietDays, lastGrowthActivityDate,
+      selectGrowthState, resolvePassageBook, normalizePassages, isFictionBook, computeQuietDays, quietDaysBeforeToday, lastGrowthActivityDate,
       completeSlot, undoSlot, isSlotComplete, getDoneRec, handleExternalCheckChange, saveFeel, savedFeelFor,
       latestGrowthContentDate, expectedListenFor, currentWeekInfo
     }

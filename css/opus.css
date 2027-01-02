@@ -2612,6 +2612,7 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 @media(max-width:340px){.pr-session-actions{width:100%}.pr-session-actions .btn{flex:1}}
 
 /* ---------- Opus 1.59.0: Growth From Cassius card, Today Mind preview, Pursuits hints ---------- */
+.view:has(.g2-card) { gap: 10px; }
 .g2-card {
   display: flex;
   flex-direction: column;
@@ -2752,24 +2753,24 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
 }
 .g2-idea {
   font-family: var(--serif);
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 500;
   line-height: 1.24;
   color: var(--ink);
-  margin: 0 0 6px;
+  margin: 0 0 5px;
   text-wrap: pretty;
 }
 .g2-ask {
-  font-size: 14.5px;
-  line-height: 1.42;
+  font-size: 14px;
+  line-height: 1.38;
   color: var(--ink-2);
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 .g2-passages {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin: 1px 0 8px;
+  margin: 0 0 6px;
 }
 .g2-pass {
   display: flex;
@@ -2822,29 +2823,22 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   line-height: 1;
 }
 .g2-method {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--dim);
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  margin: 0 0 6px;
+  line-height: 1.35;
+  margin: -1px 0 6px;
 }
-.g2-method b { color: var(--gold-2); font-weight: 600; }
 .g2-sunhint {
   color: var(--gold-2);
-  margin: 0 0 5px;
+  margin: 0 0 4px;
   font-size: 12px;
-  line-height: 1.38;
+  line-height: 1.36;
 }
 .g2-spoken {
   color: var(--dim);
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-size: 12px;
-  line-height: 1.35;
+  line-height: 1.34;
 }
 .g2-acts {
   display: flex;
@@ -2886,22 +2880,22 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   font-size: 12px;
 }
 .g2-full {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--line-soft);
 }
 .g2-full-h {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--gold-2);
-  margin-bottom: 4px;
-  line-height: 1.36;
+  margin-bottom: 3px;
+  line-height: 1.32;
 }
 .g2-full-claim {
-  font-size: 14px;
-  line-height: 1.44;
+  font-size: 13.5px;
+  line-height: 1.38;
   color: var(--ink);
-  margin: 0 0 5px;
+  margin: 0 0 3px;
 }
 .g2-full-btns {
   display: flex;
@@ -2909,11 +2903,11 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   flex-wrap: wrap;
 }
 .g2-full-btns .btn.sm {
-  min-height: 38px;
+  min-height: 36px;
   box-shadow: none;
 }
 .g2-other {
-  margin-top: 8px;
+  margin-top: 6px;
   padding-top: 0;
   border-top: 1px solid var(--line-soft);
 }
@@ -2923,7 +2917,7 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 36px;
+  min-height: 34px;
   font-size: 13px;
   color: var(--dim);
 }
@@ -2963,14 +2957,14 @@ span.v2-seal.off { width: 42px; height: 42px; margin: 2px; flex: none; border-ra
   align-items: center;
 }
 details.fold.g2-fold {
-  margin-top: 2px;
+  margin-top: 0;
 }
 details.fold.g2-fold > summary {
   padding: 0 4px;
   font-size: 13.5px;
   color: var(--ink-2);
   font-weight: 500;
-  min-height: 40px;
+  min-height: 38px;
   overflow-wrap: anywhere;
   width: 100%;
 }
@@ -3029,8 +3023,8 @@ details.fold.g2-fold > .card { margin-top: 4px; }
   align-items: flex-start;
   gap: 10px;
   text-align: left;
-  padding: 10px 12px;
-  margin-top: 2px;
+  padding: 9px 12px;
+  margin-top: 0;
 }
 .g2-lamp .g-lampic {
   width: 32px;
@@ -3048,7 +3042,7 @@ details.fold.g2-fold > .card { margin-top: 4px; }
 .g2-lamp .g-words {
   font-family: var(--serif);
   font-size: 15px;
-  line-height: 1.32;
+  line-height: 1.3;
   margin: 0;
   color: var(--ink);
   text-align: left;
@@ -3062,7 +3056,7 @@ details.fold.g2-fold > .card { margin-top: 4px; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 2px;
+  margin-top: 1px;
   flex-wrap: wrap;
 }
 .g2-lamp .g-from {
@@ -3091,11 +3085,16 @@ details.fold.g2-fold > .card { margin-top: 4px; }
 .g2-pnote + .g2-pnote { margin-top: 10px; }
 .g2-pursuits {
   width: 100%;
-  margin-top: 2px;
+  margin-top: 0;
   justify-content: space-between;
   text-align: left;
-  padding: 10px 14px;
-  min-height: 46px;
+  padding: 8px 14px;
+  min-height: 44px;
+}
+.g2-card ~ .g-foot {
+  gap: 6px;
+  margin-top: 0;
+  padding: 4px 0 0;
 }
 
 /* Today Mind row sibling preview (1.59.0) */

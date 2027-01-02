@@ -321,6 +321,7 @@ test('6. Rest day renders blank rest card with no button and clears pendingTurn;
     const st7 = env7.Opus.growth._.selectGrowthState(w7G, new env7.ctx.Date());
     assert.equal(st7.mode, 'rest');
     assert.equal(st7.isWeek7Fallback, true);
+    assert.equal(st7.current.idea, 'Rest week');
     assert.match(st7.current.ask, /Rest week/);
   });
 });
@@ -368,8 +369,35 @@ test('7. No stale lesson: yesterday, future, missing today never leak old lesson
   withClock(envT.ctx, 2027, 1, 5, 0, 1, () => assert.equal(guard(), false));
 });
 
-// 8. Freeze / return & Jan 1–3 grace
-test('8. Freeze: workouts do not reset quietDays; 3+ quiet days freeze; chat activity prevents freeze; Jan 1-3 safe', () => {
+// 8. Freeze / return & Jan 1–3 grace (S1: freeze only after 3 fully quiet days before today)
+test('8. Freeze: last activity Jan 1 -> Jan 4 normal, Jan 5 frozen; workouts do not reset; chat prevents freeze', () => {
+  // S1 exact boundary: last Growth activity Jan 1 -> Jan 4 is normal (only Jan 2, 3 quiet), Jan 5 is frozen (Jan 2, 3, 4 quiet)
+  const gJan1 = mondayGrowth('2027-01-04');
+  gJan1.course.state.messagesDate = '2027-01-01';
+  gJan1.course.state.today.morning.id = 'wrong-custom-id';
+  const envJan1 = makeEnv({ data: { growth: gJan1 } });
+  withClock(envJan1.ctx, 2027, 1, 4, 5, 30, () => {
+    const G = envJan1.Opus.growth._;
+    assert.equal(G.quietDaysBeforeToday(gJan1, new envJan1.ctx.Date()), 2);
+    assert.equal(G.computeQuietDays(gJan1, new envJan1.ctx.Date()), 2);
+    const st = G.selectGrowthState(gJan1, new envJan1.ctx.Date());
+    assert.equal(st.mode, 'normal');
+    assert.equal(st.current.slot, 'morning');
+    // Slot id is always derived as date:slot rather than trusting raw.id
+    assert.equal(st.current.id, '2027-01-04:morning');
+  });
+
+  const gJan5 = mondayGrowth('2027-01-05');
+  gJan5.course.state.messagesDate = '2027-01-01';
+  const envJan5 = makeEnv({ data: { growth: gJan5 } });
+  withClock(envJan5.ctx, 2027, 1, 5, 5, 30, () => {
+    const G = envJan5.Opus.growth._;
+    assert.equal(G.quietDaysBeforeToday(gJan5, new envJan5.ctx.Date()), 3);
+    assert.equal(G.computeQuietDays(gJan5, new envJan5.ctx.Date()), 3);
+    const st = G.selectGrowthState(gJan5, new envJan5.ctx.Date());
+    assert.equal(st.mode, 'return');
+  });
+
   // Jan 1-3 initial days with no activity are NOT frozen
   const g1 = mondayGrowth('2027-01-03');
   g1.course.state.messagesDate = null;
@@ -379,7 +407,7 @@ test('8. Freeze: workouts do not reset quietDays; 3+ quiet days freeze; chat act
     assert.notEqual(env1.Opus.growth._.selectGrowthState(g1, new env1.ctx.Date()).mode, 'return');
   });
 
-  // Jan 6 with only workout logged (no Growth activity since Jan 2) -> frozen/return
+  // Jan 6 with only workout logged (no Growth activity since Jan 2 -> Jan 3, 4, 5 quiet = 3) -> frozen/return
   const g6 = mondayGrowth('2027-01-06');
   g6.course.state.messagesDate = null;
   const env6 = makeEnv({ data: {
@@ -389,7 +417,7 @@ test('8. Freeze: workouts do not reset quietDays; 3+ quiet days freeze; chat act
   } });
   withClock(env6.ctx, 2027, 1, 6, 10, 0, () => {
     const G6 = env6.Opus.growth._;
-    assert.equal(G6.computeQuietDays(g6, new env6.ctx.Date()), 4);
+    assert.equal(G6.computeQuietDays(g6, new env6.ctx.Date()), 3);
     const st = G6.selectGrowthState(g6, new env6.ctx.Date());
     assert.equal(st.mode, 'return');
     assert.equal(st.discovery, false);
@@ -401,12 +429,12 @@ test('8. Freeze: workouts do not reset quietDays; 3+ quiet days freeze; chat act
     assert.notEqual(stAfter.mode, 'return');
   });
 
-  // messagesDate prevents a false freeze
+  // messagesDate yesterday (Jan 5) -> 0 fully quiet days before Jan 6 -> normal
   const gMsg = mondayGrowth('2027-01-06');
   gMsg.course.state.messagesDate = '2027-01-05';
   const envMsg = makeEnv({ data: { growth: gMsg } });
   withClock(envMsg.ctx, 2027, 1, 6, 10, 0, () => {
-    assert.equal(envMsg.Opus.growth._.computeQuietDays(gMsg, new envMsg.ctx.Date()), 1);
+    assert.equal(envMsg.Opus.growth._.computeQuietDays(gMsg, new envMsg.ctx.Date()), 0);
     assert.equal(envMsg.Opus.growth._.selectGrowthState(gMsg, new envMsg.ctx.Date()).mode, 'normal');
   });
 });
@@ -599,20 +627,32 @@ test('15. Discovery window shows method/feel, hides after end, and hides Growth 
   });
 });
 
-// 16. Get to know gating
-test('16. Get to know hidden when skipped, replied, paused, restart, return, or missed day', () => {
+// 16. Get to know gating (S2: based on quiet days before today; Done today must never reveal it)
+test('16. Get to know hidden when skipped, replied, paused, restart, return, or missed day (even after Done today)', () => {
   const g = mondayGrowth('2027-01-04');
-  g.course.state.getToKnow = { id: 'gtk-2', question: 'What book changed how you think?', date: '2027-01-04' };
+  g.course.state.messagesDate = '2027-01-01'; // Jan 2 and Jan 3 were quiet -> quietBefore === 2
+  g.course.state.getToKnow = { id: 'gtk-1', question: 'What book changed how you think?', date: '2027-01-01' };
   const { Opus, ctx } = makeEnv({ data: { growth: g } });
   const G = Opus.growth._;
 
   withClock(ctx, 2027, 1, 4, 8, 0, () => {
-    // quietDays >= 1 (missed day) hides Get to know
-    assert.equal(G.canShowGetToKnow(g, G.selectGrowthState(g, new ctx.Date())), false);
+    // Hidden before Done because Jan 2 and Jan 3 were quiet
+    const stBefore = G.selectGrowthState(g, new ctx.Date());
+    assert.equal(stBefore.quietBefore, 2);
+    assert.equal(G.canShowGetToKnow(g, stBefore), false);
 
-    // Active today (quietDays === 0) makes Get to know eligible
-    g.course.state.messagesDate = '2027-01-04';
+    // Done today sets quietDays to 0, but quietBefore stays 2 -> Get to know MUST stay hidden
+    G.completeSlot('morning', new ctx.Date());
+    const stAfterDone = G.selectGrowthState(g, new ctx.Date());
+    assert.equal(stAfterDone.quietDays, 0);
+    assert.equal(stAfterDone.quietBefore, 2);
+    assert.equal(G.canShowGetToKnow(g, stAfterDone), false);
+    G.undoSlot('morning', new ctx.Date());
+
+    // Activity yesterday (Jan 3 -> 0 quiet days before Jan 4) makes Get to know eligible
+    g.course.state.messagesDate = '2027-01-03';
     const st = G.selectGrowthState(g, new ctx.Date());
+    assert.equal(st.quietBefore, 0);
     assert.ok(G.pendingGetToKnow(g));
     assert.equal(G.canShowGetToKnow(g, st), true);
 
@@ -622,7 +662,7 @@ test('16. Get to know hidden when skipped, replied, paused, restart, return, or 
     g.course.state.getToKnow.skipped = false;
 
     // Replied hides it
-    Opus.store.data.writing = [{ date: '2027-01-04', kind: 'reply', on: 'gtk:gtk-2', text: 'A reply', words: 2, sentences: 1 }];
+    Opus.store.data.writing = [{ date: '2027-01-04', kind: 'reply', on: 'gtk:gtk-1', text: 'A reply', words: 2, sentences: 1 }];
     assert.equal(G.pendingGetToKnow(g), null);
     Opus.store.data.writing = [];
 
