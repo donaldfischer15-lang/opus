@@ -3177,3 +3177,12 @@ details.fold.g2-fold > .card { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) {
   .g2-other > summary::after { transition: none !important; }
 }
+/* 1.60.0 offline Bible reader */
+.sheet.bible-sheet .head .ht .title { font-family: var(--display); font-size: 17px; letter-spacing: .08em; }
+.sheet.bible-sheet .scroll { padding: 12px max(22px, env(safe-area-inset-right, 0px)) 28px max(22px, env(safe-area-inset-left, 0px)); gap: 24px; }
+.bible-chapter h3 { margin: 8px 0 12px; font: 500 17px var(--display); letter-spacing: .08em; color: var(--gold-2); }
+.bible-chapter p { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; line-height: 1.65; color: var(--ink); overflow-wrap: break-word; }
+.bible-verse sup { font: 600 11px var(--sans); color: var(--gold); line-height: 0; vertical-align: super; }
+.bible-credit { margin: 8px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font: 12px/1.5 var(--sans); color: var(--dim); }
+.bible-nav { display: flex; gap: 10px; }
+.bible-nav .btn { flex: 1; min-height: 46px; padding: 10px 8px; font-size: 13px; }

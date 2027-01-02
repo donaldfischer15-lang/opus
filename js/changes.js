@@ -253,6 +253,7 @@
 
   /* what's new in an Opus update, shown once on the tabs it touches */
   const RELEASES = {
+    '1.60.0': [['growth', 'Growth: read Mark and Proverbs right inside Opus.']],
     '1.59.1': [['growth', 'Growth: reading comes first, and no surprise second card.']],
     '1.59.0': [['growth', 'Growth now opens on what Cassius is asking you to do today. Tap Done to check it off on Today, or Listen to hear it in your phone\'s voice. Pursuits shows today\'s reading from Cassius.']],
     '1.58.1': [['pursuits', 'You can now edit or delete reading sessions from a book in Pursuits, or use Set page to correct where you are. Your progress and pending Reading XP update to match.']],
