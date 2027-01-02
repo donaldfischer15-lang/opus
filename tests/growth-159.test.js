@@ -160,8 +160,8 @@ test('1. Slot selection: 05:30 / 11:59 morning, 12:00 evening, Mon-Thu coercions
   });
 });
 
-// 2 & 3. Morning completed promotes evening; Evening Done keeps full claim usable
-test('2-3. Morning Done promotes evening; Evening Done checks reading + Mind and retains full claim', () => {
+// 2 & 3. Morning completed keeps the morning card (1.59.1: no surprise second card); Evening Done keeps full claim usable
+test('2-3. Morning Done keeps the morning card with tonight folded; Evening Done checks reading + Mind and retains full claim', () => {
   const { Opus, ctx } = makeEnv({ data: { growth: mondayGrowth('2027-01-04') } });
   const G = Opus.growth._;
 
@@ -171,10 +171,11 @@ test('2-3. Morning Done promotes evening; Evening Done checks reading + Mind and
     assert.ok(Opus.store.data.checks['2027-01-04'].includes('morning-cassius'));
     assert.ok(Opus.store.data.checks['2027-01-04'].includes('msb-mind'));
     const st = G.selectGrowthState(Opus.store.data.growth, new ctx.Date());
-    assert.equal(st.current.slot, 'evening');
-    assert.equal(st.current.done, false);
-    assert.equal(st.other.slot, 'morning');
-    assert.equal(st.other.done, true);
+    // 1.59.1: no auto-flip. The finished morning card stays; tonight stays folded under it until noon.
+    assert.equal(st.current.slot, 'morning');
+    assert.equal(st.current.done, true);
+    assert.equal(st.other.slot, 'evening');
+    assert.equal(st.other.done, false);
 
     const res2 = G.completeSlot('evening', new ctx.Date());
     assert.equal(res2.ok, true);
@@ -336,7 +337,9 @@ test('7. No stale lesson: yesterday, future, missing today never leak old lesson
   withClock(ctx, 2027, 1, 4, 5, 30, () => {
     const st = G.selectGrowthState(stale, new ctx.Date());
     assert.equal(st.mode, 'fallback');
-    assert.equal(st.current.slot, 'morning');
+    // 1.59.1: with nothing read yet, the fallback is the reading-first card (reading check), not a morning talk-through
+    assert.equal(st.current.slot, 'evening');
+    assert.equal(st.current.readingFirstCard, true);
     assert.equal(st.allowListen, false);
     assert.equal(st.allowHints, false);
     assert.equal(st.current.listen, null);
@@ -350,7 +353,9 @@ test('7. No stale lesson: yesterday, future, missing today never leak old lesson
     const st = G.selectGrowthState(stale, new ctx.Date());
     assert.equal(st.mode, 'fallback');
     assert.equal(st.current.slot, 'evening');
-    assert.match(st.current.ask, /Floor: meditate/);
+    // 1.59.1: the unread fallback leads with the reading itself
+    assert.equal(st.current.readingFirstCard, true);
+    assert.match(st.current.startLine, /^Start here: read Mark 1 \(about 10 min\)$/);
   });
 
   // Future entry is also treated as fallback
